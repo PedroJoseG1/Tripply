@@ -34,6 +34,9 @@ Como usuario, quiero ver los recorridos de mis viajes en un mapa animado y poder
 - Los viajes se representan en orden cronológico.
 - El sistema selecciona una animación de coche, avión o barco según las características del trayecto, incluida su distancia.
 - La detección del medio de transporte requiere definir reglas de estimación, especialmente para los trayectos marítimos.
+- La animación utiliza un mapa físico de Natural Earth incluido como recurso local (dominio público), con rutas aproximadas basadas en las coordenadas guardadas de origen y paradas.
+- El cálculo orientativo selecciona avión a partir de 1.000 km por tramo. Los tramos más cortos con un cruce relevante de agua se representan en barco y el resto en coche. Los viajes de ubicación única se muestran con un marcador.
+- El vídeo se genera en el dispositivo en MP4 H.264, 720 × 1280 (9:16) a 30 fps. Una vez exportado se guarda en el almacenamiento de Tripply y se puede compartir mediante el selector del sistema.
 
 ### HU-04. Mostrar estadísticas anuales
 

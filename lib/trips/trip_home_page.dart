@@ -35,7 +35,7 @@ class _TripHomePageState extends State<TripHomePage> {
   bool _loadFailed = false;
   bool _scanning = false;
   bool _saving = false;
-  String _progress = '';
+  GalleryProgress _progress = const GalleryProgress('', 0);
   int _wrappedYear = DateTime.now().year;
   bool _yearChosen = false;
 
@@ -110,12 +110,12 @@ class _TripHomePageState extends State<TripHomePage> {
     if (_busy) return;
     setState(() {
       _scanning = true;
-      _progress = 'Solicitando acceso a la galería…';
+      _progress = const GalleryProgress('Solicitando acceso a la galería…', 0);
     });
     try {
       final result = await _gallery.scan(
-        onProgress: (message) {
-          if (mounted) setState(() => _progress = message);
+        onProgress: (progress) {
+          if (mounted) setState(() => _progress = progress);
         },
       );
       if (!mounted) return;
@@ -316,6 +316,9 @@ class _TripHomePageState extends State<TripHomePage> {
     final limited = result.access == GalleryAccess.limited
         ? ' Acceso limitado a las fotos que seleccionaste.'
         : '';
+    if (result.hasMediaLocationAccess == false) {
+      return 'La galería está accesible, pero Android ha denegado la ubicación original de las fotos. Permite el acceso a esa información en Ajustes y vuelve a analizar.$limited';
+    }
     if (result.totalPhotos == 0) return 'No hay fotos accesibles.$limited';
     if (result.geotaggedPhotos == 0 && result.trips.isEmpty) {
       return 'No se encontraron fotos con fecha y ubicación GPS. Comprueba los permisos de ubicación de las fotos o añade los viajes manualmente.$limited';
@@ -323,7 +326,7 @@ class _TripHomePageState extends State<TripHomePage> {
     final summary =
         '${result.geotaggedPhotos} de ${result.totalPhotos} fotos con fecha y ubicación.';
     if (result.trips.isEmpty) {
-      return '$summary No se detectaron posibles viajes.$limited';
+      return '$summary Se ha leído su ubicación, pero no se detectaron desplazamientos fuera de la zona habitual o suficientes fotos para identificar un viaje.$limited';
     }
     if (_yearSuggestions.isEmpty) {
       return '$summary No quedan propuestas nuevas para $_wrappedYear.$limited';
@@ -431,14 +434,28 @@ class _TripHomePageState extends State<TripHomePage> {
                         ),
                         if (_scanning) ...[
                           const SizedBox(height: 16),
-                          const LinearProgressIndicator(),
+                          LinearProgressIndicator(
+                            value: _progress.value,
+                            semanticsLabel: 'Progreso del análisis',
+                          ),
                           const SizedBox(height: 8),
-                          Text(_progress),
+                          Row(
+                            children: [
+                              Expanded(child: Text(_progress.message)),
+                              Text(
+                                '${(_progress.value * 100).round()} %',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                         if (!_scanning && _scanResult != null) ...[
                           const SizedBox(height: 12),
                           Text(_scanSummary(_scanResult!)),
                           if (_scanResult!.access != GalleryAccess.full ||
+                              _scanResult!.hasMediaLocationAccess == false ||
                               _scanResult!.geotaggedPhotos == 0)
                             TextButton(
                               onPressed: _busy

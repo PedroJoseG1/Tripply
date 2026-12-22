@@ -7,8 +7,16 @@ import 'trip.dart';
 import 'trip_detector.dart';
 import 'whatsapp_correlation.dart';
 import 'album_trip_detector.dart';
+import 'original_photo_metadata.dart';
 
 enum GalleryAccess { denied, limited, full }
+
+class GalleryProgress {
+  const GalleryProgress(this.message, this.value);
+
+  final String message;
+  final double value;
+}
 
 class GalleryScan {
   const GalleryScan({
@@ -19,6 +27,7 @@ class GalleryScan {
     this.whatsappPhotos = const [],
     this.geotaggedRecords = const [],
     this.oldestPhotoDate,
+    this.hasMediaLocationAccess,
   });
 
   final GalleryAccess access;
@@ -28,18 +37,19 @@ class GalleryScan {
   final List<WhatsAppPhoto> whatsappPhotos;
   final List<PhotoMetadata> geotaggedRecords;
   final DateTime? oldestPhotoDate;
+  final bool? hasMediaLocationAccess;
 }
 
 class GalleryService {
   static const _permission = PermissionRequestOption(
     androidPermission: AndroidPermission(
       type: RequestType.image,
-      mediaLocation: true,
+      mediaLocation: false,
     ),
   );
 
   Future<GalleryScan> scan({
-    required void Function(String message) onProgress,
+    required ValueChanged<GalleryProgress> onProgress,
   }) async {
     await PhotoManager.requestPermissionExtend(requestOption: _permission);
     final permission = await PhotoManager.getPermissionState(
@@ -49,8 +59,32 @@ class GalleryService {
       return const GalleryScan(access: GalleryAccess.denied);
     }
 
+    final metadataReader = OriginalPhotoMetadataReader();
+    onProgress(
+      const GalleryProgress(
+        'Comprobando permiso de ubicación de las fotos…',
+        0,
+      ),
+    );
+    final hasMediaLocationAccess = await metadataReader.requestLocationAccess();
+    if (hasMediaLocationAccess == null &&
+        !kIsWeb &&
+        defaultTargetPlatform == TargetPlatform.android) {
+      await PhotoManager.requestPermissionExtend(
+        requestOption: const PermissionRequestOption(
+          androidPermission: AndroidPermission(
+            type: RequestType.image,
+            mediaLocation: true,
+          ),
+        ),
+      );
+    }
+
     const pageSize = 100;
     final count = await PhotoManager.getAssetCount(type: RequestType.image);
+    onProgress(
+      GalleryProgress('Analizando fotos: 0 de $count', count == 0 ? .8 : 0),
+    );
     final records = <PhotoMetadata>[];
     final whatsappPhotos = <WhatsAppPhoto>[];
     final seen = <String>{};
@@ -79,16 +113,35 @@ class GalleryService {
             .skip(offset)
             .take(8)
             .where((asset) => seen.add(asset.id));
-        final metadata = await Future.wait(batch.map(_metadata));
+        final metadata = await Future.wait(
+          batch.map(
+            (asset) => _metadata(
+              asset,
+              metadataReader,
+              hasMediaLocationAccess != false,
+            ),
+          ),
+        );
         records.addAll(metadata.whereType<PhotoMetadata>());
         whatsappPhotos.addAll(metadata.whereType<WhatsAppPhoto>());
+        onProgress(
+          GalleryProgress(
+            'Analizando fotos: ${seen.length} de $count',
+            .8 * (seen.length / count).clamp(0.0, 1.0),
+          ),
+        );
       }
-      onProgress('Analizando fotos: ${seen.length} de $count');
     }
 
-    onProgress('Revisando álbumes de la galería…');
+    for (final record in records) {
+      if (oldestPhotoDate == null || record.takenAt.isBefore(oldestPhotoDate)) {
+        oldestPhotoDate = record.takenAt;
+      }
+    }
+
+    onProgress(const GalleryProgress('Revisando álbumes de la galería…', .8));
     final albums = await _readAlbums(seen, onProgress);
-    onProgress('Identificando viajes…');
+    onProgress(const GalleryProgress('Identificando viajes…', .92));
     final detected = detectAlbumTrips(
       await compute(_detect, records),
       albums,
@@ -97,16 +150,26 @@ class GalleryService {
     final trips = <Trip>[];
     final names = <String, String>{};
     final resolver = PlaceResolver();
+    onProgress(
+      GalleryProgress('Resolviendo destinos: 0 de ${detected.length}', .94),
+    );
     for (final trip in detected) {
       if (trip.stops.isEmpty) {
         trips.add(trip);
-        continue;
+      } else {
+        final point = trip.stops.first;
+        final name = names[point.label] ?? await resolver.nameFor(point);
+        names[point.label] = name;
+        trips.add(trip.withDestination(name));
       }
-      final point = trip.stops.first;
-      final name = names[point.label] ?? await resolver.nameFor(point);
-      names[point.label] = name;
-      trips.add(trip.withDestination(name));
+      onProgress(
+        GalleryProgress(
+          'Resolviendo destinos: ${trips.length} de ${detected.length}',
+          .94 + .06 * trips.length / detected.length,
+        ),
+      );
     }
+    onProgress(const GalleryProgress('Análisis completado', 1));
 
     return GalleryScan(
       access: permission.isLimited ? GalleryAccess.limited : GalleryAccess.full,
@@ -116,6 +179,7 @@ class GalleryService {
       whatsappPhotos: whatsappPhotos,
       geotaggedRecords: records,
       oldestPhotoDate: oldestPhotoDate,
+      hasMediaLocationAccess: hasMediaLocationAccess,
     );
   }
 
@@ -123,7 +187,7 @@ class GalleryService {
 
   Future<List<AlbumPhotos>> _readAlbums(
     Set<String> seen,
-    void Function(String) onProgress,
+    ValueChanged<GalleryProgress> onProgress,
   ) async {
     final result = <AlbumPhotos>[];
     final resolver = PlaceResolver();
@@ -136,16 +200,18 @@ class GalleryService {
           darwin: PMDarwinPathFilter(type: [PMDarwinAssetCollectionType.album]),
         ),
       );
-      for (final path in paths) {
-        if (path.isAll) continue;
-        final query = albumPlaceQuery(path.name);
-        if (query == null) continue;
-        if (!verified.containsKey(query)) {
-          verified[query] = await resolver.verifyAlbumPlace(path.name);
-        }
-        final place = verified[query];
-        if (place == null) continue;
+      final candidates = paths
+          .where((path) => !path.isAll && albumPlaceQuery(path.name) != null)
+          .toList();
+      for (var index = 0; index < candidates.length; index++) {
+        final path = candidates[index];
         try {
+          final query = albumPlaceQuery(path.name)!;
+          if (!verified.containsKey(query)) {
+            verified[query] = await resolver.verifyAlbumPlace(path.name);
+          }
+          final place = verified[query];
+          if (place == null) continue;
           final count = await path.assetCountAsync;
           final dates = <String, DateTime>{};
           for (var start = 0; start < count; start += 100) {
@@ -171,9 +237,15 @@ class GalleryService {
               verifiedPlace: place,
             ),
           );
-          onProgress('Revisando álbumes: ${result.length}');
         } on PlatformException {
           // An album may disappear or become inaccessible while reading it.
+        } finally {
+          onProgress(
+            GalleryProgress(
+              'Revisando álbumes: ${index + 1} de ${candidates.length}',
+              .8 + .12 * (index + 1) / candidates.length,
+            ),
+          );
         }
       }
     } on PlatformException {
@@ -182,27 +254,29 @@ class GalleryService {
     return result;
   }
 
-  Future<Object?> _metadata(AssetEntity asset) async {
-    final takenAt =
+  Future<Object?> _metadata(
+    AssetEntity asset,
+    OriginalPhotoMetadataReader reader,
+    bool allowLocation,
+  ) async {
+    final galleryDate =
         asset.createDateSecond == null || asset.createDateSecond == 0
         ? null
         : asset.createDateTime;
-    try {
-      final latitudeLongitude = asset.latLng ?? await asset.latlngAsync();
-      if (latitudeLongitude != null) {
-        final point = GeoPoint(
-          latitudeLongitude.latitude,
-          latitudeLongitude.longitude,
-        );
-        if (point.isValid &&
-            takenAt != null &&
-            !takenAt.isAfter(DateTime.now())) {
+    var takenAt = galleryDate;
+    if (allowLocation) {
+      final metadata = await reader.read(asset);
+      final originalDate = metadata.capturedAt;
+      takenAt = originalDate != null && !originalDate.isAfter(DateTime.now())
+          ? originalDate
+          : galleryDate;
+      final point = metadata.location;
+      if (point != null) {
+        if (takenAt != null && !takenAt.isAfter(DateTime.now())) {
           return PhotoMetadata(id: asset.id, takenAt: takenAt, location: point);
         }
-        if (point.isValid) return null;
+        return null;
       }
-    } on PlatformException {
-      // A photo may have been removed or its original location redacted.
     }
     try {
       return WhatsAppPhoto.fromAsset(

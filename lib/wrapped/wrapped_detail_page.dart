@@ -4,6 +4,7 @@ import '../trips/trip.dart';
 import '../trips/trip_photo_summary.dart';
 import 'travel_wrapped.dart';
 import 'wrapped_store.dart';
+import 'animation/wrapped_animation_page.dart';
 
 class WrappedDetailPage extends StatefulWidget {
   const WrappedDetailPage({
@@ -116,6 +117,19 @@ class _WrappedDetailPageState extends State<WrappedDetailPage> {
                         ),
                       ),
                       const SizedBox(height: 24),
+                      FilledButton.icon(
+                        onPressed: _saving
+                            ? null
+                            : () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      WrappedAnimationPage(wrapped: wrapped),
+                                ),
+                              ),
+                        icon: const Icon(Icons.play_circle_outline),
+                        label: const Text('Ver animación del viaje'),
+                      ),
+                      const SizedBox(height: 16),
                       Text('Tu recorrido', style: theme.textTheme.titleLarge),
                       const SizedBox(height: 12),
                     ],

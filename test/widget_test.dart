@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tripply/main.dart';
@@ -51,8 +53,25 @@ class FakeGallery implements GalleryService {
   final GalleryScan result;
 
   @override
-  Future<GalleryScan> scan({required void Function(String) onProgress}) async =>
-      result;
+  Future<GalleryScan> scan({
+    required void Function(GalleryProgress) onProgress,
+  }) async => result;
+
+  @override
+  Future<void> openSettings() async {}
+}
+
+class ProgressGallery implements GalleryService {
+  final completion = Completer<GalleryScan>();
+  late ValueChanged<GalleryProgress> update;
+
+  @override
+  Future<GalleryScan> scan({
+    required ValueChanged<GalleryProgress> onProgress,
+  }) {
+    update = onProgress;
+    return completion.future;
+  }
 
   @override
   Future<void> openSettings() async {}
@@ -84,6 +103,66 @@ Future<void> tapGalleryAccess(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('Gallery access and original GPS permission are distinguished', (
+    tester,
+  ) async {
+    final year = DateTime.now().year;
+    await tester.pumpWidget(
+      TripplyApp(
+        store: MemoryTripStore(),
+        onboardingStore: MemoryOnboardingStore(),
+        gallery: FakeGallery(
+          GalleryScan(
+            access: GalleryAccess.full,
+            totalPhotos: 5,
+            hasMediaLocationAccess: false,
+            oldestPhotoDate: DateTime(year),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tapGalleryAccess(tester);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Año actual ($year)'));
+    await tester.pumpAndSettle();
+    expect(
+      find.textContaining('Android ha denegado la ubicación original'),
+      findsOneWidget,
+    );
+    expect(find.text('Abrir Ajustes'), findsOneWidget);
+  });
+  testWidgets(
+    'Gallery analysis displays determinate progress and photo counts',
+    (tester) async {
+      final gallery = ProgressGallery();
+      await tester.pumpWidget(
+        TripplyApp(
+          store: MemoryTripStore(),
+          gallery: gallery,
+          onboardingStore: MemoryOnboardingStore(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tapGalleryAccess(tester);
+      await tester.pump();
+      gallery.update(const GalleryProgress('Analizando fotos: 50 de 100', .4));
+      await tester.pumpAndSettle();
+      final bar = find.byType(LinearProgressIndicator);
+      expect(tester.widget<LinearProgressIndicator>(bar).value, .4);
+      expect(find.text('Analizando fotos: 50 de 100'), findsOneWidget);
+      expect(find.text('40 %'), findsOneWidget);
+      gallery.update(const GalleryProgress('Revisando álbumes: 1 de 2', .86));
+      await tester.pumpAndSettle();
+      expect(tester.widget<LinearProgressIndicator>(bar).value, .86);
+      expect(find.text('86 %'), findsOneWidget);
+      gallery.completion.complete(
+        const GalleryScan(access: GalleryAccess.denied),
+      );
+      await tester.pumpAndSettle();
+      expect(bar, findsNothing);
+    },
+  );
   testWidgets(
     'A new Wrapped is saved from confirmed trips only and can be reopened',
     (tester) async {
