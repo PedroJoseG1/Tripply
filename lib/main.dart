@@ -1,33 +1,38 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+
+import 'trips/gallery_service.dart';
+import 'trips/trip_home_page.dart';
+import 'trips/trip_store.dart';
+import 'onboarding/onboarding_gate.dart';
+import 'onboarding/onboarding_store.dart';
 
 void main() {
   runApp(const TripplyApp());
 }
 
 class TripplyApp extends StatelessWidget {
-  const TripplyApp({super.key});
+  const TripplyApp({super.key, this.store, this.gallery, this.onboardingStore});
+
+  final TripStore? store;
+  final GalleryService? gallery;
+  final OnboardingStore? onboardingStore;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Tripply',
       debugShowCheckedModeBanner: false,
+      locale: const Locale('es'),
+      supportedLocales: const [Locale('es')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
       ),
-      home: const HomePage(),
-    );
-  }
-}
-
-class HomePage extends StatelessWidget {
-  const HomePage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Tripply')),
-      body: const Center(child: Text('Tus recuerdos de viaje')),
+      home: OnboardingGate(
+        store: onboardingStore,
+        child: TripHomePage(store: store, gallery: gallery),
+      ),
     );
   }
 }
