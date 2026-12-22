@@ -24,6 +24,8 @@ Como usuario, quiero elegir un año y generar un nuevo Wrapped con los viajes qu
 - En el modo galería, el usuario puede seleccionar el año actual o cualquier año anterior hasta el de la fotografía accesible más antigua, aunque no tenga ubicación GPS.
 - Los viajes se muestran según el año seleccionado, incluyendo aquellos que abarcan el cambio de año.
 - En el modo manual, puedo indicar el año de los viajes que quiero recopilar.
+- Puedo generar una vista previa del Wrapped del año seleccionado con los viajes confirmados, ordenados cronológicamente.
+- Puedo guardar nuevos Wrappeds localmente y consultarlos desde Mis Wrappeds. Cada Wrapped conserva una copia de los viajes seleccionados en el momento de guardarlo.
 
 ### HU-03. Generar la animación del viaje
 

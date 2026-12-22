@@ -8,12 +8,17 @@ import 'whatsapp_correlation.dart';
 import 'whatsapp_review.dart';
 import 'wrapped_year_picker.dart';
 import 'trip_photo_summary.dart';
+import '../wrapped/travel_wrapped.dart';
+import '../wrapped/wrapped_detail_page.dart';
+import '../wrapped/wrapped_library_page.dart';
+import '../wrapped/wrapped_store.dart';
 
 class TripHomePage extends StatefulWidget {
-  const TripHomePage({super.key, this.store, this.gallery});
+  const TripHomePage({super.key, this.store, this.gallery, this.wrappedStore});
 
   final TripStore? store;
   final GalleryService? gallery;
+  final WrappedStore? wrappedStore;
 
   @override
   State<TripHomePage> createState() => _TripHomePageState();
@@ -22,6 +27,7 @@ class TripHomePage extends StatefulWidget {
 class _TripHomePageState extends State<TripHomePage> {
   late final _store = widget.store ?? TripStore();
   late final _gallery = widget.gallery ?? GalleryService();
+  late final _wrappedStore = widget.wrappedStore ?? WrappedStore();
   List<Trip> _trips = [];
   List<Trip> _suggestions = [];
   GalleryScan? _scanResult;
@@ -54,6 +60,26 @@ class _TripHomePageState extends State<TripHomePage> {
       _yearChosen = true;
     });
   }
+
+  void _generateWrapped() {
+    if (_busy || !_trips.any((trip) => trip.occursInYear(_wrappedYear))) return;
+    final wrapped = TravelWrapped.create(
+      year: _wrappedYear,
+      confirmedTrips: _trips,
+    );
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) =>
+            WrappedDetailPage(wrapped: wrapped, store: _wrappedStore),
+      ),
+    );
+  }
+
+  void _openWrappeds() => Navigator.of(context).push(
+    MaterialPageRoute(
+      builder: (context) => WrappedLibraryPage(store: _wrappedStore),
+    ),
+  );
 
   bool get _busy => _loading || _scanning || _saving || _loadFailed;
 
@@ -315,7 +341,16 @@ class _TripHomePageState extends State<TripHomePage> {
     final suggestions = _yearSuggestions;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Tripply')),
+      appBar: AppBar(
+        title: const Text('Tripply'),
+        actions: [
+          TextButton.icon(
+            onPressed: _openWrappeds,
+            icon: const Icon(Icons.bookmarks_outlined),
+            label: const Text('Mis Wrappeds'),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -343,14 +378,17 @@ class _TripHomePageState extends State<TripHomePage> {
                     style: theme.textTheme.titleLarge,
                   ),
                   subtitle: Text(
-                    _wrappedYear == DateTime.now().year
-                        ? 'Año actual'
-                        : 'Año seleccionado',
+                    '${_wrappedYear == DateTime.now().year ? 'Año actual' : 'Año seleccionado'} · ${saved.length} ${saved.length == 1 ? 'viaje confirmado' : 'viajes confirmados'}',
                   ),
                   trailing: TextButton(
                     onPressed: _busy ? null : _chooseYear,
                     child: const Text('Cambiar año'),
                   ),
+                ),
+                FilledButton.icon(
+                  onPressed: _busy || saved.isEmpty ? null : _generateWrapped,
+                  icon: const Icon(Icons.auto_awesome_outlined),
+                  label: const Text('Generar Wrapped'),
                 ),
                 const SizedBox(height: 24),
                 Card(

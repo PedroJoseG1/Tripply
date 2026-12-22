@@ -6,6 +6,8 @@ import 'package:tripply/trips/gallery_service.dart';
 import 'package:tripply/trips/trip.dart';
 import 'package:tripply/trips/trip_store.dart';
 import 'package:tripply/trips/whatsapp_correlation.dart';
+import 'package:tripply/wrapped/travel_wrapped.dart';
+import 'package:tripply/wrapped/wrapped_store.dart';
 
 class MemoryTripStore implements TripStore {
   List<Trip> trips = [];
@@ -27,6 +29,19 @@ class MemoryOnboardingStore implements OnboardingStore {
   @override
   Future<void> complete() async {
     completed = true;
+  }
+}
+
+class MemoryWrappedStore implements WrappedStore {
+  final List<TravelWrapped> saved = [];
+
+  @override
+  Future<List<TravelWrapped>> load() async => List.of(saved);
+
+  @override
+  Future<void> save(TravelWrapped wrapped) async {
+    saved.removeWhere((item) => item.id == wrapped.id);
+    saved.add(wrapped);
   }
 }
 
@@ -60,7 +75,88 @@ Future<void> selectWrappedYear(WidgetTester tester, int year) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> tapGalleryAccess(WidgetTester tester) async {
+  final access = find.text('Acceder a la galería');
+  await tester.scrollUntilVisible(access, 150);
+  await tester.ensureVisible(access);
+  await tester.pumpAndSettle();
+  await tester.tap(access);
+}
+
 void main() {
+  testWidgets(
+    'A new Wrapped is saved from confirmed trips only and can be reopened',
+    (tester) async {
+      final year = DateTime.now().year;
+      final trips = MemoryTripStore()
+        ..trips = [
+          Trip(
+            id: 'confirmed',
+            destination: 'París confirmado',
+            startDate: DateTime(year, 1, 1),
+            endDate: DateTime(year, 1, 1),
+            source: TripSource.manual,
+          ),
+          Trip(
+            id: 'older',
+            destination: 'Viaje de otro año',
+            startDate: DateTime(year - 1),
+            endDate: DateTime(year - 1),
+            source: TripSource.manual,
+          ),
+        ];
+      final store = MemoryWrappedStore();
+      final suggestion = Trip(
+        id: 'suggestion',
+        destination: 'Viaje sin confirmar',
+        startDate: DateTime(year, 1, 1),
+        endDate: DateTime(year, 1, 1),
+        source: TripSource.gallery,
+      );
+      await tester.pumpWidget(
+        TripplyApp(
+          store: trips,
+          onboardingStore: MemoryOnboardingStore(),
+          wrappedStore: store,
+          gallery: FakeGallery(
+            GalleryScan(
+              access: GalleryAccess.full,
+              totalPhotos: 2,
+              oldestPhotoDate: DateTime(year - 1),
+              trips: [suggestion],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tapGalleryAccess(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Año actual ($year)'));
+      await tester.pumpAndSettle();
+      final generate = find.text('Generar Wrapped');
+      await tester.scrollUntilVisible(generate, -150);
+      await tester.ensureVisible(generate);
+      await tester.pumpAndSettle();
+      await tester.tap(generate);
+      await tester.pumpAndSettle();
+      expect(find.text('Tu año en viajes'), findsOneWidget);
+      expect(find.text('París confirmado'), findsOneWidget);
+      expect(find.text('Viaje sin confirmar'), findsNothing);
+      expect(find.text('Viaje de otro año'), findsNothing);
+      expect(store.saved, isEmpty);
+      await tester.tap(find.text('Guardar Wrapped'));
+      await tester.pumpAndSettle();
+      expect(store.saved.single.trips.single.id, 'confirmed');
+      await tester.tap(find.text('Volver'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mis Wrappeds'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Wrapped $year'));
+      await tester.pumpAndSettle();
+      expect(find.text('París confirmado'), findsOneWidget);
+      expect(find.text('Guardar Wrapped'), findsNothing);
+    },
+  );
   testWidgets('Stories advance automatically and can be skipped', (
     tester,
   ) async {
@@ -143,11 +239,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Acceder a la galería'));
+      await tapGalleryAccess(tester);
       await tester.pumpAndSettle();
       expect(find.textContaining('desde ${year - 3}'), findsOneWidget);
       await tester.tap(find.text('Año actual ($year)'));
       await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Wrapped $year'), -150);
       expect(find.text('Wrapped $year'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('Viaje actual'), 150);
       expect(find.text('Viaje anterior'), findsNothing);
@@ -199,7 +296,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Acceder a la galería'));
+    await tapGalleryAccess(tester);
     await tester.pumpAndSettle();
     await selectWrappedYear(tester, 2025);
     expect(store.trips.single.confirmedPhotos, isEmpty);
@@ -242,7 +339,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Acceder a la galería'));
+    await tapGalleryAccess(tester);
     await tester.pumpAndSettle();
     expect(
       find.textContaining('El acceso a la galería está denegado'),
@@ -297,13 +394,16 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Acceder a la galería'));
+    await tapGalleryAccess(tester);
     await tester.pumpAndSettle();
     expect(find.textContaining('desde 2024'), findsOneWidget);
     await selectWrappedYear(tester, 2025);
+    await tester.scrollUntilVisible(find.text('Wrapped 2025'), -150);
     expect(find.text('Wrapped 2025'), findsOneWidget);
     final save = find.text('Guardar todos los detectados');
     await tester.scrollUntilVisible(save, 150);
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(store.trips, hasLength(1));
