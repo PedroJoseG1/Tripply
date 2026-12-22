@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tripply/main.dart';
 import 'package:tripply/onboarding/onboarding_store.dart';
@@ -10,6 +11,9 @@ import 'package:tripply/trips/trip_store.dart';
 import 'package:tripply/trips/whatsapp_correlation.dart';
 import 'package:tripply/wrapped/travel_wrapped.dart';
 import 'package:tripply/wrapped/wrapped_store.dart';
+import 'package:tripply/timeline/timeline_history.dart';
+import 'package:tripply/timeline/timeline_store.dart';
+import 'package:tripply/trips/trip_detector.dart';
 
 class MemoryTripStore implements TripStore {
   List<Trip> trips = [];
@@ -47,15 +51,43 @@ class MemoryWrappedStore implements WrappedStore {
   }
 }
 
+class MemoryTimelineStore implements TimelineStore {
+  MemoryTimelineStore({this.selectedFile});
+  final TimelineHistory? selectedFile;
+  TimelineHistory? history;
+
+  @override
+  Future<TimelineHistory?> load() async => history;
+
+  @override
+  Future<TimelineHistory?> importFromPicker() async => history = selectedFile;
+
+  @override
+  Future<TimelineHistory> importFromSharedFile(String path) async =>
+      history = selectedFile!;
+
+  @override
+  Future<void> remove() async {
+    history = null;
+  }
+}
+
 class FakeGallery implements GalleryService {
   FakeGallery(this.result);
 
   final GalleryScan result;
+  TimelineHistory? receivedTimeline;
+  int scanCount = 0;
 
   @override
   Future<GalleryScan> scan({
     required void Function(GalleryProgress) onProgress,
-  }) async => result;
+    TimelineHistory? timeline,
+  }) async {
+    scanCount++;
+    receivedTimeline = timeline;
+    return result;
+  }
 
   @override
   Future<void> openSettings() async {}
@@ -68,6 +100,7 @@ class ProgressGallery implements GalleryService {
   @override
   Future<GalleryScan> scan({
     required ValueChanged<GalleryProgress> onProgress,
+    TimelineHistory? timeline,
   }) {
     update = onProgress;
     return completion.future;
@@ -103,12 +136,209 @@ Future<void> tapGalleryAccess(WidgetTester tester) async {
 }
 
 void main() {
+  final messenger =
+      TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
+  const shareChannel = MethodChannel('tripply/timeline_share');
+  setUp(
+    () => messenger.setMockMethodCallHandler(shareChannel, (_) async => null),
+  );
+
+  testWidgets('Timeline export guide opens Google settings on Android', (
+    tester,
+  ) async {
+    var opened = false;
+    messenger.setMockMethodCallHandler(shareChannel, (call) async {
+      if (call.method == 'openTimelineSettings') {
+        opened = true;
+        return true;
+      }
+      return null;
+    });
+    await tester.pumpWidget(
+      TripplyApp(
+        timelineStore: MemoryTimelineStore(),
+        store: MemoryTripStore(),
+        onboardingStore: MemoryOnboardingStore(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final help = find.text('Cómo exportar');
+    await tester.scrollUntilVisible(help, 150);
+    await tester.ensureVisible(help);
+    await tester.pumpAndSettle();
+    await tester.tap(help);
+    await tester.pumpAndSettle();
+    expect(find.text('Descarga tu Cronología'), findsOneWidget);
+    expect(
+      find.text('2. Pulsa Exportar datos de la Cronología.'),
+      findsOneWidget,
+    );
+    expect(opened, isFalse);
+    await tester.tap(find.text('Abrir ajustes de Google'));
+    await tester.pumpAndSettle();
+    expect(opened, isTrue);
+  });
+
+  testWidgets(
+    'A shared Timeline starts gallery analysis at launch and when open',
+    (tester) async {
+      const channel = MethodChannel('tripply/timeline_share');
+      final messenger = tester.binding.defaultBinaryMessenger;
+      String? pending = '/cache/timeline-share.json';
+      messenger.setMockMethodCallHandler(channel, (call) async {
+        expect(call.method, 'takeSharedTimeline');
+        final path = pending;
+        pending = null;
+        return path;
+      });
+      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+      final date = DateTime(DateTime.now().year, 1, 2);
+      final history = TimelineHistory([
+        TimelineRecord(
+          start: date,
+          end: date,
+          location: const GeoPoint(40, -3),
+        ),
+      ]);
+      final store = MemoryTimelineStore(selectedFile: history);
+      final gallery = FakeGallery(
+        const GalleryScan(access: GalleryAccess.denied),
+      );
+      await tester.pumpWidget(
+        TripplyApp(
+          timelineStore: store,
+          gallery: gallery,
+          store: MemoryTripStore(),
+          onboardingStore: MemoryOnboardingStore(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(store.history, same(history));
+      expect(gallery.receivedTimeline, same(history));
+      expect(gallery.scanCount, 1);
+
+      pending = '/cache/timeline-share-next.json';
+      await messenger.handlePlatformMessage(
+        channel.name,
+        const StandardMethodCodec().encodeMethodCall(
+          const MethodCall('timelineShared'),
+        ),
+        (_) {},
+      );
+      await tester.pumpAndSettle();
+      expect(gallery.scanCount, 2);
+    },
+  );
+
+  testWidgets(
+    'Timeline import triggers a gallery scan and requires confirmation before saving',
+    (tester) async {
+      final year = DateTime.now().year;
+      final date = DateTime(year, 1, 2);
+      const point = GeoPoint(40.4168, -3.7038);
+      final history = TimelineHistory([
+        TimelineRecord(
+          start: date,
+          end: date.add(const Duration(hours: 2)),
+          location: point,
+        ),
+      ]);
+      final timelineStore = MemoryTimelineStore(selectedFile: history);
+      final trips = MemoryTripStore();
+      final match = PhotoMetadata(
+        id: 'camera-no-gps',
+        takenAt: date,
+        location: point,
+        fromTimeline: true,
+      );
+      final suggestion = const TripDetector()
+          .detect([match])
+          .single
+          .withDestination('Madrid');
+      final gallery = FakeGallery(
+        GalleryScan(
+          access: GalleryAccess.full,
+          totalPhotos: 1,
+          oldestPhotoDate: date,
+          timelineMatches: [match],
+          geotaggedRecords: [match],
+          trips: [suggestion],
+        ),
+      );
+      await tester.pumpWidget(
+        TripplyApp(
+          timelineStore: timelineStore,
+          store: trips,
+          gallery: gallery,
+          onboardingStore: MemoryOnboardingStore(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final import = find.text('Importar Cronología');
+      await tester.scrollUntilVisible(import, 150);
+      await tester.ensureVisible(import);
+      await tester.pumpAndSettle();
+      await tester.tap(import);
+      await tester.pumpAndSettle();
+      expect(gallery.receivedTimeline, same(history));
+      await tester.tap(find.text('Año actual ($year)'));
+      await tester.pumpAndSettle();
+      final review = find.text('Revisar Cronología');
+      await tester.scrollUntilVisible(review, 150);
+      await tester.ensureVisible(review);
+      await tester.pumpAndSettle();
+      expect(trips.trips, isEmpty);
+      await tester.tap(review);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Confirmar 1 foto'));
+      await tester.pumpAndSettle();
+      final save = find.text('Guardar viaje');
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      expect(trips.trips.single.timelinePhotoCount, 1);
+      expect(trips.trips.single.photoIds, isEmpty);
+    },
+  );
+  testWidgets(
+    'Photos without valid coordinates are distinguished from denied permission',
+    (tester) async {
+      final year = DateTime.now().year;
+      await tester.pumpWidget(
+        TripplyApp(
+          timelineStore: MemoryTimelineStore(),
+          store: MemoryTripStore(),
+          onboardingStore: MemoryOnboardingStore(),
+          gallery: FakeGallery(
+            GalleryScan(
+              access: GalleryAccess.full,
+              totalPhotos: 5,
+              hasMediaLocationAccess: true,
+              oldestPhotoDate: DateTime(year),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tapGalleryAccess(tester);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Año actual ($year)'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('5 fotos con el permiso de ubicación concedido'),
+        findsOneWidget,
+      );
+      expect(find.text('Abrir Ajustes'), findsNothing);
+    },
+  );
   testWidgets('Gallery access and original GPS permission are distinguished', (
     tester,
   ) async {
     final year = DateTime.now().year;
     await tester.pumpWidget(
       TripplyApp(
+        timelineStore: MemoryTimelineStore(),
         store: MemoryTripStore(),
         onboardingStore: MemoryOnboardingStore(),
         gallery: FakeGallery(
@@ -138,6 +368,7 @@ void main() {
       final gallery = ProgressGallery();
       await tester.pumpWidget(
         TripplyApp(
+          timelineStore: MemoryTimelineStore(),
           store: MemoryTripStore(),
           gallery: gallery,
           onboardingStore: MemoryOnboardingStore(),
@@ -194,6 +425,7 @@ void main() {
       );
       await tester.pumpWidget(
         TripplyApp(
+          timelineStore: MemoryTimelineStore(),
           store: trips,
           onboardingStore: MemoryOnboardingStore(),
           wrappedStore: store,
@@ -241,7 +473,11 @@ void main() {
   ) async {
     final onboarding = MemoryOnboardingStore(completed: false);
     await tester.pumpWidget(
-      TripplyApp(store: MemoryTripStore(), onboardingStore: onboarding),
+      TripplyApp(
+        timelineStore: MemoryTimelineStore(),
+        store: MemoryTripStore(),
+        onboardingStore: onboarding,
+      ),
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 16));
@@ -259,7 +495,11 @@ void main() {
   ) async {
     final onboarding = MemoryOnboardingStore(completed: false);
     await tester.pumpWidget(
-      TripplyApp(store: MemoryTripStore(), onboardingStore: onboarding),
+      TripplyApp(
+        timelineStore: MemoryTimelineStore(),
+        store: MemoryTripStore(),
+        onboardingStore: onboarding,
+      ),
     );
     await tester.pump();
     expect(find.text('Tu año, en un viaje'), findsOneWidget);
@@ -279,7 +519,11 @@ void main() {
     expect(find.text('Tus recuerdos de viaje'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpWidget(
-      TripplyApp(store: MemoryTripStore(), onboardingStore: onboarding),
+      TripplyApp(
+        timelineStore: MemoryTimelineStore(),
+        store: MemoryTripStore(),
+        onboardingStore: onboarding,
+      ),
     );
     await tester.pumpAndSettle();
     expect(find.text('Tu año, en un viaje'), findsNothing);
@@ -306,6 +550,7 @@ void main() {
       final store = MemoryTripStore()..trips = [past, present];
       await tester.pumpWidget(
         TripplyApp(
+          timelineStore: MemoryTimelineStore(),
           onboardingStore: MemoryOnboardingStore(),
           store: store,
           gallery: FakeGallery(
@@ -354,6 +599,7 @@ void main() {
     final store = MemoryTripStore()..trips = [trip];
     await tester.pumpWidget(
       TripplyApp(
+        timelineStore: MemoryTimelineStore(),
         onboardingStore: MemoryOnboardingStore(),
         store: store,
         gallery: FakeGallery(
@@ -396,6 +642,7 @@ void main() {
   testWidgets('Tripply shows its home screen', (WidgetTester tester) async {
     await tester.pumpWidget(
       TripplyApp(
+        timelineStore: MemoryTimelineStore(),
         store: MemoryTripStore(),
         onboardingStore: MemoryOnboardingStore(),
       ),
@@ -412,6 +659,7 @@ void main() {
     final store = MemoryTripStore();
     await tester.pumpWidget(
       TripplyApp(
+        timelineStore: MemoryTimelineStore(),
         onboardingStore: MemoryOnboardingStore(),
         store: store,
         gallery: FakeGallery(const GalleryScan(access: GalleryAccess.denied)),
@@ -459,6 +707,7 @@ void main() {
     );
     await tester.pumpWidget(
       TripplyApp(
+        timelineStore: MemoryTimelineStore(),
         onboardingStore: MemoryOnboardingStore(),
         store: store,
         gallery: FakeGallery(

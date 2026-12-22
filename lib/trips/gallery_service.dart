@@ -8,6 +8,8 @@ import 'trip_detector.dart';
 import 'whatsapp_correlation.dart';
 import 'album_trip_detector.dart';
 import 'original_photo_metadata.dart';
+import '../timeline/timeline_history.dart';
+import '../timeline/local_place_resolver.dart';
 
 enum GalleryAccess { denied, limited, full }
 
@@ -28,6 +30,7 @@ class GalleryScan {
     this.geotaggedRecords = const [],
     this.oldestPhotoDate,
     this.hasMediaLocationAccess,
+    this.timelineMatches = const [],
   });
 
   final GalleryAccess access;
@@ -38,6 +41,7 @@ class GalleryScan {
   final List<PhotoMetadata> geotaggedRecords;
   final DateTime? oldestPhotoDate;
   final bool? hasMediaLocationAccess;
+  final List<PhotoMetadata> timelineMatches;
 }
 
 class GalleryService {
@@ -50,6 +54,7 @@ class GalleryService {
 
   Future<GalleryScan> scan({
     required ValueChanged<GalleryProgress> onProgress,
+    TimelineHistory? timeline,
   }) async {
     await PhotoManager.requestPermissionExtend(requestOption: _permission);
     final permission = await PhotoManager.getPermissionState(
@@ -119,6 +124,7 @@ class GalleryService {
               asset,
               metadataReader,
               hasMediaLocationAccess != false,
+              timeline,
             ),
           ),
         );
@@ -150,6 +156,14 @@ class GalleryService {
     final trips = <Trip>[];
     final names = <String, String>{};
     final resolver = PlaceResolver();
+    LocalPlaceResolver? localPlaces;
+    if (detected.any((trip) => trip.timelinePhotoCount > 0)) {
+      try {
+        localPlaces = await LocalPlaceResolver.load();
+      } catch (_) {
+        /* Coordinates remain available. */
+      }
+    }
     onProgress(
       GalleryProgress('Resolviendo destinos: 0 de ${detected.length}', .94),
     );
@@ -158,8 +172,13 @@ class GalleryService {
         trips.add(trip);
       } else {
         final point = trip.stops.first;
-        final name = names[point.label] ?? await resolver.nameFor(point);
-        names[point.label] = name;
+        final key = '${trip.timelinePhotoCount > 0}:${point.label}';
+        final name =
+            names[key] ??
+            (trip.timelinePhotoCount > 0
+                ? localPlaces?.nameFor(point) ?? point.label
+                : await resolver.nameFor(point));
+        names[key] = name;
         trips.add(trip.withDestination(name));
       }
       onProgress(
@@ -174,12 +193,13 @@ class GalleryService {
     return GalleryScan(
       access: permission.isLimited ? GalleryAccess.limited : GalleryAccess.full,
       totalPhotos: seen.length,
-      geotaggedPhotos: records.length,
+      geotaggedPhotos: records.where((record) => !record.fromTimeline).length,
       trips: trips,
       whatsappPhotos: whatsappPhotos,
       geotaggedRecords: records,
       oldestPhotoDate: oldestPhotoDate,
       hasMediaLocationAccess: hasMediaLocationAccess,
+      timelineMatches: records.where((record) => record.fromTimeline).toList(),
     );
   }
 
@@ -258,15 +278,17 @@ class GalleryService {
     AssetEntity asset,
     OriginalPhotoMetadataReader reader,
     bool allowLocation,
+    TimelineHistory? timeline,
   ) async {
     final galleryDate =
         asset.createDateSecond == null || asset.createDateSecond == 0
         ? null
         : asset.createDateTime;
     var takenAt = galleryDate;
+    DateTime? originalDate;
     if (allowLocation) {
       final metadata = await reader.read(asset);
-      final originalDate = metadata.capturedAt;
+      originalDate = metadata.capturedAt;
       takenAt = originalDate != null && !originalDate.isAfter(DateTime.now())
           ? originalDate
           : galleryDate;
@@ -278,16 +300,36 @@ class GalleryService {
         return null;
       }
     }
+    WhatsAppPhoto? whatsapp;
     try {
-      return WhatsAppPhoto.fromAsset(
+      whatsapp = WhatsAppPhoto.fromAsset(
         id: asset.id,
         name: asset.title ?? await asset.titleAsync,
         path: asset.relativePath,
         galleryDate: takenAt,
       );
     } on PlatformException {
-      return null;
+      // The timeline can still be matched using the available capture date.
     }
+    if (timeline != null) {
+      final date = whatsapp != null && originalDate == null
+          ? whatsapp.date
+          : takenAt;
+      if (date != null && !date.isAfter(DateTime.now())) {
+        final location = whatsapp != null && originalDate == null
+            ? timeline.locationOnDay(date)
+            : timeline.locationAt(date);
+        if (location != null) {
+          return PhotoMetadata(
+            id: asset.id,
+            takenAt: date,
+            location: location,
+            fromTimeline: true,
+          );
+        }
+      }
+    }
+    return whatsapp;
   }
 }
 

@@ -7,6 +7,7 @@ import 'trips/trip_store.dart';
 import 'onboarding/onboarding_gate.dart';
 import 'onboarding/onboarding_store.dart';
 import 'wrapped/wrapped_store.dart';
+import 'timeline/timeline_store.dart';
 
 void main() {
   runApp(const TripplyApp());
@@ -19,12 +20,14 @@ class TripplyApp extends StatelessWidget {
     this.gallery,
     this.onboardingStore,
     this.wrappedStore,
+    this.timelineStore,
   });
 
   final TripStore? store;
   final GalleryService? gallery;
   final OnboardingStore? onboardingStore;
   final WrappedStore? wrappedStore;
+  final TimelineStore? timelineStore;
 
   @override
   Widget build(BuildContext context) {
@@ -43,6 +46,7 @@ class TripplyApp extends StatelessWidget {
           store: store,
           gallery: gallery,
           wrappedStore: wrappedStore,
+          timelineStore: timelineStore,
         ),
       ),
     );

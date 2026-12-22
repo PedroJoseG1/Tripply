@@ -5,11 +5,20 @@ class PhotoMetadata {
     required this.id,
     required this.takenAt,
     required this.location,
+    this.fromTimeline = false,
   });
 
   final String id;
   final DateTime takenAt;
   final GeoPoint location;
+  final bool fromTimeline;
+
+  ConfirmedPhoto asTimelinePhoto() => ConfirmedPhoto(
+    id: id,
+    date: takenAt,
+    location: location,
+    source: ConfirmedPhotoSource.timeline,
+  );
 }
 
 DateTime _day(DateTime date) => DateTime.utc(date.year, date.month, date.day);
@@ -115,7 +124,14 @@ class TripDetector {
       source: TripSource.gallery,
       originPoint: home,
       stops: stops,
-      photoIds: photos.map((photo) => photo.id).toList(),
+      photoIds: photos
+          .where((photo) => !photo.fromTimeline)
+          .map((photo) => photo.id)
+          .toList(),
+      confirmedPhotos: photos
+          .where((photo) => photo.fromTimeline)
+          .map((photo) => photo.asTimelinePhoto())
+          .toList(),
     );
   }
 }
