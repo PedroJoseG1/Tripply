@@ -17,6 +17,17 @@ Como usuario, quiero poder conceder acceso a mi galería o introducir mis viajes
 
 La implementación solicita permiso de lectura de la galería y de sus metadatos GPS. Admite acceso limitado, muestra propuestas de viajes que se pueden corregir antes de guardarlas y almacena los viajes localmente. El detector intenta inferir una ubicación habitual a partir de días de fotografía separados en el tiempo, excluye las fotos tomadas dentro de 50 km de esa ubicación y separa los viajes cuando hay más de cuatro días sin fotos geolocalizadas o se detecta el regreso. Si no puede inferir la ubicación habitual, propone grupos temporales para revisión. El nombre del destino se resuelve mediante el geocodificador del dispositivo cuando está disponible.
 
+#### Importar la Cronología de Google Maps
+
+- Android: abre Ajustes del dispositivo → Ubicación → Servicios de ubicación → Cronología → Exportar datos de la Cronología. En el menú Compartir, selecciona **Tripply** para importar el historial y analizar automáticamente las fotos. También puedes compartir el JSON guardado desde el gestor de archivos. [Ayuda de Google](https://support.google.com/maps/answer/6258979?co=GENIE.Platform%3DAndroid).
+- Desde Tripply, pulsa **Cómo exportar** y después **Abrir ajustes de Google** para acceder a la configuración de Cronología o a los ajustes de ubicación disponibles en tu dispositivo Android.
+- iPhone: abre Google Maps → perfil → Ajustes → Contenido personal o Ubicación y privacidad → Exportar datos de la Cronología y guarda el archivo en Archivos. [Ayuda de Google](https://support.google.com/maps/answer/6258979?co=GENIE.Platform%3DiOS).
+- En Tripply, pulsa **Importar Cronología**, selecciona el archivo JSON y concede acceso a las fotos que quieras analizar. También se admiten exportaciones JSON antiguas de Google Takeout.
+- Las fotografías sin GPS se relacionan con visitas registradas en su fecha y hora o posiciones cercanas en el tiempo (hasta 20 minutos). Para fotografías con fecha aproximada, la ubicación debe ser consistente durante el día.
+- Revisa las fotos y confirma las ubicaciones propuestas antes de guardar el viaje. Puedes reemplazar o eliminar la Cronología importada desde la aplicación.
+
+La importación, las coincidencias y la identificación de ciudades a partir de la Cronología se realizan en el dispositivo. Para estas últimas se utiliza un [catálogo de lugares de Natural Earth](https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-populated-places/) de dominio público incluido en la aplicación.
+
 ### HU-02. Crear un Wrapped de un año
 
 Como usuario, quiero elegir un año y generar un nuevo Wrapped con los viajes que realicé durante ese periodo.
@@ -34,6 +45,9 @@ Como usuario, quiero ver los recorridos de mis viajes en un mapa animado y poder
 - Los viajes se representan en orden cronológico.
 - El sistema selecciona una animación de coche, avión o barco según las características del trayecto, incluida su distancia.
 - La detección del medio de transporte requiere definir reglas de estimación, especialmente para los trayectos marítimos.
+- La animación utiliza un mapa físico de Natural Earth incluido como recurso local (dominio público), con rutas aproximadas basadas en las coordenadas guardadas de origen y paradas.
+- El cálculo orientativo selecciona avión a partir de 1.000 km por tramo. Los tramos más cortos con un cruce relevante de agua se representan en barco y el resto en coche. Los viajes de ubicación única se muestran con un marcador.
+- El vídeo se genera en el dispositivo en MP4 H.264, 720 × 1280 (9:16) a 30 fps. Una vez exportado se guarda en el almacenamiento de Tripply y se puede compartir mediante el selector del sistema.
 
 ### HU-04. Mostrar estadísticas anuales
 

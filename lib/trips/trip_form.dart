@@ -65,7 +65,8 @@ class _TripFormState extends State<TripForm> {
     final resolver = PlaceResolver();
 
     if ((previous?.source != TripSource.gallery ||
-            previous?.photoIds.isEmpty == true) &&
+            (previous?.photoIds.isEmpty == true &&
+                previous?.timelinePhotoCount == 0)) &&
         (stops.isEmpty || previous?.destination != destination)) {
       final point = await resolver.coordinatesFor(destination);
       stops = point == null ? [] : [point];
