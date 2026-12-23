@@ -2,6 +2,8 @@ import 'dart:math' as math;
 
 enum TripSource { manual, gallery }
 
+enum ConfirmedPhotoSource { whatsapp, timeline }
+
 class GeoPoint {
   const GeoPoint(this.latitude, this.longitude);
 
@@ -69,6 +71,13 @@ class Trip {
   final String? albumName;
   final List<String> albumPhotoIds;
 
+  int get timelinePhotoCount => confirmedPhotos
+      .where((photo) => photo.source == ConfirmedPhotoSource.timeline)
+      .length;
+  int get whatsappPhotoCount => confirmedPhotos
+      .where((photo) => photo.source == ConfirmedPhotoSource.whatsapp)
+      .length;
+
   bool occursInYear(int year) => startDate.year <= year && endDate.year >= year;
 
   Iterable<String> get allPhotoIds => {
@@ -92,7 +101,10 @@ class Trip {
     albumPhotoIds: albumPhotoIds,
   );
 
-  Trip withConfirmedPhotos(List<ConfirmedPhoto> photos) => Trip(
+  Trip withConfirmedPhotos(
+    List<ConfirmedPhoto> photos, {
+    List<GeoPoint>? updatedStops,
+  }) => Trip(
     id: id,
     destination: destination,
     origin: origin,
@@ -100,7 +112,7 @@ class Trip {
     endDate: endDate,
     source: source,
     originPoint: originPoint,
-    stops: stops,
+    stops: updatedStops ?? stops,
     photoIds: photoIds,
     confirmedPhotos: photos,
     albumName: albumName,
@@ -164,21 +176,27 @@ class ConfirmedPhoto {
     required this.id,
     required this.date,
     required this.location,
+    this.source = ConfirmedPhotoSource.whatsapp,
   });
 
   final String id;
   final DateTime date;
   final GeoPoint location;
+  final ConfirmedPhotoSource source;
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'date': date.toIso8601String(),
     'location': location.toJson(),
+    'source': source.name,
   };
 
   factory ConfirmedPhoto.fromJson(Map<String, dynamic> json) => ConfirmedPhoto(
     id: json['id'] as String,
     date: DateTime.parse(json['date'] as String),
     location: GeoPoint.fromJson(json['location'] as Map<String, dynamic>),
+    source: json['source'] == null
+        ? ConfirmedPhotoSource.whatsapp
+        : ConfirmedPhotoSource.values.byName(json['source'] as String),
   );
 }

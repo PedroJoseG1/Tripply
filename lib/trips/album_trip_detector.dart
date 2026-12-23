@@ -192,7 +192,14 @@ List<Trip> detectAlbumTrips(
         endDate: dates.last,
         source: TripSource.gallery,
         stops: stops,
-        photoIds: located.map((record) => record.id).toList(),
+        photoIds: located
+            .where((record) => !record.fromTimeline)
+            .map((record) => record.id)
+            .toList(),
+        confirmedPhotos: located
+            .where((record) => record.fromTimeline)
+            .map((record) => record.asTimelinePhoto())
+            .toList(),
         albumName: album.name,
         albumPhotoIds: ids.toList(),
       ),

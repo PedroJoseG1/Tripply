@@ -39,9 +39,15 @@ dependencies:
   photo_manager: ^3.12.0
   shared_preferences: ^2.5.6
   geocoding: ^5.1.0
+  flutter_quick_video_encoder: ^1.7.2
+  share_plus: ^13.3.1
+  path_provider: ^2.1.6
+  file_picker: ^13.6.3
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  integration_test:
     sdk: flutter
 
   # The "flutter_lints" package below contains a set of recommended lints to
@@ -61,6 +67,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+  assets:
+    - assets/maps/land.geojson
+    - assets/maps/places.json
 
   # To add assets to your application, add an assets section, like this:
   # assets:
