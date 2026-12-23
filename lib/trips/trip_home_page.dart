@@ -764,9 +764,34 @@ class _TripHomePageState extends State<TripHomePage> {
                         ),
                         if (_scanning) ...[
                           const SizedBox(height: 16),
-                          const LinearProgressIndicator(),
-                          const SizedBox(height: 8),
-                          Text(_progress),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: LinearProgressIndicator(
+                              value: _progress.value,
+                              minHeight: 6,
+                              semanticsLabel: 'Progreso del análisis',
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  _progress.message,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                '${(_progress.value * 100).round()} %',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
                         ],
                         if (!_scanning && _scanResult != null) ...[
                           const SizedBox(height: 14),
@@ -785,7 +810,9 @@ class _TripHomePageState extends State<TripHomePage> {
                             ),
                           ),
                           if (_scanResult!.access != GalleryAccess.full ||
-                              _scanResult!.geotaggedPhotos == 0)
+                              _scanResult!.hasMediaLocationAccess == false ||
+                              (_scanResult!.hasMediaLocationAccess == null &&
+                                  _scanResult!.geotaggedPhotos == 0))
                             TextButton(
                               onPressed: _busy
                                   ? null
@@ -942,7 +969,7 @@ class _TripHomePageState extends State<TripHomePage> {
                       ],
                     ),
                   if (suggestions.any((trip) => trip.albumName == null))
-                    OutlinedButton(
+                    OutlinedButton.icon(
                       onPressed: _busy
                           ? null
                           : () => _import(
@@ -1276,9 +1303,17 @@ class _TripCard extends StatelessWidget {
     final date = localizations.formatCompactDate(trip.startDate);
     final end = localizations.formatCompactDate(trip.endDate);
     final dates = date == end ? date : '$date – $end';
-    final source = trip.source == TripSource.gallery
-        ? '${trip.allPhotoIds.length} fotos · ${trip.stops.length} ubicaciones${trip.albumName == null ? '' : '\nÁlbum: ${trip.albumName}'}${trip.confirmedPhotos.isEmpty ? '' : '\n${trip.confirmedPhotos.length} de WhatsApp confirmadas'}'
-        : 'Viaje manual';
+    final source = [
+      if (trip.source == TripSource.manual) 'Viaje manual',
+      if (trip.source == TripSource.gallery || trip.allPhotoIds.isNotEmpty)
+        '${trip.allPhotoIds.length} fotos · ${trip.stops.length} ubicaciones',
+      if (trip.albumName != null) 'Álbum: ${trip.albumName}',
+      if (trip.whatsappPhotoCount > 0)
+        '${trip.whatsappPhotoCount} de WhatsApp confirmadas',
+      if (trip.timelinePhotoCount > 0)
+        '${trip.timelinePhotoCount} ubicaciones estimadas mediante Cronología',
+    ].join('\n');
+    final isGallery = trip.source == TripSource.gallery;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
