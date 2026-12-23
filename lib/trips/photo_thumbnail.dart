@@ -60,7 +60,9 @@ class _PhotoThumbnailState extends State<PhotoThumbnail> {
       if (snapshot.connectionState != ConnectionState.done) {
         return ColoredBox(
           color: colors.surfaceContainerHigh,
-          child: const Center(child: Icon(Icons.image_outlined)),
+          child: Center(
+            child: Icon(Icons.image_outlined, color: colors.onSurfaceVariant),
+          ),
         );
       }
       if (bytes == null || bytes.isEmpty) return placeholder;

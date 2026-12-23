@@ -23,13 +23,13 @@ class TripPhotoSummary extends StatelessWidget {
     return Semantics(
       label: 'Vista previa de ${ids.length} fotos del viaje',
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(16),
         child: SizedBox(
-          height: 96,
+          height: 104,
           child: Row(
             children: [
               for (var index = 0; index < previews.length; index++) ...[
-                if (index > 0) const SizedBox(width: 3),
+                if (index > 0) const SizedBox(width: 4),
                 Expanded(
                   child: Stack(
                     fit: StackFit.expand,
@@ -39,16 +39,24 @@ class TripPhotoSummary extends StatelessWidget {
                         id: previews[index],
                       ),
                       if (index == previews.length - 1 && ids.length > count)
-                        ColoredBox(
-                          color: Colors.black54,
-                          child: Center(
-                            child: Text(
-                              '+${ids.length - count}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 18,
-                                fontWeight: FontWeight.w600,
-                              ),
+                        const DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [Color(0x66241711), Color(0xCC241711)],
+                            ),
+                          ),
+                          child: SizedBox.expand(),
+                        ),
+                      if (index == previews.length - 1 && ids.length > count)
+                        Center(
+                          child: Text(
+                            '+${ids.length - count}',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 19,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                         ),

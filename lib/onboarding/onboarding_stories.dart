@@ -30,33 +30,41 @@ class _OnboardingStoriesState extends State<OnboardingStories>
       title: 'Tu año, en un viaje',
       description:
           'Redescubre los destinos que visitaste y reúne tus recuerdos en un Wrapped anual.',
-      icon: Icons.explore_outlined,
-      colors: [Color(0xFF0D4747), Color(0xFF071F2C)],
-      accent: Color(0xFF8EE6C2),
+      icon: Icons.explore_rounded,
+      colors: [Color(0xFFFF9A45), Color(0xFFF2540B), Color(0xFFA92B00)],
+      accent: Color(0xFFFFE9D2),
+      buttonBackground: Colors.white,
+      buttonForeground: Color(0xFFB03500),
     ),
     _Story(
       title: 'Tus fotos cuentan la historia',
       description:
           'Si autorizas el acceso a tu galería, Tripply utiliza las fechas, ubicaciones y álbumes para detectar tus viajes. También puedes añadirlos a mano.',
-      icon: Icons.photo_library_outlined,
-      colors: [Color(0xFF6D4821), Color(0xFF301D17)],
-      accent: Color(0xFFFFCF85),
+      icon: Icons.photo_library_rounded,
+      colors: [Color(0xFF402112), Color(0xFF1C0E08)],
+      accent: Color(0xFFFF9E5E),
+      buttonBackground: Color(0xFFFF9E5E),
+      buttonForeground: Color(0xFF2A1206),
     ),
     _Story(
       title: 'Elige tu Wrapped',
       description:
           'Selecciona el año, revisa tus viajes y guarda tus destinos. En próximas versiones podrás compartir tu recorrido animado con kilómetros, horas y número de viajes.',
-      icon: Icons.route_outlined,
-      colors: [Color(0xFF263F80), Color(0xFF141E42)],
-      accent: Color(0xFFA9C9FF),
+      icon: Icons.route_rounded,
+      colors: [Color(0xFFFFB020), Color(0xFFF27A0A), Color(0xFFBF3D00)],
+      accent: Color(0xFFFFF5DC),
+      buttonBackground: Colors.white,
+      buttonForeground: Color(0xFF9A2A00),
     ),
     _Story(
       title: 'Tus recuerdos se quedan contigo',
       description:
           'Tus fotografías y viajes se analizan y guardan en tu dispositivo, sin servidores de Tripply. Para identificar destinos, el geocodificador del sistema puede consultar nombres o coordenadas en Internet.',
-      icon: Icons.lock_outline,
-      colors: [Color(0xFF523467), Color(0xFF20162E)],
-      accent: Color(0xFFE2C2FF),
+      icon: Icons.lock_rounded,
+      colors: [Color(0xFF20140F), Color(0xFF3B1E0E)],
+      accent: Color(0xFFFF8A4C),
+      buttonBackground: Color(0xFFFF8A4C),
+      buttonForeground: Color(0xFF241008),
     ),
   ];
 
@@ -158,129 +166,188 @@ class _OnboardingStoriesState extends State<OnboardingStories>
             colors: story.colors,
           ),
         ),
-        child: SafeArea(
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                child: AnimatedBuilder(
-                  animation: _progress,
-                  builder: (context, child) => Row(
-                    children: [
-                      for (var index = 0; index < _stories.length; index++) ...[
-                        if (index > 0) const SizedBox(width: 5),
+        child: Stack(
+          children: [
+            Positioned(
+              top: -100,
+              right: -80,
+              child: _AmbientGlow(
+                size: 280,
+                color: story.accent.withValues(alpha: 0.22),
+              ),
+            ),
+            Positioned(
+              bottom: 90,
+              left: -120,
+              child: _AmbientGlow(
+                size: 320,
+                color: Colors.white.withValues(alpha: 0.09),
+              ),
+            ),
+            SafeArea(
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                    child: AnimatedBuilder(
+                      animation: _progress,
+                      builder: (context, child) => Row(
+                        children: [
+                          for (
+                            var index = 0;
+                            index < _stories.length;
+                            index++
+                          ) ...[
+                            if (index > 0) const SizedBox(width: 5),
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: LinearProgressIndicator(
+                                  value: index < _index
+                                      ? 1
+                                      : index == _index
+                                      ? _progress.value
+                                      : 0,
+                                  minHeight: 4,
+                                  color: story.accent,
+                                  backgroundColor: Colors.white.withValues(
+                                    alpha: 0.22,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 12, 0),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 34,
+                          height: 34,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.16),
+                            borderRadius: BorderRadius.circular(11),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.22),
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.travel_explore_rounded,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        const Text(
+                          'Tripply',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 22,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                        const Spacer(),
+                        TextButton(
+                          onPressed: widget.saving ? null : _finish,
+                          style: TextButton.styleFrom(
+                            foregroundColor: Colors.white,
+                            disabledForegroundColor: Colors.white38,
+                          ),
+                          child: const Text('Omitir'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: PageView.builder(
+                      controller: _pages,
+                      onPageChanged: _changed,
+                      itemCount: _stories.length,
+                      itemBuilder: (context, index) => LayoutBuilder(
+                        builder: (context, constraints) => GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTapUp: (details) {
+                            if (details.localPosition.dx <
+                                constraints.maxWidth / 3) {
+                              _go(_index - 1);
+                            } else if (_index < _stories.length - 1) {
+                              _go(_index + 1);
+                            }
+                          },
+                          onLongPressStart: (_) => _progress.stop(),
+                          onLongPressEnd: (_) {
+                            if (_autoplay &&
+                                !_progress.isCompleted &&
+                                !widget.saving) {
+                              _progress.forward();
+                            }
+                          },
+                          child: _StoryContent(story: _stories[index]),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          onPressed: _index == 0 || widget.saving
+                              ? null
+                              : () => _go(_index - 1),
+                          tooltip: 'Anterior',
+                          style: IconButton.styleFrom(
+                            backgroundColor: Colors.white.withValues(
+                              alpha: 0.14,
+                            ),
+                            disabledBackgroundColor: Colors.white.withValues(
+                              alpha: 0.06,
+                            ),
+                            foregroundColor: Colors.white,
+                            disabledForegroundColor: Colors.white24,
+                            minimumSize: const Size(52, 52),
+                          ),
+                          icon: const Icon(Icons.arrow_back_rounded),
+                        ),
+                        const SizedBox(width: 12),
                         Expanded(
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: LinearProgressIndicator(
-                              value: index < _index
-                                  ? 1
-                                  : index == _index
-                                  ? _progress.value
-                                  : 0,
-                              minHeight: 4,
-                              color: story.accent,
-                              backgroundColor: Colors.white24,
+                          child: FilledButton(
+                            onPressed: widget.saving
+                                ? null
+                                : last
+                                ? _finish
+                                : () => _go(_index + 1),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: story.buttonBackground,
+                              foregroundColor: story.buttonForeground,
+                              disabledBackgroundColor: Colors.white24,
+                              disabledForegroundColor: Colors.white54,
+                              minimumSize: const Size.fromHeight(56),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                            ),
+                            child: Text(
+                              last ? 'Empezar' : 'Siguiente',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                              ),
                             ),
                           ),
                         ),
                       ],
-                    ],
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 16, 0),
-                child: Row(
-                  children: [
-                    const Text(
-                      'Tripply',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const Spacer(),
-                    TextButton(
-                      onPressed: widget.saving ? null : _finish,
-                      style: TextButton.styleFrom(
-                        foregroundColor: Colors.white,
-                      ),
-                      child: const Text('Omitir'),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: PageView.builder(
-                  controller: _pages,
-                  onPageChanged: _changed,
-                  itemCount: _stories.length,
-                  itemBuilder: (context, index) => LayoutBuilder(
-                    builder: (context, constraints) => GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTapUp: (details) {
-                        if (details.localPosition.dx <
-                            constraints.maxWidth / 3) {
-                          _go(_index - 1);
-                        } else if (_index < _stories.length - 1) {
-                          _go(_index + 1);
-                        }
-                      },
-                      onLongPressStart: (_) => _progress.stop(),
-                      onLongPressEnd: (_) {
-                        if (_autoplay &&
-                            !_progress.isCompleted &&
-                            !widget.saving) {
-                          _progress.forward();
-                        }
-                      },
-                      child: _StoryContent(story: _stories[index]),
                     ),
                   ),
-                ),
+                ],
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-                child: Row(
-                  children: [
-                    IconButton(
-                      onPressed: _index == 0 || widget.saving
-                          ? null
-                          : () => _go(_index - 1),
-                      tooltip: 'Anterior',
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      color: Colors.white,
-                      disabledColor: Colors.white24,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: FilledButton(
-                        onPressed: widget.saving
-                            ? null
-                            : last
-                            ? _finish
-                            : () => _go(_index + 1),
-                        style: FilledButton.styleFrom(
-                          backgroundColor: story.accent,
-                          foregroundColor: story.colors.last,
-                          minimumSize: const Size.fromHeight(54),
-                        ),
-                        child: Text(
-                          last ? 'Empezar' : 'Siguiente',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -294,12 +361,36 @@ class _Story {
     required this.icon,
     required this.colors,
     required this.accent,
+    required this.buttonBackground,
+    required this.buttonForeground,
   });
+
   final String title;
   final String description;
   final IconData icon;
   final List<Color> colors;
   final Color accent;
+  final Color buttonBackground;
+  final Color buttonForeground;
+}
+
+class _AmbientGlow extends StatelessWidget {
+  const _AmbientGlow({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(colors: [color, color.withValues(alpha: 0)]),
+      ),
+    ),
+  );
 }
 
 class _StoryContent extends StatelessWidget {
@@ -319,34 +410,51 @@ class _StoryContent extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Container(
-              width: 132,
-              height: 132,
+              width: 140,
+              height: 140,
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: .10),
-                border: Border.all(color: story.accent.withValues(alpha: .4)),
-                borderRadius: BorderRadius.circular(40),
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    Colors.white.withValues(alpha: 0.22),
+                    Colors.white.withValues(alpha: 0.05),
+                  ],
+                ),
+                border: Border.all(
+                  color: story.accent.withValues(alpha: 0.45),
+                  width: 1.5,
+                ),
+                borderRadius: BorderRadius.circular(44),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.2),
+                    blurRadius: 32,
+                    offset: const Offset(0, 18),
+                  ),
+                ],
               ),
-              child: Icon(story.icon, size: 74, color: story.accent),
+              child: Icon(story.icon, size: 70, color: story.accent),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 34),
             Text(
               story.title,
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 32,
-                fontWeight: FontWeight.bold,
-                height: 1.15,
-                letterSpacing: -.7,
+                fontSize: 33,
+                fontWeight: FontWeight.w800,
+                height: 1.12,
+                letterSpacing: -0.8,
               ),
             ),
             const SizedBox(height: 16),
             Text(
               story.description,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white70,
-                fontSize: 17,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.86),
+                fontSize: 16.5,
                 height: 1.5,
               ),
             ),
