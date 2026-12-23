@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/tripply_theme.dart';
 import 'onboarding_store.dart';
 import 'onboarding_stories.dart';
 
@@ -52,9 +53,82 @@ class _OnboardingGateState extends State<OnboardingGate> {
   }
 
   @override
-  Widget build(BuildContext context) => switch (_completed) {
-    true => widget.child,
-    false => OnboardingStories(onFinish: _finish, saving: _saving),
-    null => const Scaffold(body: Center(child: CircularProgressIndicator())),
-  };
+  Widget build(BuildContext context) {
+    final Widget content = switch (_completed) {
+      true => widget.child,
+      false => OnboardingStories(onFinish: _finish, saving: _saving),
+      null => const _BrandedLoading(),
+    };
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 320),
+      switchInCurve: Curves.easeOutCubic,
+      switchOutCurve: Curves.easeInCubic,
+      child: content,
+    );
+  }
+}
+
+class _BrandedLoading extends StatelessWidget {
+  const _BrandedLoading();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      key: const ValueKey('tripply-loading'),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFFFF1E6), TripplyPalette.cream],
+          ),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 84,
+                height: 84,
+                decoration: BoxDecoration(
+                  gradient: TripplyPalette.heroGradient,
+                  borderRadius: BorderRadius.circular(26),
+                  boxShadow: [
+                    BoxShadow(
+                      color: TripplyPalette.orange.withValues(alpha: .32),
+                      blurRadius: 28,
+                      offset: const Offset(0, 12),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.travel_explore_rounded,
+                  color: Colors.white,
+                  size: 42,
+                ),
+              ),
+              const SizedBox(height: 18),
+              Text(
+                'Tripply',
+                style: theme.textTheme.headlineMedium?.copyWith(
+                  color: TripplyPalette.ink,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: -0.8,
+                ),
+              ),
+              const SizedBox(height: 22),
+              const SizedBox.square(
+                dimension: 24,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2.6,
+                  color: TripplyPalette.ember,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

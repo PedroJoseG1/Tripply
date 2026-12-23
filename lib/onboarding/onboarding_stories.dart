@@ -49,7 +49,7 @@ class _OnboardingStoriesState extends State<OnboardingStories>
     _Story(
       title: 'Elige tu Wrapped',
       description:
-          'Selecciona el año, revisa tus viajes y guarda tus destinos. En próximas versiones podrás compartir tu recorrido animado con kilómetros, horas y número de viajes.',
+          'Selecciona el año, revisa tus viajes y guarda tus destinos. Después podrás ver tu recorrido animado y exportarlo como vídeo vertical para compartirlo.',
       icon: Icons.route_rounded,
       colors: [Color(0xFFFFB020), Color(0xFFF27A0A), Color(0xFFBF3D00)],
       accent: Color(0xFFFFF5DC),

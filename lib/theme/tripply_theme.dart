@@ -34,6 +34,9 @@ abstract final class TripplyPalette {
 }
 
 abstract final class TripplyTheme {
+  /// Bundled display/body typeface (see `assets/fonts`).
+  static const fontFamily = 'PlusJakartaSans';
+
   static ThemeData get light => _build(Brightness.light);
 
   static ThemeData get dark => _build(Brightness.dark);
@@ -151,6 +154,7 @@ abstract final class TripplyTheme {
       useMaterial3: true,
       colorScheme: scheme,
       brightness: brightness,
+      fontFamily: fontFamily,
     );
 
     final textTheme = base.textTheme
@@ -206,10 +210,61 @@ abstract final class TripplyTheme {
     return base.copyWith(
       scaffoldBackgroundColor: scheme.surface,
       canvasColor: scheme.surface,
+      splashFactory: InkSparkle.splashFactory,
       textTheme: textTheme,
       primaryTextTheme: base.primaryTextTheme.apply(
         bodyColor: Colors.white,
         displayColor: Colors.white,
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.macOS: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.fuchsia: FadeForwardsPageTransitionsBuilder(),
+        },
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: scheme.primary,
+        selectionColor: scheme.primary.withValues(alpha: 0.24),
+        selectionHandleColor: scheme.primary,
+      ),
+      checkboxTheme: CheckboxThemeData(
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.all(Radius.circular(6)),
+        ),
+        side: BorderSide(color: scheme.outline, width: 1.6),
+        fillColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? scheme.primary
+              : Colors.transparent,
+        ),
+        checkColor: WidgetStatePropertyAll(scheme.onPrimary),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        dragHandleColor: scheme.outlineVariant,
+        modalBackgroundColor: scheme.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: scheme.inverseSurface,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        textStyle: TextStyle(
+          fontFamily: fontFamily,
+          color: scheme.onInverseSurface,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: scheme.surface,
@@ -338,6 +393,7 @@ abstract final class TripplyTheme {
             ? scheme.surfaceContainerHighest
             : scheme.onSurface,
         contentTextStyle: TextStyle(
+          fontFamily: fontFamily,
           color: isDark ? scheme.onSurface : Colors.white,
           fontWeight: FontWeight.w500,
         ),

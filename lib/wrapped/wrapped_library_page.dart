@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/tripply_motion.dart';
 import '../theme/tripply_theme.dart';
 import 'travel_wrapped.dart';
 import 'wrapped_detail_page.dart';
@@ -119,93 +120,100 @@ class _WrappedLibraryPageState extends State<WrappedLibraryPage> {
                     final savedTime = localizations.formatTimeOfDay(
                       TimeOfDay.fromDateTime(wrapped.createdAt),
                     );
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      child: InkWell(
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (context) => WrappedDetailPage(
-                              wrapped: wrapped,
-                              store: widget.store,
-                              alreadySaved: true,
+                    return TripplyReveal(
+                      key: ValueKey('wrapped-card-${wrapped.id}'),
+                      delay: Duration(
+                        milliseconds: 40 + (index.clamp(0, 6) * 45),
+                      ),
+                      child: Card(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        child: InkWell(
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (context) => WrappedDetailPage(
+                                wrapped: wrapped,
+                                store: widget.store,
+                                alreadySaved: true,
+                              ),
                             ),
                           ),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Row(
-                            children: [
-                              Container(
-                                width: 56,
-                                height: 56,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  gradient: TripplyPalette.heroGradient,
-                                  borderRadius: BorderRadius.circular(18),
-                                ),
-                                child: Text(
-                                  '${wrapped.year}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 14,
-                                    letterSpacing: -0.2,
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 56,
+                                  height: 56,
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    gradient: TripplyPalette.heroGradient,
+                                    borderRadius: BorderRadius.circular(18),
+                                  ),
+                                  child: Text(
+                                    '${wrapped.year}',
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 14,
+                                      letterSpacing: -0.2,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 14),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Wrapped ${wrapped.year}',
-                                      style: theme.textTheme.titleMedium
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.w700,
-                                            fontSize: 17,
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Wrapped ${wrapped.year}',
+                                        style: theme.textTheme.titleMedium
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 17,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 3),
+                                      Row(
+                                        children: [
+                                          Icon(
+                                            Icons.luggage_rounded,
+                                            size: 13,
+                                            color: colors.onSurfaceVariant,
                                           ),
-                                    ),
-                                    const SizedBox(height: 3),
-                                    Row(
-                                      children: [
-                                        Icon(
-                                          Icons.luggage_rounded,
-                                          size: 13,
-                                          color: colors.onSurfaceVariant,
-                                        ),
-                                        const SizedBox(width: 5),
-                                        Expanded(
-                                          child: Text(
-                                            '${wrapped.trips.length} ${wrapped.trips.length == 1 ? 'viaje' : 'viajes'} · $savedDate, $savedTime',
-                                            overflow: TextOverflow.ellipsis,
-                                            style: theme.textTheme.bodySmall
-                                                ?.copyWith(
-                                                  color:
-                                                      colors.onSurfaceVariant,
-                                                ),
+                                          const SizedBox(width: 5),
+                                          Expanded(
+                                            child: Text(
+                                              '${wrapped.trips.length} ${wrapped.trips.length == 1 ? 'viaje' : 'viajes'} · $savedDate, $savedTime',
+                                              overflow: TextOverflow.ellipsis,
+                                              style: theme.textTheme.bodySmall
+                                                  ?.copyWith(
+                                                    color:
+                                                        colors.onSurfaceVariant,
+                                                  ),
+                                            ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                  ],
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(width: 8),
-                              Container(
-                                width: 34,
-                                height: 34,
-                                decoration: BoxDecoration(
-                                  color: colors.primaryContainer,
-                                  shape: BoxShape.circle,
+                                const SizedBox(width: 8),
+                                Container(
+                                  width: 34,
+                                  height: 34,
+                                  decoration: BoxDecoration(
+                                    color: colors.primaryContainer,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: Icon(
+                                    Icons.chevron_right_rounded,
+                                    color: colors.onPrimaryContainer,
+                                    size: 20,
+                                  ),
                                 ),
-                                child: Icon(
-                                  Icons.chevron_right_rounded,
-                                  color: colors.onPrimaryContainer,
-                                  size: 20,
-                                ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ),
