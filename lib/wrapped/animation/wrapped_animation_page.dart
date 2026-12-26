@@ -1,13 +1,26 @@
+import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
+import 'dart:math' as math;
+import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../theme/tripply_theme.dart';
+import '../music/audio_track_pcm.dart';
+import '../music/itunes_music_search.dart';
+import '../music/local_music_decoder.dart';
+import '../music/music_preview_player.dart';
+import '../music/music_selection.dart';
+import '../music/music_selection_store.dart';
 import '../travel_wrapped.dart';
-import 'journey_timeline.dart';
 import 'journey_renderer.dart';
+import 'journey_timeline.dart';
 import 'world_map.dart';
+import 'wrapped_music_sheet.dart';
 import 'wrapped_video_exporter.dart';
 
 class WrappedAnimationPage extends StatefulWidget {
@@ -22,16 +35,30 @@ class WrappedAnimationPage extends StatefulWidget {
 class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     with SingleTickerProviderStateMixin {
   late final AnimationController _playback = AnimationController(vsync: this)
-    ..addStatusListener((_) {
-      if (mounted) setState(() {});
+    ..addStatusListener((status) {
+      if (!mounted) return;
+      if (status == AnimationStatus.completed) {
+        unawaited(_guardPreview(_preview.pause));
+      }
+      setState(() {});
     });
   final _exporter = WrappedVideoExporter();
+  final _musicStore = MusicSelectionStore();
+  final _search = ItunesMusicSearch();
+  final MusicPreviewPlayer _preview = JustAudioPreviewPlayer();
+  final _localDecoder = LocalMusicDecoder();
   JourneyRenderer? _renderer;
   File? _video;
   bool _loading = true;
   bool _exporting = false;
+  bool _preparingExportAudio = false;
   bool _cancelled = false;
   double _progress = 0;
+  MusicSelection _music = MusicSelection.none;
+  String? _previewLoadedKey;
+  String? _previewLoadingKey;
+  bool _previewFailed = false;
+  int _previewToken = 0;
 
   @override
   void initState() {
@@ -41,8 +68,14 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
 
   Future<void> _prepare() async {
     setState(() => _loading = true);
+    _previewToken++;
+    _previewLoadedKey = null;
+    _previewLoadingKey = null;
+    _previewFailed = false;
+    unawaited(_guardPreview(_preview.stop));
     JourneyRenderer? renderer;
     try {
+      final savedMusic = await _musicStore.load();
       final map = await WorldMap.load();
       final timeline = JourneyTimeline(wrapped: widget.wrapped, map: map);
       renderer = JourneyRenderer(
@@ -66,46 +99,249 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
         _video = video;
         _loading = false;
         _playback.duration = timeline.duration;
+        _music = savedMusic;
       });
       _playback.forward();
+      unawaited(_syncPreview());
     } catch (_) {
       renderer?.dispose();
       if (mounted) setState(() => _loading = false);
     }
   }
 
+  Future<void> _guardPreview(Future<void> Function() action) async {
+    try {
+      await action();
+    } catch (_) {
+      // Audio is best-effort: preview and export work silently without it.
+    }
+  }
+
+  Future<void> _syncPreview() async {
+    final selection = _music;
+    final renderer = _renderer;
+    if (selection is NoMusicSelection || renderer == null) {
+      _previewToken++;
+      _previewLoadedKey = null;
+      _previewLoadingKey = null;
+      _previewFailed = false;
+      await _guardPreview(_preview.stop);
+      if (mounted) setState(() {});
+      return;
+    }
+    if (_previewLoadedKey == selection.identityKey && !_previewFailed) {
+      if (_playback.isAnimating) await _playPreviewFromCurrentPosition();
+      return;
+    }
+    final token = ++_previewToken;
+    _previewLoadedKey = null;
+    _previewLoadingKey = selection.identityKey;
+    _previewFailed = false;
+    if (mounted) setState(() {});
+    try {
+      await _guardPreview(_preview.pause);
+      switch (selection) {
+        case ItunesMusicSelection():
+          await _preview.loadUrl(selection.previewUrl);
+        case LocalMusicSelection():
+          await _preview.loadFile(selection.path);
+        case NoMusicSelection():
+          return;
+      }
+      if (token != _previewToken || !mounted) return;
+      _previewLoadedKey = selection.identityKey;
+      _previewLoadingKey = null;
+      setState(() {});
+      if (_playback.isAnimating) {
+        await _playPreviewFromCurrentPosition();
+      }
+    } catch (_) {
+      if (token != _previewToken || !mounted) return;
+      _previewLoadedKey = null;
+      _previewLoadingKey = null;
+      _previewFailed = true;
+      setState(() {});
+    }
+  }
+
+  Future<void> _playPreviewFromCurrentPosition() async {
+    final renderer = _renderer;
+    if (renderer == null ||
+        _music is NoMusicSelection ||
+        _previewLoadedKey == null) {
+      return;
+    }
+    final duration = renderer.timeline.duration;
+    final position = Duration(
+      microseconds: (duration.inMicroseconds * _playback.value)
+          .clamp(0, duration.inMicroseconds)
+          .round(),
+    );
+    try {
+      await _preview.playFrom(position);
+    } catch (_) {
+      if (mounted && !_previewFailed) {
+        setState(() => _previewFailed = true);
+      }
+    }
+  }
+
   void _togglePlayback() {
     if (_playback.isAnimating) {
       _playback.stop();
+      unawaited(_guardPreview(_preview.pause));
     } else {
       if (_playback.isCompleted) _playback.value = 0;
       _playback.forward();
+      unawaited(_playPreviewFromCurrentPosition());
     }
     setState(() {});
+  }
+
+  Future<void> _chooseMusic() async {
+    if (_exporting) return;
+    final chosen = await showModalBottomSheet<MusicSelection>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => WrappedMusicSheet(
+        selected: _music,
+        search: _search,
+        onPickLocalFile: _pickLocalFileFromDevice,
+      ),
+    );
+    if (!mounted || chosen == null) return;
+    if (chosen.identityKey == _music.identityKey) return;
+    final previous = _music;
+    _playback.stop();
+    unawaited(_guardPreview(_preview.pause));
+    setState(() {
+      _music = chosen;
+      _previewLoadedKey = null;
+      _previewLoadingKey = null;
+      _previewFailed = false;
+    });
+    unawaited(_musicStore.save(chosen));
+    unawaited(_cleanupManagedFile(previous));
+    if (!mounted) return;
+    _playback.value = 0;
+    _playback.forward();
+    unawaited(_syncPreview());
+  }
+
+  Future<LocalMusicSelection?> _pickLocalFileFromDevice() async {
+    try {
+      final picked = await FilePicker.pickFile(type: FileType.audio);
+      final sourcePath = picked?.path;
+      if (picked == null || sourcePath == null || sourcePath.isEmpty) {
+        return null;
+      }
+      final documents = await getApplicationDocumentsDirectory();
+      final directory = Directory('${documents.path}/wrapped_music');
+      await directory.create(recursive: true);
+      final originalName = picked.name.isEmpty ? 'cancion' : picked.name;
+      final dotIndex = originalName.lastIndexOf('.');
+      final extension = dotIndex > 0 ? originalName.substring(dotIndex) : '';
+      final safeExtension = RegExp(r'^\.[a-zA-Z0-9]{1,5}$').hasMatch(extension)
+          ? extension.toLowerCase()
+          : '';
+      final destination = File(
+        '${directory.path}/local_${DateTime.now().microsecondsSinceEpoch}$safeExtension',
+      );
+      await File(sourcePath).copy(destination.path);
+      return LocalMusicSelection(
+        path: destination.path,
+        fileName: originalName,
+      );
+    } catch (_) {
+      if (mounted) {
+        _message('No se pudo copiar la canción seleccionada.');
+      }
+      return null;
+    }
+  }
+
+  Future<void> _cleanupManagedFile(MusicSelection previous) async {
+    if (previous is! LocalMusicSelection) return;
+    final current = _music;
+    if (current is LocalMusicSelection && current.path == previous.path) {
+      return;
+    }
+    try {
+      final file = File(previous.path);
+      if (file.parent.uri.pathSegments.where((s) => s.isNotEmpty).last !=
+          'wrapped_music') {
+        return;
+      }
+      if (await file.exists()) await file.delete();
+    } catch (_) {
+      // Cleanup is best-effort.
+    }
   }
 
   Future<void> _export() async {
     if (_exporting || _renderer == null) return;
     _playback.stop();
+    unawaited(_guardPreview(_preview.pause));
     if (!Platform.isAndroid && !Platform.isIOS) {
       _message('La exportación de vídeo está disponible en Android e iOS.');
       return;
     }
     setState(() {
       _exporting = true;
+      _preparingExportAudio = false;
       _cancelled = false;
       _progress = 0;
     });
     try {
+      Uint8List? audioPcm;
+      var audioSkipped = false;
+      final selection = _music;
+      if (selection is LocalMusicSelection) {
+        setState(() => _preparingExportAudio = true);
+        try {
+          final duration = _renderer!.timeline.duration;
+          final totalSamples = WrappedVideoExporter.audioSampleCountFor(
+            duration,
+          );
+          final decoded = await _localDecoder.decodeToPcm(
+            selection.path,
+            maxDuration: duration,
+          );
+          if (_cancelled || !mounted) throw const VideoExportCancelled();
+          final pcm = await Isolate.run(
+            () => AudioTrackPcm.build(decoded, totalSamples: totalSamples),
+          );
+          if (_cancelled || !mounted) throw const VideoExportCancelled();
+          audioPcm = pcm;
+        } on VideoExportCancelled {
+          rethrow;
+        } catch (_) {
+          audioSkipped = true;
+        }
+        if (mounted) setState(() => _preparingExportAudio = false);
+      }
+      if (_cancelled) throw const VideoExportCancelled();
       final video = await _exporter.export(
         _renderer!,
+        audioPcm: audioPcm,
         onProgress: (progress) {
           if (mounted) setState(() => _progress = progress);
         },
         isCancelled: () => _cancelled || !mounted,
       );
-      if (mounted) {
-        setState(() => _video = video);
+      if (!mounted) return;
+      setState(() => _video = video);
+      if (selection is ItunesMusicSelection) {
+        _message(
+          'Vídeo MP4 guardado. Añade la canción en Instagram o TikTok al publicarlo.',
+        );
+        await showItunesMusicGuide(context, selection);
+      } else if (audioSkipped) {
+        _message(
+          'Vídeo guardado sin música: no se pudo leer el archivo de audio.',
+        );
+      } else {
         _message('Vídeo MP4 guardado en tu dispositivo.');
       }
     } on VideoExportCancelled {
@@ -116,7 +352,10 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
       }
     } finally {
       if (mounted) {
-        setState(() => _exporting = false);
+        setState(() {
+          _exporting = false;
+          _preparingExportAudio = false;
+        });
       }
     }
   }
@@ -151,8 +390,11 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
   @override
   void dispose() {
     _cancelled = true;
+    _previewToken++;
     _playback.dispose();
     _renderer?.dispose();
+    _search.dispose();
+    unawaited(_guardPreview(_preview.dispose));
     super.dispose();
   }
 
@@ -253,10 +495,220 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     );
   }
 
+  Widget _musicArtwork(MusicSelection selection, ColorScheme colors) {
+    final artworkUrl = selection.artworkUrl;
+    if (artworkUrl != null && artworkUrl.isNotEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(15),
+        child: Image.network(
+          artworkUrl,
+          width: 46,
+          height: 46,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => _musicPlaceholder(selection, colors),
+        ),
+      );
+    }
+    return _musicPlaceholder(selection, colors);
+  }
+
+  Widget _musicPlaceholder(MusicSelection selection, ColorScheme colors) {
+    final local = selection is LocalMusicSelection;
+    final color = local ? colors.tertiary : colors.primary;
+    return Container(
+      width: 46,
+      height: 46,
+      decoration: BoxDecoration(
+        gradient: selection is NoMusicSelection
+            ? null
+            : LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [color, Color.lerp(color, Colors.black, .32)!],
+              ),
+        color: selection is NoMusicSelection
+            ? colors.surfaceContainerHigh
+            : null,
+        borderRadius: BorderRadius.circular(15),
+        boxShadow: selection is NoMusicSelection
+            ? null
+            : [
+                BoxShadow(
+                  color: color.withValues(alpha: .28),
+                  blurRadius: 12,
+                  offset: const Offset(0, 5),
+                ),
+              ],
+      ),
+      child: Icon(
+        switch (selection) {
+          NoMusicSelection() => Icons.music_off_rounded,
+          LocalMusicSelection() => Icons.audio_file_rounded,
+          ItunesMusicSelection() => Icons.music_note_rounded,
+        },
+        color: selection is NoMusicSelection
+            ? colors.onSurfaceVariant
+            : Colors.white,
+        size: 23,
+      ),
+    );
+  }
+
+  Widget _buildMusicSelector(ThemeData theme, ColorScheme colors) {
+    final selection = _music;
+    final hasMusic = selection is! NoMusicSelection;
+    final accent = selection is LocalMusicSelection
+        ? colors.tertiary
+        : colors.primary;
+    final preparing = hasMusic && _previewLoadingKey == selection.identityKey;
+    final failed = hasMusic && _previewFailed && !preparing;
+    final subtitle = preparing
+        ? 'Cargando preview…'
+        : failed
+        ? 'No se pudo reproducir el preview'
+        : selection.displaySubtitle;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Material(
+          color: colors.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(22),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: _exporting ? null : _chooseMusic,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(10, 9, 12, 9),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: hasMusic
+                      ? accent.withValues(alpha: .38)
+                      : colors.outlineVariant,
+                ),
+              ),
+              child: Row(
+                children: [
+                  _musicArtwork(selection, colors),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              'MÚSICA DE FONDO',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colors.onSurfaceVariant,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: .9,
+                              ),
+                            ),
+                            if (hasMusic) ...[
+                              const SizedBox(width: 8),
+                              AnimatedBuilder(
+                                animation: _playback,
+                                builder: (context, _) => _LevelBars(
+                                  progress: _playback.value,
+                                  active:
+                                      _playback.isAnimating &&
+                                      _previewLoadedKey != null &&
+                                      !_previewFailed,
+                                  color: accent,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 240),
+                          switchInCurve: Curves.easeOutCubic,
+                          switchOutCurve: Curves.easeInCubic,
+                          transitionBuilder: (child, animation) =>
+                              FadeTransition(
+                                opacity: animation,
+                                child: SlideTransition(
+                                  position: Tween(
+                                    begin: const Offset(0, .25),
+                                    end: Offset.zero,
+                                  ).animate(animation),
+                                  child: child,
+                                ),
+                              ),
+                          child: Text(
+                            selection.displayTitle,
+                            key: ValueKey(selection.identityKey),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                        if (selection is LocalMusicSelection) ...[
+                          const SizedBox(height: 7),
+                          const MusicBadge.exported(),
+                        ] else if (selection is ItunesMusicSelection) ...[
+                          const SizedBox(height: 7),
+                          const MusicBadge.external(),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerHigh,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      Icons.chevron_right_rounded,
+                      color: colors.onSurfaceVariant,
+                      size: 20,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (selection is ItunesMusicSelection) ...[
+          const SizedBox(height: 6),
+          _MusicNotice(
+            icon: Icons.info_outline_rounded,
+            text: musicItunesExportNotice,
+            color: colors.onSurfaceVariant,
+          ),
+        ] else if (selection is LocalMusicSelection) ...[
+          const SizedBox(height: 6),
+          _MusicNotice(
+            icon: Icons.warning_amber_rounded,
+            text: musicLocalRightsWarning,
+            color: colors.onSurfaceVariant,
+          ),
+        ],
+      ],
+    );
+  }
+
   Widget _buildControls(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final timeline = _renderer!.timeline;
+    final selection = _music;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       child: Column(
@@ -281,6 +733,12 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                   Expanded(
                     child: Slider(
                       value: _playback.value,
+                      onChangeStart: _exporting
+                          ? null
+                          : (_) {
+                              _playback.stop();
+                              unawaited(_guardPreview(_preview.pause));
+                            },
                       onChanged: _exporting
                           ? null
                           : (value) {
@@ -302,7 +760,9 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
+          _buildMusicSelector(theme, colors),
+          const SizedBox(height: 10),
           Text(
             'Recorridos y medios de transporte estimados · vídeo vertical 9:16',
             textAlign: TextAlign.center,
@@ -326,18 +786,41 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: LinearProgressIndicator(
-                      value: _progress,
+                      value: _preparingExportAudio ? null : _progress,
                       minHeight: 7,
                     ),
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    'Exportando MP4 · ${(_progress * 100).round()} %',
+                    _preparingExportAudio
+                        ? 'Preparando la canción…'
+                        : 'Exportando MP4 · ${(_progress * 100).round()} %',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.labelLarge?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
+                  if (selection is LocalMusicSelection) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      'Con música · ${selection.fileName}',
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ] else if (selection is ItunesMusicSelection) ...[
+                    const SizedBox(height: 3),
+                    Text(
+                      'Sin música · se añade en Instagram/TikTok',
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 4),
                   TextButton(
                     onPressed: _cancelled
@@ -489,6 +972,83 @@ class _PlayButton extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _LevelBars extends StatelessWidget {
+  const _LevelBars({
+    required this.progress,
+    required this.active,
+    required this.color,
+  });
+
+  final double progress;
+  final bool active;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 16,
+      height: 12,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          for (var i = 0; i < 3; i++)
+            Container(
+              width: 3,
+              height: active
+                  ? 4 +
+                        8 *
+                            (0.5 +
+                                    .5 *
+                                        math.sin(
+                                          progress * 2 * math.pi * 36 + i * 1.9,
+                                        ))
+                                .abs()
+                  : 4,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MusicNotice extends StatelessWidget {
+  const _MusicNotice({
+    required this.icon,
+    required this.text,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            text,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: color,
+              height: 1.35,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

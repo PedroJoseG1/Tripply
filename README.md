@@ -4,7 +4,7 @@ Aplicación móvil en Flutter para convertir los recuerdos de viaje de un año e
 
 ## Privacidad
 
-Las fotografías, la detección de viajes y el almacenamiento de los viajes se gestionan localmente en el dispositivo. Tripply no utiliza servidores propios para recibir fotografías ni historiales de viajes. Para identificar destinos, el geocodificador del sistema operativo puede consultar servicios externos con nombres de lugares o coordenadas.
+Las fotografías, la detección de viajes y el almacenamiento de los viajes se gestionan localmente en el dispositivo. Tripply no utiliza servidores propios para recibir fotografías ni historiales de viajes. Para identificar destinos, el geocodificador del sistema operativo puede consultar servicios externos con nombres de lugares o coordenadas. Al buscar música de fondo, la app consulta la iTunes Search API y reproduce los previews desde los servidores de Apple; las canciones elegidas en el dispositivo se guardan solo en el sandbox de la app.
 
 ## Historias de usuario
 
@@ -48,6 +48,8 @@ Como usuario, quiero ver los recorridos de mis viajes en un mapa animado y poder
 - La animación utiliza un mapa físico de Natural Earth incluido como recurso local (dominio público), con rutas aproximadas basadas en las coordenadas guardadas de origen y paradas.
 - El cálculo orientativo selecciona avión a partir de 1.000 km por tramo. Los tramos más cortos con un cruce relevante de agua se representan en barco y el resto en coche. Los viajes de ubicación única se muestran con un marcador.
 - El vídeo se genera en el dispositivo en MP4 H.264, 720 × 1280 (9:16) a 30 fps. Una vez exportado se guarda en el almacenamiento de Tripply y se puede compartir mediante el selector del sistema.
+- La música de fondo se elige en la propia pantalla de animación. Se puede buscar cualquier canción con la iTunes Search API (sin autenticación, con límite de peticiones) y escuchar su preview de 30 s en streaming mientras se ve la animación. Ese preview nunca se descarga, cachea ni incrusta en el vídeo: si se elige una canción comercial, el MP4 se exporta sin música y la app muestra una guía para añadirla en Instagram o TikTok con el título y el artista elegidos (badge «Se añade en Instagram/TikTok»).
+- También se puede elegir una canción del dispositivo con el selector del sistema. El archivo se copia al sandbox de la app y se incrusta como audio AAC en el MP4, recortado o repetido con fundidos según la duración del vídeo (badge «Queda en el vídeo», con aviso de que la red social puede silenciarlo por derechos de autor). La opción «Sin música» exporta el vídeo en silencio y la animación sigue funcionando en silencio si el audio o la conexión fallan.
 
 ### HU-04. Mostrar estadísticas anuales
 
