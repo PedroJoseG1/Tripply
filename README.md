@@ -14,6 +14,7 @@ Como usuario, quiero poder conceder acceso a mi galería o introducir mis viajes
 
 - Si concedo el acceso, Tripply utiliza los metadatos de fecha y ubicación de las fotografías para identificar viajes.
 - Si deniego el acceso, puedo introducir los destinos y las fechas de mis viajes manualmente.
+- En cada viaje detectado o creado puedo elegir qué fotos se incluyen y cuáles no, añadir fotos de mi galería que falten y seleccionar una foto de portada del viaje. Las fotos excluidas no cuentan en el viaje, el Wrapped ni el vídeo, y la portada del viaje se usa como primera foto del destino.
 
 La implementación solicita permiso de lectura de la galería y de sus metadatos GPS. Admite acceso limitado, muestra propuestas de viajes que se pueden corregir antes de guardarlas y almacena los viajes localmente. El detector intenta inferir una ubicación habitual a partir de días de fotografía separados en el tiempo, excluye las fotos tomadas dentro de 50 km de esa ubicación y separa los viajes cuando hay más de cuatro días sin fotos geolocalizadas o se detecta el regreso. Si no puede inferir la ubicación habitual, propone grupos temporales para revisión. El nombre del destino se resuelve mediante el geocodificador del dispositivo cuando está disponible.
 

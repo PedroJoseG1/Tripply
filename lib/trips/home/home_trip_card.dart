@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../photo_thumbnail.dart';
 import '../trip.dart';
 import '../trip_photo_summary.dart';
 
@@ -28,6 +29,7 @@ class HomeTripCard extends StatelessWidget {
         '${trip.timelinePhotoCount} ubicaciones estimadas mediante Cronología',
     ].join('\n');
     final isGallery = trip.source == TripSource.gallery;
+    final coverId = trip.effectiveCoverPhotoId;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -38,19 +40,23 @@ class HomeTripCard extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  child: Icon(
-                    isGallery
-                        ? Icons.photo_camera_rounded
-                        : Icons.location_on_rounded,
-                    color: colors.onPrimaryContainer,
-                    size: 23,
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(15),
+                  child: SizedBox(
+                    width: 46,
+                    height: 46,
+                    child: coverId == null
+                        ? ColoredBox(
+                            color: colors.primaryContainer,
+                            child: Icon(
+                              isGallery
+                                  ? Icons.photo_camera_rounded
+                                  : Icons.location_on_rounded,
+                              color: colors.onPrimaryContainer,
+                              size: 23,
+                            ),
+                          )
+                        : PhotoThumbnail(id: coverId, size: 180),
                   ),
                 ),
                 const SizedBox(width: 12),

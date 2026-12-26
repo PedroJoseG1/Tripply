@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'gallery_service.dart';
 import 'trip.dart';
 import 'trip_form.dart';
+import 'trip_photos_screen.dart';
 import 'trip_store.dart';
 import 'whatsapp_correlation.dart';
 import 'whatsapp_review.dart';
@@ -420,6 +421,23 @@ class _TripHomePageState extends State<TripHomePage> {
     if (await _saveTrips(updated) && mounted) _message('Viaje guardado.');
   }
 
+  Future<void> _editPhotos(Trip trip, {bool suggestion = false}) async {
+    if (_busy) return;
+    final updated = await TripPhotosScreen.push(context, trip);
+    if (!mounted || updated == null) return;
+    if (suggestion) {
+      setState(() {
+        final index = _suggestions.indexWhere((item) => item.id == updated.id);
+        if (index >= 0) _suggestions[index] = updated;
+      });
+      return;
+    }
+    final next = [
+      for (final item in _trips) item.id == updated.id ? updated : item,
+    ];
+    if (await _saveTrips(next) && mounted) _message('Fotos actualizadas.');
+  }
+
   Future<void> _import(List<Trip> trips) async {
     if (trips.isEmpty) return;
     final ids = trips.map((trip) => trip.id).toSet();
@@ -803,6 +821,16 @@ class _TripHomePageState extends State<TripHomePage> {
                                         ),
                                   child: const Text('Descartar'),
                                 ),
+                                IconButton(
+                                  onPressed: _busy
+                                      ? null
+                                      : () =>
+                                            _editPhotos(trip, suggestion: true),
+                                  tooltip: 'Elegir fotos y portada',
+                                  icon: const Icon(
+                                    Icons.photo_library_outlined,
+                                  ),
+                                ),
                                 if (trip.timelinePhotoCount == 0)
                                   TextButton(
                                     onPressed: _busy
@@ -924,6 +952,13 @@ class _TripHomePageState extends State<TripHomePage> {
                                     'Revisar WhatsApp (${_whatsappFor(trip).length})',
                                   ),
                                 ),
+                              IconButton(
+                                onPressed: _busy
+                                    ? null
+                                    : () => _editPhotos(trip),
+                                tooltip: 'Elegir fotos y portada',
+                                icon: const Icon(Icons.photo_library_outlined),
+                              ),
                               IconButton(
                                 onPressed: _busy
                                     ? null

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'place_resolver.dart';
 import 'trip.dart';
+import 'trip_photos_screen.dart';
 
 class TripForm extends StatefulWidget {
   const TripForm({super.key, this.trip, this.wrappedYear});
@@ -26,6 +27,10 @@ class _TripFormState extends State<TripForm> {
             : DateTime.now()),
   );
   late DateTime _end = DateUtils.dateOnly(widget.trip?.endDate ?? _start);
+  late List<String> _photoIds = List.of(widget.trip?.photoIds ?? const []);
+  late Set<String> _excludedPhotoIds =
+      widget.trip?.excludedPhotoIds.toSet() ?? <String>{};
+  late String? _coverPhotoId = widget.trip?.coverPhotoId;
   bool _saving = false;
 
   @override
@@ -50,6 +55,37 @@ class _TripFormState extends State<TripForm> {
       } else {
         _end = selected;
       }
+    });
+  }
+
+  Trip _currentTrip() {
+    final previous = widget.trip;
+    return Trip(
+      id: previous?.id ?? 'manual-draft',
+      destination: _destination.text.trim(),
+      origin: _origin.text.trim(),
+      startDate: _start,
+      endDate: _end,
+      source: previous?.source ?? TripSource.manual,
+      originPoint: previous?.originPoint,
+      stops: previous?.stops ?? const [],
+      photoIds: _photoIds,
+      confirmedPhotos: previous?.confirmedPhotos ?? const [],
+      albumName: previous?.albumName,
+      albumPhotoIds: previous?.albumPhotoIds ?? const [],
+      excludedPhotoIds: _excludedPhotoIds.toList(growable: false),
+      coverPhotoId: _coverPhotoId,
+    );
+  }
+
+  Future<void> _editPhotos() async {
+    if (_saving) return;
+    final updated = await TripPhotosScreen.push(context, _currentTrip());
+    if (!mounted || updated == null) return;
+    setState(() {
+      _photoIds = List.of(updated.photoIds);
+      _excludedPhotoIds = updated.excludedPhotoIds.toSet();
+      _coverPhotoId = updated.coverPhotoId;
     });
   }
 
@@ -87,10 +123,12 @@ class _TripFormState extends State<TripForm> {
         source: previous?.source ?? TripSource.manual,
         originPoint: originPoint,
         stops: stops,
-        photoIds: previous?.photoIds ?? [],
+        photoIds: _photoIds,
         confirmedPhotos: previous?.confirmedPhotos ?? [],
         albumName: previous?.albumName,
         albumPhotoIds: previous?.albumPhotoIds ?? [],
+        excludedPhotoIds: _excludedPhotoIds.toList(growable: false),
+        coverPhotoId: _coverPhotoId,
       ),
     );
   }
@@ -156,6 +194,24 @@ class _TripFormState extends State<TripForm> {
                       value: localizations.formatMediumDate(_end),
                       enabled: !_saving,
                       onTap: () => _pickDate(start: false),
+                    ),
+                    const SizedBox(height: 12),
+                    Builder(
+                      builder: (context) {
+                        final draft = _currentTrip();
+                        final total = draft.sourcePhotoIds.length;
+                        final included = draft.includedPhotoIds.length;
+                        final summary = total == 0
+                            ? 'Añade fotos y elige la portada'
+                            : '$included de $total ${total == 1 ? 'foto incluida' : 'fotos incluidas'}';
+                        return _DateTile(
+                          icon: Icons.photo_library_outlined,
+                          title: 'Fotos del viaje',
+                          value: summary,
+                          enabled: !_saving,
+                          onTap: _editPhotos,
+                        );
+                      },
                     ),
                     const SizedBox(height: 28),
                     FilledButton.icon(
