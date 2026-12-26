@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../theme/tripply_theme.dart';
+import '../wrapped/animation/wrapped_animation_page.dart';
 import 'onboarding_store.dart';
 import 'onboarding_stories.dart';
+import 'wrapped_example.dart';
 
 class OnboardingGate extends StatefulWidget {
   const OnboardingGate({super.key, required this.child, this.store});
@@ -52,11 +54,24 @@ class _OnboardingGateState extends State<OnboardingGate> {
     if (mounted) setState(() => _completed = true);
   }
 
+  void _openExample() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            WrappedAnimationPage(wrapped: buildExampleWrapped(), example: true),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final Widget content = switch (_completed) {
       true => widget.child,
-      false => OnboardingStories(onFinish: _finish, saving: _saving),
+      false => OnboardingStories(
+        onFinish: _finish,
+        saving: _saving,
+        onShowExample: _openExample,
+      ),
       null => const _BrandedLoading(),
     };
     return AnimatedSwitcher(
@@ -74,14 +89,18 @@ class _BrandedLoading extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return Scaffold(
       key: const ValueKey('tripply-loading'),
       body: DecoratedBox(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFFFF1E6), TripplyPalette.cream],
+            colors: [
+              Color.lerp(colors.primaryContainer, colors.surface, .42)!,
+              colors.surface,
+            ],
           ),
         ),
         child: Center(
@@ -112,17 +131,17 @@ class _BrandedLoading extends StatelessWidget {
               Text(
                 'Tripply',
                 style: theme.textTheme.headlineMedium?.copyWith(
-                  color: TripplyPalette.ink,
+                  color: colors.onSurface,
                   fontWeight: FontWeight.w800,
                   letterSpacing: -0.8,
                 ),
               ),
               const SizedBox(height: 22),
-              const SizedBox.square(
+              SizedBox.square(
                 dimension: 24,
                 child: CircularProgressIndicator(
                   strokeWidth: 2.6,
-                  color: TripplyPalette.ember,
+                  color: colors.primary,
                 ),
               ),
             ],

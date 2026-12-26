@@ -47,7 +47,9 @@ Como usuario, quiero ver los recorridos de mis viajes en un mapa animado y poder
 - La detección del medio de transporte requiere definir reglas de estimación, especialmente para los trayectos marítimos.
 - La animación utiliza un mapa físico de Natural Earth incluido como recurso local (dominio público), con rutas aproximadas basadas en las coordenadas guardadas de origen y paradas.
 - El cálculo orientativo selecciona avión a partir de 1.000 km por tramo. Los tramos más cortos con un cruce relevante de agua se representan en barco y el resto en coche. Los viajes de ubicación única se muestran con un marcador.
-- El vídeo se genera en el dispositivo en MP4 H.264, 720 × 1280 (9:16) a 30 fps. Una vez exportado se guarda en el almacenamiento de Tripply y se puede compartir mediante el selector del sistema.
+- El vídeo se genera en el dispositivo en MP4 H.264 a 30 fps y se puede exportar en tres formatos: vertical 9:16 (720 × 1280), cuadrado 1:1 (1080 × 1080) y horizontal 16:9 (1280 × 720). Una vez exportado se guarda en el almacenamiento de Tripply y se puede compartir directamente con Instagram o TikTok si están instalados, usando el selector del sistema como alternativa.
+- El vídeo incluye una portada inicial con título editable (por defecto «Mi <año>») y foto de portada elegible entre las del Wrapped, fotos de cada destino con transiciones suaves y nombre y fechas superpuestos, y una pantalla final de estadísticas (kilómetros, viajes, destinos y días de viaje).
+- Hay 3 temas visuales (Atardecer, Noche y Postal) con paleta y tipografía propias, y los ajustes de portada y tema se guardan por Wrapped en un archivo local del sandbox. La vista previa y el MP4 usan el mismo renderer.
 - La música de fondo se elige en la propia pantalla de animación. Se puede buscar cualquier canción con la iTunes Search API (sin autenticación, con límite de peticiones) y escuchar su preview de 30 s en streaming mientras se ve la animación. Ese preview nunca se descarga, cachea ni incrusta en el vídeo: si se elige una canción comercial, el MP4 se exporta sin música y la app muestra una guía para añadirla en Instagram o TikTok con el título y el artista elegidos (badge «Se añade en Instagram/TikTok»).
 - También se puede elegir una canción del dispositivo con el selector del sistema. El archivo se copia al sandbox de la app y se incrusta como audio AAC en el MP4, recortado o repetido con fundidos según la duración del vídeo (badge «Queda en el vídeo», con aviso de que la red social puede silenciarlo por derechos de autor). La opción «Sin música» exporta el vídeo en silencio y la animación sigue funcionando en silencio si el audio o la conexión fallan.
 
@@ -87,8 +89,26 @@ flutter run
 Para verificar el código y ejecutar las pruebas.
 
 ```sh
-flutter analyze
+flutter analyze --no-fatal-infos
 flutter test
 ```
 
 Para compilar la aplicación de iOS se necesita macOS con Xcode.
+
+### Integración continua
+
+El flujo de GitHub Actions (`.github/workflows/flutter.yml`) ejecuta `flutter analyze --no-fatal-infos` y `flutter test` en cada `push` y `pull request`.
+
+### Firma de release
+
+La firma release se prepara con el keystore **fuera del repositorio**. `android/key.properties`, `*.jks` y `*.keystore` están ignorados por git; hay una plantilla en `android/key.properties.example`.
+
+1. Genera el keystore fuera del repo (guárdalo en una carpeta segura, por ejemplo `~/keystores/`):
+
+   ```sh
+   keytool -genkey -v -keystore ~/keystores/tripply-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias tripply
+   ```
+
+2. Copia `android/key.properties.example` a `android/key.properties` y rellénalo con las contraseñas, el alias y la ruta absoluta al keystore. Nunca subas ese archivo ni el `.jks`.
+
+3. Configura `signingConfigs.release` en `android/app/build.gradle.kts` leyendo `android/key.properties`, y asígnalo a `buildTypes.release` cuando se confirme el identificador definitivo de la app (`applicationId` y `namespace`). El cambio de identificador y la configuración de firma en Gradle están pendientes de que se confirme el identificador definitivo.

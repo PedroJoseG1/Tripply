@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Design tokens for Tripply's sunset-orange identity.
 ///
@@ -30,6 +31,13 @@ abstract final class TripplyPalette {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [Color(0xFFFFE9DB), Color(0xFFFFD5BC)],
+  );
+
+  /// Warm surface for dark mode cards and headers.
+  static const warmGradientDark = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFF3A2114), Color(0xFF23130B)],
   );
 }
 
@@ -231,6 +239,25 @@ abstract final class TripplyTheme {
         selectionColor: scheme.primary.withValues(alpha: 0.24),
         selectionHandleColor: scheme.primary,
       ),
+      radioTheme: RadioThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? scheme.primary
+              : scheme.outline,
+        ),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? scheme.onPrimary
+              : scheme.outline,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? scheme.primary
+              : scheme.surfaceContainerHighest,
+        ),
+      ),
       checkboxTheme: CheckboxThemeData(
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.all(Radius.circular(6)),
@@ -274,6 +301,9 @@ abstract final class TripplyTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleSpacing: 20,
+        systemOverlayStyle: isDark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
         titleTextStyle: textTheme.titleLarge?.copyWith(
           fontWeight: FontWeight.w800,
           fontSize: 22,

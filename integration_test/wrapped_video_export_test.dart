@@ -50,8 +50,8 @@ void main() {
               bytes[index + 1] == 118 &&
               bytes[index + 2] == 99 &&
               bytes[index + 3] == 49) {
-            if (data.getUint16(index + 28) == JourneyRenderer.width &&
-                data.getUint16(index + 30) == JourneyRenderer.height) {
+            if (data.getUint16(index + 28) == renderer.width &&
+                data.getUint16(index + 30) == renderer.height) {
               portraitAvc = true;
               break;
             }

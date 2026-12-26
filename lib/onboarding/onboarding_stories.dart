@@ -5,10 +5,12 @@ class OnboardingStories extends StatefulWidget {
     super.key,
     required this.onFinish,
     required this.saving,
+    this.onShowExample,
   });
 
   final VoidCallback onFinish;
   final bool saving;
+  final VoidCallback? onShowExample;
 
   @override
   State<OnboardingStories> createState() => _OnboardingStoriesState();
@@ -49,7 +51,7 @@ class _OnboardingStoriesState extends State<OnboardingStories>
     _Story(
       title: 'Elige tu Wrapped',
       description:
-          'Selecciona el año, revisa tus viajes y guarda tus destinos. Después podrás ver tu recorrido animado y exportarlo como vídeo vertical para compartirlo.',
+          'Selecciona el año, revisa tus viajes y guarda tus destinos. Después podrás ver tu recorrido animado y exportarlo como vídeo para compartirlo. Si quieres verlo antes, prueba un Wrapped de ejemplo sin dar permisos.',
       icon: Icons.route_rounded,
       colors: [Color(0xFFFFB020), Color(0xFFF27A0A), Color(0xFFBF3D00)],
       accent: Color(0xFFFFF5DC),
@@ -59,7 +61,7 @@ class _OnboardingStoriesState extends State<OnboardingStories>
     _Story(
       title: 'Tus recuerdos se quedan contigo',
       description:
-          'Tus fotografías y viajes se analizan y guardan en tu dispositivo, sin servidores de Tripply. Para identificar destinos, el geocodificador del sistema puede consultar nombres o coordenadas en Internet.',
+          'Tus fotografías y viajes se analizan y guardan en tu dispositivo, sin servidores de Tripply. Para identificar destinos, el teléfono puede consultar nombres de lugares por Internet.',
       icon: Icons.lock_rounded,
       colors: [Color(0xFF20140F), Color(0xFF3B1E0E)],
       accent: Color(0xFFFF8A4C),
@@ -294,52 +296,70 @@ class _OnboardingStoriesState extends State<OnboardingStories>
                   ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-                    child: Row(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
-                        IconButton(
-                          onPressed: _index == 0 || widget.saving
-                              ? null
-                              : () => _go(_index - 1),
-                          tooltip: 'Anterior',
-                          style: IconButton.styleFrom(
-                            backgroundColor: Colors.white.withValues(
-                              alpha: 0.14,
+                        if (_index == 2 && widget.onShowExample != null) ...[
+                          TextButton.icon(
+                            onPressed: widget.onShowExample,
+                            style: TextButton.styleFrom(
+                              foregroundColor: Colors.white,
                             ),
-                            disabledBackgroundColor: Colors.white.withValues(
-                              alpha: 0.06,
+                            icon: const Icon(
+                              Icons.play_circle_outline_rounded,
+                              size: 19,
                             ),
-                            foregroundColor: Colors.white,
-                            disabledForegroundColor: Colors.white24,
-                            minimumSize: const Size(52, 52),
+                            label: const Text('Ver un Wrapped de ejemplo'),
                           ),
-                          icon: const Icon(Icons.arrow_back_rounded),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: FilledButton(
-                            onPressed: widget.saving
-                                ? null
-                                : last
-                                ? _finish
-                                : () => _go(_index + 1),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: story.buttonBackground,
-                              foregroundColor: story.buttonForeground,
-                              disabledBackgroundColor: Colors.white24,
-                              disabledForegroundColor: Colors.white54,
-                              minimumSize: const Size.fromHeight(56),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(18),
+                          const SizedBox(height: 4),
+                        ],
+                        Row(
+                          children: [
+                            IconButton(
+                              onPressed: _index == 0 || widget.saving
+                                  ? null
+                                  : () => _go(_index - 1),
+                              tooltip: 'Anterior',
+                              style: IconButton.styleFrom(
+                                backgroundColor: Colors.white.withValues(
+                                  alpha: 0.14,
+                                ),
+                                disabledBackgroundColor: Colors.white
+                                    .withValues(alpha: 0.06),
+                                foregroundColor: Colors.white,
+                                disabledForegroundColor: Colors.white24,
+                                minimumSize: const Size(52, 52),
+                              ),
+                              icon: const Icon(Icons.arrow_back_rounded),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: FilledButton(
+                                onPressed: widget.saving
+                                    ? null
+                                    : last
+                                    ? _finish
+                                    : () => _go(_index + 1),
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: story.buttonBackground,
+                                  foregroundColor: story.buttonForeground,
+                                  disabledBackgroundColor: Colors.white24,
+                                  disabledForegroundColor: Colors.white54,
+                                  minimumSize: const Size.fromHeight(56),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(18),
+                                  ),
+                                ),
+                                child: Text(
+                                  last ? 'Empezar' : 'Siguiente',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 16,
+                                  ),
+                                ),
                               ),
                             ),
-                            child: Text(
-                              last ? 'Empezar' : 'Siguiente',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 16,
-                              ),
-                            ),
-                          ),
+                          ],
                         ),
                       ],
                     ),

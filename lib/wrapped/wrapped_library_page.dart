@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/tripply_empty_state.dart';
 import '../theme/tripply_motion.dart';
 import '../theme/tripply_theme.dart';
 import 'travel_wrapped.dart';
@@ -73,33 +74,12 @@ class _WrappedLibraryPageState extends State<WrappedLibraryPage> {
                 child: Padding(
                   padding: const EdgeInsets.all(24),
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 340),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 84,
-                          height: 84,
-                          decoration: BoxDecoration(
-                            color: colors.primaryContainer,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.auto_awesome_rounded,
-                            color: colors.onPrimaryContainer,
-                            size: 38,
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        Text(
-                          'Aún no tienes Wrappeds guardados. Crea uno desde tus viajes confirmados.',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: colors.onSurfaceVariant,
-                            height: 1.45,
-                          ),
-                        ),
-                      ],
+                    constraints: const BoxConstraints(maxWidth: 380),
+                    child: const TripplyEmptyState(
+                      icon: Icons.auto_awesome_rounded,
+                      title: 'Aún no tienes Wrappeds guardados',
+                      message:
+                          'Cuando guardes un Wrapped aparecerá aquí. Vuelve al inicio, elige tus viajes y pulsa «Generar Wrapped» para crear el primero.',
                     ),
                   ),
                 ),

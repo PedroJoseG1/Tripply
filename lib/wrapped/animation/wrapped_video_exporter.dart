@@ -7,7 +7,6 @@ import 'package:path_provider/path_provider.dart';
 
 import '../travel_wrapped.dart';
 import 'journey_renderer.dart';
-import 'journey_timeline.dart';
 
 class VideoExportCancelled implements Exception {
   const VideoExportCancelled();
@@ -47,8 +46,6 @@ class WrappedVideoExporter {
     if (_encoding) throw StateError('Ya se está exportando otro vídeo.');
     _encoding = true;
     File? partial;
-    ui.Image? mapBackground;
-    JourneyScene? previousScene;
     var started = false;
     try {
       final output = await outputFile(renderer.timeline.wrapped);
@@ -68,8 +65,8 @@ class WrappedVideoExporter {
       }
       await FlutterQuickVideoEncoder.setLogLevel(LogLevel.none);
       await FlutterQuickVideoEncoder.setup(
-        width: JourneyRenderer.width,
-        height: JourneyRenderer.height,
+        width: renderer.width,
+        height: renderer.height,
         fps: fps,
         videoBitrate: 5000000,
         profileLevel: ProfileLevel.any,
@@ -79,30 +76,23 @@ class WrappedVideoExporter {
         filepath: partial.path,
       );
       started = true;
+      int? preparedMoment;
       for (var index = 0; index < frames; index++) {
         if (isCancelled()) throw const VideoExportCancelled();
         final time = index / (frames - 1);
-        final scene = renderer.timeline.at(time).scene;
-        if (scene != previousScene) {
-          mapBackground?.dispose();
-          mapBackground = null;
-          mapBackground = await renderer.prepareMapBackground(scene);
-          previousScene = scene;
+        final frame = renderer.timeline.at(time);
+        if (preparedMoment != frame.index) {
+          await renderer.prepareMoment(frame.index);
+          renderer.retainMoments({frame.index});
+          preparedMoment = frame.index;
+          if (isCancelled()) throw const VideoExportCancelled();
         }
         final recorder = ui.PictureRecorder();
         final canvas = ui.Canvas(recorder);
-        renderer.paint(
-          canvas,
-          JourneyRenderer.size,
-          time,
-          mapBackground: mapBackground,
-        );
+        renderer.paint(canvas, renderer.size, time);
         final picture = recorder.endRecording();
         try {
-          final image = await picture.toImage(
-            JourneyRenderer.width,
-            JourneyRenderer.height,
-          );
+          final image = await picture.toImage(renderer.width, renderer.height);
           try {
             final bytes = await image.toByteData(
               format: ui.ImageByteFormat.rawRgba,
@@ -140,7 +130,6 @@ class WrappedVideoExporter {
       onProgress(1);
       return saved;
     } finally {
-      mapBackground?.dispose();
       try {
         if (started) await FlutterQuickVideoEncoder.finish();
       } catch (_) {

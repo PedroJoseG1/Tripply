@@ -2,6 +2,7 @@ package com.example.tripply
 
 import android.Manifest
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.ContentUris
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -14,6 +15,7 @@ import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.provider.Settings
+import androidx.core.content.FileProvider
 import androidx.exifinterface.media.ExifInterface
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -30,6 +32,7 @@ class MainActivity : FlutterActivity() {
     private val exifExecutor = Executors.newFixedThreadPool(2)
     private val shareExecutor = Executors.newSingleThreadExecutor()
     private val audioExecutor = Executors.newSingleThreadExecutor()
+    private val socialExecutor = Executors.newSingleThreadExecutor()
     private val sharedFiles = ArrayDeque<Uri>()
     private var shareChannel: MethodChannel? = null
 
@@ -160,6 +163,96 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tripply/social_share")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "availableTargets" -> {
+                        result.success(
+                            mapOf(
+                                "instagram" to isAnyPackageInstalled(instagramPackages()),
+                                "tiktok" to isAnyPackageInstalled(tiktokPackages()),
+                            ),
+                        )
+                    }
+                    "shareTo" -> {
+                        val target = call.argument<String>("target")
+                        val path = call.argument<String>("path")
+                        if (target.isNullOrEmpty() || path.isNullOrEmpty()) {
+                            result.success(false)
+                        } else {
+                            socialExecutor.execute {
+                                val launched = try {
+                                    shareVideoToSocialApp(target, path)
+                                } catch (_: Exception) {
+                                    false
+                                }
+                                runOnUiThread { result.success(launched) }
+                            }
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun instagramPackages(): List<String> = listOf("com.instagram.android")
+
+    private fun tiktokPackages(): List<String> = listOf(
+        "com.zhiliaoapp.musically",
+        "com.ss.android.ugc.trill",
+        "com.zhiliaoapp.musically.go",
+    )
+
+    private fun isAnyPackageInstalled(packages: List<String>): Boolean {
+        for (name in packages) {
+            try {
+                packageManager.getPackageInfo(name, 0)
+                return true
+            } catch (_: Exception) {
+                // Try the next package name.
+            }
+        }
+        return false
+    }
+
+    private fun shareVideoToSocialApp(target: String, path: String): Boolean {
+        val source = File(path)
+        if (!source.exists()) return false
+        val packages = when (target) {
+            "instagram" -> instagramPackages()
+            "tiktok" -> tiktokPackages()
+            else -> return false
+        }
+        val installed = packages.firstOrNull { name ->
+            try {
+                packageManager.getPackageInfo(name, 0)
+                true
+            } catch (_: Exception) {
+                false
+            }
+        } ?: return false
+
+        val shareDirectory = File(cacheDir, "wrapped_share").apply { mkdirs() }
+        val sharedFile = File(shareDirectory, source.name)
+        if (source.canonicalPath != sharedFile.canonicalPath) {
+            source.copyTo(sharedFile, overwrite = true)
+        }
+        val uri = FileProvider.getUriForFile(this, "$packageName.fileprovider", sharedFile)
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "video/mp4"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            clipData = ClipData.newUri(contentResolver, "wrapped_video", uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            setPackage(installed)
+        }
+        return try {
+            startActivity(intent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
     }
 
     private fun decodeAudioToPcm(path: String, maxSeconds: Double): Map<String, Any> {
@@ -399,6 +492,7 @@ class MainActivity : FlutterActivity() {
         exifExecutor.shutdown()
         shareExecutor.shutdown()
         audioExecutor.shutdown()
+        socialExecutor.shutdown()
         shareChannel?.setMethodCallHandler(null)
         super.onDestroy()
     }

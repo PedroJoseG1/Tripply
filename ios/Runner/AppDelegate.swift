@@ -6,6 +6,7 @@ import UIKit
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var audioDecodeChannel: FlutterMethodChannel?
+  private var socialShareChannel: FlutterMethodChannel?
 
   override func application(
     _ application: UIApplication,
@@ -56,6 +57,31 @@ import UIKit
             )
           }
         }
+      }
+    }
+
+    let socialChannel = FlutterMethodChannel(
+      name: "tripply/social_share",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    socialShareChannel = socialChannel
+    socialChannel.setMethodCallHandler { call, result in
+      switch call.method {
+      case "availableTargets":
+        let instagram = URL(string: "instagram://app").map {
+          UIApplication.shared.canOpenURL($0)
+        } ?? false
+        let tiktok = ["tiktok://", "snssdk1128://"].contains { scheme in
+          guard let url = URL(string: scheme) else { return false }
+          return UIApplication.shared.canOpenURL(url)
+        }
+        result(["instagram": instagram, "tiktok": tiktok])
+      case "shareTo":
+        // Direct file hand-off to Instagram/TikTok is restricted on iOS;
+        // returning false makes the app open the system share sheet instead.
+        result(false)
+      default:
+        result(FlutterMethodNotImplemented)
       }
     }
   }

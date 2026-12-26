@@ -17,16 +17,29 @@ import '../music/music_preview_player.dart';
 import '../music/music_selection.dart';
 import '../music/music_selection_store.dart';
 import '../travel_wrapped.dart';
+import '../video/wrapped_video_options.dart';
+import '../video/wrapped_video_options_store.dart';
 import 'journey_renderer.dart';
 import 'journey_timeline.dart';
+import 'social_share_service.dart';
 import 'world_map.dart';
 import 'wrapped_music_sheet.dart';
+import 'wrapped_share_sheet.dart';
 import 'wrapped_video_exporter.dart';
+import 'wrapped_video_settings_sheet.dart';
 
 class WrappedAnimationPage extends StatefulWidget {
-  const WrappedAnimationPage({super.key, required this.wrapped});
+  const WrappedAnimationPage({
+    super.key,
+    required this.wrapped,
+    this.example = false,
+  });
 
   final TravelWrapped wrapped;
+
+  /// Sample mode used from onboarding: plays silently and never saves data
+  /// or exposes export/music options.
+  final bool example;
 
   @override
   State<WrappedAnimationPage> createState() => _WrappedAnimationPageState();
@@ -44,9 +57,11 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     });
   final _exporter = WrappedVideoExporter();
   final _musicStore = MusicSelectionStore();
+  final _videoOptionsStore = WrappedVideoOptionsStore();
   final _search = ItunesMusicSearch();
   final MusicPreviewPlayer _preview = JustAudioPreviewPlayer();
   final _localDecoder = LocalMusicDecoder();
+  final _socialShare = const MethodChannelSocialShareService();
   JourneyRenderer? _renderer;
   File? _video;
   bool _loading = true;
@@ -55,6 +70,9 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
   bool _cancelled = false;
   double _progress = 0;
   MusicSelection _music = MusicSelection.none;
+  WrappedVideoOptions _videoOptions = const WrappedVideoOptions();
+  final Set<int> _loadingMoments = {};
+  int _visibleMoment = 0;
   String? _previewLoadedKey;
   String? _previewLoadingKey;
   bool _previewFailed = false;
@@ -63,6 +81,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
   @override
   void initState() {
     super.initState();
+    _playback.addListener(_onPlaybackTick);
     _prepare();
   }
 
@@ -72,41 +91,133 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     _previewLoadedKey = null;
     _previewLoadingKey = null;
     _previewFailed = false;
+    _loadingMoments.clear();
+    _visibleMoment = 0;
     unawaited(_guardPreview(_preview.stop));
     JourneyRenderer? renderer;
     try {
-      final savedMusic = await _musicStore.load();
+      final savedMusic = widget.example
+          ? MusicSelection.none
+          : await _musicStore.load();
+      final savedOptions = widget.example
+          ? const WrappedVideoOptions()
+          : (await _videoOptionsStore.load(
+              widget.wrapped.id,
+            )).sanitizedFor(widget.wrapped);
       final map = await WorldMap.load();
       final timeline = JourneyTimeline(wrapped: widget.wrapped, map: map);
       renderer = JourneyRenderer(
         timeline: timeline,
         map: map,
-        photos: await loadJourneyPhotos(timeline),
+        options: savedOptions,
       );
+      await renderer.prepareMoment(0);
       File? video;
-      try {
-        final output = await _exporter.outputFile(widget.wrapped);
-        if (await output.exists() && await output.length() > 0) video = output;
-      } catch (_) {
-        // Preview remains available on platforms without a video output path.
+      if (!widget.example) {
+        try {
+          final output = await _exporter.outputFile(widget.wrapped);
+          if (await output.exists() && await output.length() > 0) {
+            video = output;
+          }
+        } catch (_) {
+          // Preview remains available on platforms without a video output path.
+        }
       }
       if (!mounted) {
         renderer.dispose();
         return;
       }
+      _renderer?.dispose();
       setState(() {
         _renderer = renderer;
         _video = video;
         _loading = false;
         _playback.duration = timeline.duration;
+        _playback.value = 0;
         _music = savedMusic;
+        _videoOptions = savedOptions;
       });
       _playback.forward();
-      unawaited(_syncPreview());
+      if (!widget.example) unawaited(_syncPreview());
     } catch (_) {
       renderer?.dispose();
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  void _onPlaybackTick() {
+    final renderer = _renderer;
+    if (renderer == null || _loading) return;
+    final frame = renderer.timeline.at(_playback.value);
+    final current = frame.index;
+    final next = current + 1 < renderer.timeline.moments.length
+        ? current + 1
+        : null;
+    if (current != _visibleMoment) {
+      _visibleMoment = current;
+      renderer.retainMoments({current, if (next != null) next});
+    }
+    _ensureMoment(current);
+    if (next != null && frame.progress >= .35) {
+      _ensureMoment(next);
+    }
+  }
+
+  void _ensureMoment(int index) {
+    final renderer = _renderer;
+    if (renderer == null || renderer.hasMomentResources(index)) return;
+    if (!_loadingMoments.add(index)) return;
+    unawaited(_loadMoment(index));
+  }
+
+  Future<void> _loadMoment(int index) async {
+    final renderer = _renderer;
+    if (renderer == null) {
+      _loadingMoments.remove(index);
+      return;
+    }
+    try {
+      await renderer.prepareMoment(index);
+    } catch (_) {
+      // Missing photos fall back to themed placeholders.
+    }
+    _loadingMoments.remove(index);
+    if (!mounted || _exporting) return;
+    final frame = renderer.timeline.at(_playback.value);
+    final next = frame.index + 1 < renderer.timeline.moments.length
+        ? frame.index + 1
+        : null;
+    renderer.retainMoments({frame.index, if (next != null) next});
+    setState(() {});
+  }
+
+  void _applyVideoOptions(WrappedVideoOptions next) {
+    final renderer = _renderer;
+    if (renderer == null || next == _videoOptions) return;
+    setState(() => _videoOptions = next);
+    renderer.updateOptions(next);
+    final frame = renderer.timeline.at(_playback.value);
+    final nextIndex = frame.index + 1 < renderer.timeline.moments.length
+        ? frame.index + 1
+        : null;
+    _loadingMoments.removeWhere((i) => i == frame.index || i == nextIndex);
+    _ensureMoment(frame.index);
+    if (nextIndex != null) _ensureMoment(nextIndex);
+  }
+
+  Future<void> _openVideoSettings() async {
+    if (widget.example || _exporting || _renderer == null) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => WrappedVideoSettingsSheet(
+        wrapped: widget.wrapped,
+        initialOptions: _videoOptions,
+        onChanged: _applyVideoOptions,
+      ),
+    );
+    unawaited(_videoOptionsStore.save(widget.wrapped.id, _videoOptions));
   }
 
   Future<void> _guardPreview(Future<void> Function() action) async {
@@ -199,7 +310,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
   }
 
   Future<void> _chooseMusic() async {
-    if (_exporting) return;
+    if (widget.example || _exporting) return;
     final chosen = await showModalBottomSheet<MusicSelection>(
       context: context,
       isScrollControlled: true,
@@ -280,7 +391,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
   }
 
   Future<void> _export() async {
-    if (_exporting || _renderer == null) return;
+    if (widget.example || _exporting || _renderer == null) return;
     _playback.stop();
     unawaited(_guardPreview(_preview.pause));
     if (!Platform.isAndroid && !Platform.isIOS) {
@@ -364,12 +475,52 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     context,
   ).showSnackBar(SnackBar(content: Text(message)));
 
-  Future<void> _share(BuildContext buttonContext) async {
+  Future<bool> _videoFileReady() async {
     final file = _video;
     if (file == null || !await file.exists()) {
       if (mounted) setState(() => _video = null);
+      return false;
+    }
+    return true;
+  }
+
+  Future<void> _shareVideo(BuildContext buttonContext) async {
+    if (!await _videoFileReady()) return;
+    final targets = await _socialShare.availableTargets();
+    final available = <SocialTarget>{
+      for (final entry in targets.entries)
+        if (entry.value) entry.key,
+    };
+    if (!mounted) return;
+    if (available.isEmpty) {
+      await _shareGeneric(buttonContext);
       return;
     }
+    final choice = await showModalBottomSheet<ShareSheetChoice>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => WrappedShareSheet(available: available),
+    );
+    if (!mounted || choice == null) return;
+    if (choice == ShareSheetChoice.more) {
+      await _shareGeneric(buttonContext);
+      return;
+    }
+    final target = choice == ShareSheetChoice.instagram
+        ? SocialTarget.instagram
+        : SocialTarget.tiktok;
+    final shared = await _socialShare.shareTo(target, _video!.path);
+    if (!mounted) return;
+    if (!shared) {
+      _message('No se pudo abrir . Se abrirá el menú para compartir.');
+      await _shareGeneric(buttonContext);
+    }
+  }
+
+  Future<void> _shareGeneric(BuildContext buttonContext) async {
+    if (!await _videoFileReady()) return;
+    final file = _video!;
     if (!buttonContext.mounted) return;
     final box = buttonContext.findRenderObject() as RenderBox?;
     final origin = box == null
@@ -761,105 +912,145 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
             ),
           ),
           const SizedBox(height: 10),
-          _buildMusicSelector(theme, colors),
-          const SizedBox(height: 10),
-          Text(
-            'Recorridos y medios de transporte estimados · vídeo vertical 9:16',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
-              height: 1.35,
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (_exporting) ...[
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: colors.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(color: colors.outlineVariant),
+          if (widget.example) ...[
+            _buildExampleNotice(theme, colors),
+            const SizedBox(height: 12),
+            FilledButton.tonalIcon(
+              onPressed: () => Navigator.of(context).maybePop(),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(50),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: LinearProgressIndicator(
-                      value: _preparingExportAudio ? null : _progress,
-                      minHeight: 7,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    _preparingExportAudio
-                        ? 'Preparando la canción…'
-                        : 'Exportando MP4 · ${(_progress * 100).round()} %',
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (selection is LocalMusicSelection) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      'Con música · ${selection.fileName}',
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
+              icon: const Icon(Icons.arrow_back_rounded),
+              label: const Text('Volver al tutorial'),
+            ),
+          ] else ...[
+            _buildMusicSelector(theme, colors),
+            const SizedBox(height: 10),
+            Text(
+              'Recorridos y medios de transporte estimados · vídeo ${_videoOptions.format.name.toLowerCase()} ${_videoOptions.format.aspectLabel}',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+                height: 1.35,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (_exporting) ...[
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: colors.outlineVariant),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: LinearProgressIndicator(
+                        value: _preparingExportAudio ? null : _progress,
+                        minHeight: 7,
                       ),
                     ),
-                  ] else if (selection is ItunesMusicSelection) ...[
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 12),
                     Text(
-                      'Sin música · se añade en Instagram/TikTok',
+                      _preparingExportAudio
+                          ? 'Preparando la canción…'
+                          : 'Exportando MP4 · ${(_progress * 100).round()} %',
                       textAlign: TextAlign.center,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
                       ),
+                    ),
+                    if (selection is LocalMusicSelection) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        'Con música · ${selection.fileName}',
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ] else if (selection is ItunesMusicSelection) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        'Sin música · se añade en Instagram/TikTok',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 4),
+                    TextButton(
+                      onPressed: _cancelled
+                          ? null
+                          : () => setState(() => _cancelled = true),
+                      child: Text(_cancelled ? 'Cancelando…' : 'Cancelar'),
                     ),
                   ],
-                  const SizedBox(height: 4),
-                  TextButton(
-                    onPressed: _cancelled
-                        ? null
-                        : () => setState(() => _cancelled = true),
-                    child: Text(_cancelled ? 'Cancelando…' : 'Cancelar'),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ] else if (_video != null) ...[
-            Builder(
-              builder: (context) => FilledButton.icon(
-                onPressed: () => _share(context),
+            ] else if (_video != null) ...[
+              Builder(
+                builder: (context) => FilledButton.icon(
+                  onPressed: () => _shareVideo(context),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(52),
+                  ),
+                  icon: const Icon(Icons.share_outlined),
+                  label: const Text('Compartir vídeo'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: _export,
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text('Volver a exportar'),
+              ),
+            ] else
+              FilledButton.icon(
+                onPressed: _export,
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(52),
                 ),
-                icon: const Icon(Icons.share_outlined),
-                label: const Text('Compartir vídeo'),
+                icon: const Icon(Icons.video_file_outlined),
+                label: const Text('Exportar vídeo MP4'),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildExampleNotice(ThemeData theme, ColorScheme colors) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(Icons.auto_awesome_rounded, size: 18, color: colors.primary),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Así se verá tu Wrapped: portada, recorridos, llegada a cada destino y estadísticas. Los viajes son de ejemplo.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+                height: 1.4,
               ),
             ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _export,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-              ),
-              icon: const Icon(Icons.refresh_rounded),
-              label: const Text('Volver a exportar'),
-            ),
-          ] else
-            FilledButton.icon(
-              onPressed: _export,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(52),
-              ),
-              icon: const Icon(Icons.video_file_outlined),
-              label: const Text('Exportar vídeo MP4'),
-            ),
+          ),
         ],
       ),
     );
@@ -869,7 +1060,25 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
   Widget build(BuildContext context) => PopScope(
     canPop: !_exporting,
     child: Scaffold(
-      appBar: AppBar(title: Text('Viajes ${widget.wrapped.year}')),
+      appBar: AppBar(
+        title: Text(
+          widget.example
+              ? 'Ejemplo de Wrapped'
+              : 'Viajes ${widget.wrapped.year}',
+        ),
+        actions: widget.example
+            ? null
+            : [
+                IconButton(
+                  onPressed: _exporting || _renderer == null
+                      ? null
+                      : _openVideoSettings,
+                  tooltip: 'Personalizar vídeo',
+                  icon: const Icon(Icons.tune_rounded),
+                ),
+                const SizedBox(width: 8),
+              ],
+      ),
       body: SafeArea(
         child: _loading
             ? _buildLoading(context)
@@ -882,7 +1091,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                       child: Padding(
                         padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
                         child: AspectRatio(
-                          aspectRatio: 9 / 16,
+                          aspectRatio: _renderer!.width / _renderer!.height,
                           child: Container(
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(28),
@@ -911,6 +1120,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                                     painter: JourneyPainter(
                                       _renderer!,
                                       _playback.value,
+                                      revision: _renderer!.revision,
                                     ),
                                     size: Size.infinite,
                                   ),

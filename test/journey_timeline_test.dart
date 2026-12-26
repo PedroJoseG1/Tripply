@@ -87,11 +87,98 @@ void main() {
       ]);
       expect(timeline.scenes.last.to, isNull);
       expect(timeline.scenes[2].to?.label, newYork.label);
-      expect(timeline.duration.inSeconds, 12);
-      expect(timeline.at(1).scene.trip.id, 'missing');
+      expect(timeline.moments.map((moment) => moment.kind), [
+        JourneyMomentKind.cover,
+        JourneyMomentKind.route,
+        JourneyMomentKind.route,
+        JourneyMomentKind.destination,
+        JourneyMomentKind.route,
+        JourneyMomentKind.destination,
+        JourneyMomentKind.route,
+        JourneyMomentKind.destination,
+        JourneyMomentKind.stats,
+      ]);
+      expect(
+        timeline.duration,
+        JourneyTimeline.coverDuration +
+            JourneyTimeline.sceneDuration * 4 +
+            JourneyTimeline.destinationFallbackDuration * 3 +
+            JourneyTimeline.statsDuration,
+      );
+      final missingRoute = timeline.moments[6];
+      expect(missingRoute.kind, JourneyMomentKind.route);
+      expect(missingRoute.scene?.trip.id, 'missing');
+      expect(missingRoute.scene?.to, isNull);
+      expect(missingRoute.tripNumber, 3);
+      final middle = missingRoute.start + missingRoute.duration ~/ 2;
+      final normalized =
+          middle.inMicroseconds / timeline.duration.inMicroseconds;
+      final frame = timeline.at(normalized);
+      expect(frame.index, 6);
+      expect(frame.moment.scene?.trip.id, 'missing');
+      expect(frame.progress, closeTo(.5, .001));
+      expect(timeline.at(0).index, 0);
+      expect(timeline.at(0).progress, 0);
+      expect(timeline.at(1).index, timeline.moments.length - 1);
+      expect(timeline.at(1).moment.kind, JourneyMomentKind.stats);
       expect(timeline.at(1).progress, 1);
     },
   );
+
+  test('Timeline adds cover, photo montage and stats moments', () {
+    final photoTrip = Trip(
+      id: 'fotos',
+      destination: 'Roma',
+      startDate: DateTime(2025, 4, 10),
+      endDate: DateTime(2025, 4, 14),
+      source: TripSource.gallery,
+      originPoint: madrid,
+      stops: const [barcelona],
+      photoIds: const ['p1', 'p2', 'p3', 'p4', 'p5'],
+    );
+    final timeline = JourneyTimeline(
+      wrapped: TravelWrapped.create(year: 2025, confirmedTrips: [photoTrip]),
+      map: map,
+    );
+    expect(timeline.moments.map((moment) => moment.kind), [
+      JourneyMomentKind.cover,
+      JourneyMomentKind.route,
+      JourneyMomentKind.destination,
+      JourneyMomentKind.stats,
+    ]);
+    final destination = timeline.moments[2];
+    expect(destination.photoIds, ['p1', 'p2', 'p3', 'p4']);
+    expect(
+      destination.duration,
+      JourneyTimeline.destinationIntroDuration +
+          JourneyTimeline.destinationPhotoDuration * 4,
+    );
+    expect(
+      timeline.duration,
+      JourneyTimeline.coverDuration +
+          JourneyTimeline.sceneDuration +
+          destination.duration +
+          JourneyTimeline.statsDuration,
+    );
+
+    final manualTrip = Trip(
+      id: 'manual',
+      destination: 'Palma',
+      startDate: DateTime(2025, 6, 1),
+      endDate: DateTime(2025, 6, 2),
+      source: TripSource.manual,
+      originPoint: barcelona,
+      stops: const [palma],
+    );
+    final manualTimeline = JourneyTimeline(
+      wrapped: TravelWrapped.create(year: 2025, confirmedTrips: [manualTrip]),
+      map: map,
+    );
+    final fallback = manualTimeline.moments[2];
+    expect(fallback.kind, JourneyMomentKind.destination);
+    expect(fallback.photoIds, isEmpty);
+    expect(fallback.duration, JourneyTimeline.destinationFallbackDuration);
+  });
 
   testWidgets(
     'Renderer produces a portrait frame using the same offline map as the preview',
@@ -116,12 +203,9 @@ void main() {
       );
       await tester.runAsync(() async {
         final recorder = ui.PictureRecorder();
-        renderer.paint(ui.Canvas(recorder), JourneyRenderer.size, .5);
+        renderer.paint(ui.Canvas(recorder), renderer.size, .5);
         final picture = recorder.endRecording();
-        final image = await picture.toImage(
-          JourneyRenderer.width,
-          JourneyRenderer.height,
-        );
+        final image = await picture.toImage(renderer.width, renderer.height);
         final bytes = await image.toByteData(
           format: ui.ImageByteFormat.rawRgba,
         );

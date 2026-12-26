@@ -9,13 +9,19 @@ import 'trip_store.dart';
 import 'whatsapp_correlation.dart';
 import 'whatsapp_review.dart';
 import 'wrapped_year_picker.dart';
-import 'trip_photo_summary.dart';
+import '../theme/tripply_empty_state.dart';
 import '../theme/tripply_motion.dart';
 import '../theme/tripply_theme.dart';
 import '../wrapped/travel_wrapped.dart';
 import '../wrapped/wrapped_detail_page.dart';
 import '../wrapped/wrapped_library_page.dart';
 import '../wrapped/wrapped_store.dart';
+import 'home/gallery_scan_card.dart';
+import 'home/home_hero_card.dart';
+import 'home/home_scan_status.dart';
+import 'home/home_section_header.dart';
+import 'home/home_timeline_card.dart';
+import 'home/home_trip_card.dart';
 import '../timeline/timeline_history.dart';
 import '../timeline/timeline_store.dart';
 import '../timeline/timeline_photo_association.dart';
@@ -185,7 +191,7 @@ class _TripHomePageState extends State<TripHomePage> {
     } catch (_) {
       if (mounted) {
         _message(
-          'No se pudo importar la Cronología. Comprueba el archivo JSON.',
+          'No se pudo importar la Cronología. Comprueba que el archivo sea válido.',
         );
       }
     } finally {
@@ -257,7 +263,7 @@ class _TripHomePageState extends State<TripHomePage> {
               const SizedBox(height: 12),
               Text(
                 android
-                    ? '3. Comparte el archivo JSON con Tripply. El análisis de tus fotos comenzará automáticamente.'
+                    ? '3. Comparte el archivo con Tripply. El análisis de tus fotos comenzará automáticamente.'
                     : '3. Guarda el archivo en Archivos e impórtalo desde Tripply.',
               ),
               const SizedBox(height: 16),
@@ -588,40 +594,6 @@ class _TripHomePageState extends State<TripHomePage> {
     );
   }
 
-  String _scanSummary(GalleryScan result) {
-    if (result.access == GalleryAccess.denied) {
-      return 'El acceso a la galería está denegado. Puedes añadir tus viajes manualmente o cambiar el permiso en Ajustes.';
-    }
-    final limited = result.access == GalleryAccess.limited
-        ? ' Acceso limitado a las fotos que seleccionaste.'
-        : '';
-    if (result.hasMediaLocationAccess == false &&
-        result.timelineMatches.isEmpty) {
-      return 'La galería está accesible, pero Android ha denegado la ubicación original de las fotos. Permite el acceso a esa información en Ajustes y vuelve a analizar.$limited';
-    }
-    if (result.totalPhotos == 0) return 'No hay fotos accesibles.$limited';
-    if (result.geotaggedPhotos == 0 &&
-        result.timelineMatches.isEmpty &&
-        result.trips.isEmpty) {
-      if (result.hasMediaLocationAccess == true) {
-        return 'Se han revisado ${result.totalPhotos} fotos con el permiso de ubicación concedido. No se encontraron coordenadas GPS válidas junto a una fecha de captura. Puedes revisar los álbumes o añadir tus viajes manualmente.$limited';
-      }
-      return 'No se encontraron fotos con fecha y ubicación GPS. Comprueba los permisos de ubicación de las fotos o añade los viajes manualmente.$limited';
-    }
-    final timelineSummary = result.timelineMatches.isEmpty
-        ? ''
-        : ' ${result.timelineMatches.length} ubicaciones estimadas mediante Cronología.';
-    final summary =
-        '${result.geotaggedPhotos} de ${result.totalPhotos} fotos con GPS.$timelineSummary';
-    if (result.trips.isEmpty) {
-      return '$summary Se ha leído su ubicación, pero no se detectaron desplazamientos fuera de la zona habitual o suficientes fotos para identificar un viaje.$limited';
-    }
-    if (_yearSuggestions.isEmpty) {
-      return '$summary No quedan propuestas nuevas para $_wrappedYear.$limited';
-    }
-    return '$summary Revisa los posibles viajes antes de guardarlos.$limited';
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_sharedTimelinePending && !_busy) {
@@ -712,7 +684,7 @@ class _TripHomePageState extends State<TripHomePage> {
               children: [
                 TripplyReveal(
                   key: const ValueKey('home-hero'),
-                  child: _HeroCard(
+                  child: HomeHeroCard(
                     wrappedYear: _wrappedYear,
                     savedCount: saved.length,
                     photoCount: photoCount,
@@ -722,200 +694,36 @@ class _TripHomePageState extends State<TripHomePage> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                TripplyReveal(
-                  key: const ValueKey('home-detect'),
-                  delay: const Duration(milliseconds: 70),
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            children: [
-                              Container(
-                                width: 46,
-                                height: 46,
-                                decoration: BoxDecoration(
-                                  color: colors.primaryContainer,
-                                  borderRadius: BorderRadius.circular(15),
-                                ),
-                                child: Icon(
-                                  Icons.photo_library_rounded,
-                                  color: colors.onPrimaryContainer,
-                                  size: 23,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Detectar viajes',
-                                      style: theme.textTheme.titleLarge,
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'A partir de tu galería',
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(
-                                            color: colors.onSurfaceVariant,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Tus fotos y viajes se procesan y guardan en tu dispositivo, sin servidores de Tripply. El geocodificador del sistema puede consultar nombres o coordenadas en Internet.',
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: colors.onSurfaceVariant,
-                              height: 1.45,
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          FilledButton.icon(
-                            onPressed: _busy ? null : _scan,
-                            style: FilledButton.styleFrom(
-                              minimumSize: const Size.fromHeight(48),
-                            ),
-                            icon: const Icon(Icons.photo_library_rounded),
-                            label: Text(
-                              _scanResult == null
-                                  ? 'Acceder a la galería'
-                                  : 'Volver a analizar',
-                            ),
-                          ),
-                          AnimatedSize(
-                            duration: const Duration(milliseconds: 240),
-                            curve: Curves.easeOutCubic,
-                            alignment: Alignment.topCenter,
-                            child: _scanning
-                                ? Padding(
-                                    padding: const EdgeInsets.only(top: 16),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        ClipRRect(
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                          child: LinearProgressIndicator(
-                                            value: _progress.value,
-                                            minHeight: 6,
-                                            semanticsLabel:
-                                                'Progreso del análisis',
-                                          ),
-                                        ),
-                                        const SizedBox(height: 10),
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                _progress.message,
-                                                style: theme.textTheme.bodySmall
-                                                    ?.copyWith(
-                                                      color: colors
-                                                          .onSurfaceVariant,
-                                                    ),
-                                              ),
-                                            ),
-                                            Text(
-                                              '${(_progress.value * 100).round()} %',
-                                              style: theme.textTheme.labelSmall
-                                                  ?.copyWith(
-                                                    fontWeight: FontWeight.w700,
-                                                    color:
-                                                        colors.onSurfaceVariant,
-                                                  ),
-                                            ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  )
-                                : _scanResult != null
-                                ? Padding(
-                                    padding: const EdgeInsets.only(top: 14),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.stretch,
-                                      children: [
-                                        Container(
-                                          padding: const EdgeInsets.all(12),
-                                          decoration: BoxDecoration(
-                                            color: colors.surfaceContainerLow,
-                                            borderRadius: BorderRadius.circular(
-                                              14,
-                                            ),
-                                          ),
-                                          child: Row(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
-                                            children: [
-                                              Icon(
-                                                Icons.info_outline_rounded,
-                                                size: 17,
-                                                color: colors.onSurfaceVariant,
-                                              ),
-                                              const SizedBox(width: 8),
-                                              Expanded(
-                                                child: Text(
-                                                  _scanSummary(_scanResult!),
-                                                  style: theme
-                                                      .textTheme
-                                                      .bodySmall
-                                                      ?.copyWith(
-                                                        color: colors
-                                                            .onSurfaceVariant,
-                                                        height: 1.4,
-                                                      ),
-                                                ),
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                        if (_scanResult!.access !=
-                                                GalleryAccess.full ||
-                                            _scanResult!
-                                                    .hasMediaLocationAccess ==
-                                                false ||
-                                            (_scanResult!
-                                                        .hasMediaLocationAccess ==
-                                                    null &&
-                                                _scanResult!.geotaggedPhotos ==
-                                                    0))
-                                          TextButton(
-                                            onPressed: _busy
-                                                ? null
-                                                : () async {
-                                                    try {
-                                                      await _gallery
-                                                          .openSettings();
-                                                    } catch (_) {
-                                                      if (mounted) {
-                                                        _message(
-                                                          'Abre los ajustes de Tripply en tu dispositivo.',
-                                                        );
-                                                      }
-                                                    }
-                                                  },
-                                            child: const Text('Abrir Ajustes'),
-                                          ),
-                                      ],
-                                    ),
-                                  )
-                                : const SizedBox.shrink(),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                GalleryScanCard(
+                  busy: _busy,
+                  scanning: _scanning,
+                  progress: _progress,
+                  scanResult: _scanResult,
+                  status: _scanResult == null
+                      ? null
+                      : scanResultState(
+                          _scanResult!,
+                          hasNewSuggestions: _yearSuggestions.isNotEmpty,
+                        ),
+                  summary: _scanResult == null
+                      ? null
+                      : scanSummary(
+                          _scanResult!,
+                          hasNewSuggestions: _yearSuggestions.isNotEmpty,
+                          wrappedYear: _wrappedYear,
+                        ),
+                  onScan: _scan,
+                  onOpenSettings: () async {
+                    try {
+                      await _gallery.openSettings();
+                    } catch (_) {
+                      if (mounted) {
+                        _message(
+                          'Abre los ajustes de Tripply en tu dispositivo.',
+                        );
+                      }
+                    }
+                  },
                 ),
                 const SizedBox(height: 12),
                 TripplyReveal(
@@ -953,7 +761,7 @@ class _TripHomePageState extends State<TripHomePage> {
                     child: Padding(
                       key: _suggestionsKey,
                       padding: EdgeInsets.zero,
-                      child: _SectionHeader(
+                      child: HomeSectionHeader(
                         icon: Icons.auto_awesome_rounded,
                         title: 'Viajes detectados (${suggestions.length})',
                       ),
@@ -973,7 +781,7 @@ class _TripHomePageState extends State<TripHomePage> {
                             delay: Duration(
                               milliseconds: 170 + (i.clamp(0, 5) * 45),
                             ),
-                            child: _TripCard(
+                            child: HomeTripCard(
                               trip: trip,
                               actions: [
                                 if (_whatsappFor(trip).isNotEmpty)
@@ -1057,7 +865,7 @@ class _TripHomePageState extends State<TripHomePage> {
                 TripplyReveal(
                   key: const ValueKey('home-saved-header'),
                   delay: const Duration(milliseconds: 140),
-                  child: _SectionHeader(
+                  child: HomeSectionHeader(
                     icon: Icons.luggage_rounded,
                     title: 'Mis viajes (${saved.length})',
                   ),
@@ -1074,37 +882,12 @@ class _TripHomePageState extends State<TripHomePage> {
                         TripplyReveal(
                           key: const ValueKey('home-saved-empty'),
                           delay: const Duration(milliseconds: 180),
-                          child: Container(
-                            padding: const EdgeInsets.all(22),
-                            decoration: BoxDecoration(
-                              color: colors.surfaceContainerLow,
-                              borderRadius: BorderRadius.circular(22),
-                              border: Border.all(color: colors.outlineVariant),
-                            ),
-                            child: Column(
-                              children: [
-                                Container(
-                                  width: 48,
-                                  height: 48,
-                                  decoration: BoxDecoration(
-                                    color: colors.primaryContainer,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    Icons.luggage_outlined,
-                                    color: colors.onPrimaryContainer,
-                                  ),
-                                ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  'Tus viajes guardados aparecerán aquí.',
-                                  textAlign: TextAlign.center,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          child: TripplyEmptyState(
+                            compact: true,
+                            icon: Icons.luggage_rounded,
+                            title: 'Aún no tienes viajes guardados',
+                            message:
+                                'Detecta viajes a partir de tus fotos o añade uno a mano. Cuando guardes uno aparecerá aquí y podrás crear tu Wrapped.',
                           ),
                         ),
                       for (final (i, trip) in saved.indexed)
@@ -1113,7 +896,7 @@ class _TripHomePageState extends State<TripHomePage> {
                           delay: Duration(
                             milliseconds: 120 + (i.clamp(0, 5) * 50),
                           ),
-                          child: _TripCard(
+                          child: HomeTripCard(
                             trip: trip,
                             actions: [
                               if (_timelineFor(trip).isNotEmpty)
@@ -1171,536 +954,19 @@ class _TripHomePageState extends State<TripHomePage> {
                 TripplyReveal(
                   key: const ValueKey('home-timeline'),
                   delay: const Duration(milliseconds: 200),
-                  child: _buildTimelineCard(context, theme, colors),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTimelineCard(
-    BuildContext context,
-    ThemeData theme,
-    ColorScheme colors,
-  ) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: colors.secondaryContainer,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    Icons.history_rounded,
-                    color: colors.onSecondaryContainer,
-                    size: 22,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Cronología de Google Maps',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                if (_timeline != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: colors.tertiary.withValues(alpha: .14),
-                      borderRadius: BorderRadius.circular(999),
-                      border: Border.all(
-                        color: colors.tertiary.withValues(alpha: .32),
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.check_circle_rounded,
-                          size: 12,
-                          color: colors.tertiary,
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          'Activa',
-                          style: TextStyle(
-                            color: colors.tertiary,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Text(
-              _timeline == null
-                  ? 'Comparte tu Cronología con Tripply para analizar automáticamente las fotos sin GPS. El archivo se procesa y conserva en el dispositivo.'
-                  : 'Cronología local: ${MaterialLocalizations.of(context).formatCompactDate(_timeline!.firstDate.toLocal())} – ${MaterialLocalizations.of(context).formatCompactDate(_timeline!.lastDate.toLocal())}.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-                height: 1.45,
-              ),
-            ),
-            if (_timelineLoadFailed)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(
-                  'No se pudo cargar la copia local. Puedes importar el archivo de nuevo.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.error,
-                  ),
-                ),
-              ),
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: _busy ? null : _importTimeline,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: colors.primary,
-                side: BorderSide(color: colors.primary.withValues(alpha: .34)),
-              ),
-              icon: _importingTimeline
-                  ? SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: colors.primary,
-                      ),
-                    )
-                  : const Icon(Icons.file_upload_outlined),
-              label: Text(
-                _importingTimeline
-                    ? 'Procesando Cronología…'
-                    : _timeline == null
-                    ? 'Importar Cronología'
-                    : 'Cambiar Cronología',
-              ),
-            ),
-            const SizedBox(height: 4),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              children: [
-                TextButton(
-                  onPressed: _timelineHelp,
-                  child: const Text('Cómo exportar'),
-                ),
-                if (_timeline != null)
-                  TextButton(
-                    onPressed: _busy ? null : _removeTimeline,
-                    style: TextButton.styleFrom(foregroundColor: colors.error),
-                    child: const Text('Quitar Cronología'),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _HeroCard extends StatelessWidget {
-  const _HeroCard({
-    required this.wrappedYear,
-    required this.savedCount,
-    required this.photoCount,
-    required this.busy,
-    required this.onGenerate,
-    required this.onChooseYear,
-  });
-
-  final int wrappedYear;
-  final int savedCount;
-  final int photoCount;
-  final bool busy;
-  final VoidCallback? onGenerate;
-  final VoidCallback onChooseYear;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final isCurrentYear = wrappedYear == DateTime.now().year;
-    return Container(
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        gradient: TripplyPalette.heroGradient,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: TripplyPalette.sunset.withValues(alpha: .28),
-            blurRadius: 30,
-            offset: const Offset(0, 16),
-          ),
-        ],
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            top: -60,
-            right: -40,
-            child: Container(
-              width: 180,
-              height: 180,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: .10),
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: -70,
-            left: -30,
-            child: Container(
-              width: 160,
-              height: 160,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: .08),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 7,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .18),
-                    borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: Colors.white.withValues(alpha: .28),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(
-                        Icons.calendar_today_rounded,
-                        color: Colors.white,
-                        size: 14,
-                      ),
-                      const SizedBox(width: 6),
-                      AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 260),
-                        switchInCurve: Curves.easeOutCubic,
-                        switchOutCurve: Curves.easeInCubic,
-                        transitionBuilder: (child, animation) => FadeTransition(
-                          opacity: animation,
-                          child: ScaleTransition(
-                            scale: Tween(
-                              begin: .92,
-                              end: 1.0,
-                            ).animate(animation),
-                            child: child,
-                          ),
-                        ),
-                        child: Text(
-                          'Wrapped $wrappedYear',
-                          key: ValueKey(wrappedYear),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13,
-                            letterSpacing: .1,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  'Tus recuerdos de viaje',
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Encuentra los viajes de tus fotos o añade los que recuerdes.',
-                  style: theme.textTheme.bodyLarge?.copyWith(
-                    color: Colors.white.withValues(alpha: .88),
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: busy ? null : onGenerate,
-                      icon: const Icon(Icons.auto_awesome_rounded, size: 19),
-                      label: const Text('Generar Wrapped'),
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: TripplyPalette.deepEmber,
-                        disabledBackgroundColor: Colors.white.withValues(
-                          alpha: .35,
-                        ),
-                        disabledForegroundColor: Colors.white.withValues(
-                          alpha: .8,
-                        ),
-                        minimumSize: const Size(0, 48),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 12,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: busy ? null : onChooseYear,
-                      icon: const Icon(Icons.edit_calendar_outlined, size: 19),
-                      label: const Text('Cambiar año'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: Colors.white,
-                        disabledForegroundColor: Colors.white54,
-                        backgroundColor: Colors.white.withValues(alpha: .14),
-                        side: BorderSide(
-                          color: Colors.white.withValues(alpha: .35),
-                        ),
-                        minimumSize: const Size(0, 48),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 12,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    _HeroStatPill(
-                      icon: Icons.today_rounded,
-                      label: isCurrentYear ? 'Año actual' : 'Año seleccionado',
-                    ),
-                    _HeroStatPill(
-                      icon: Icons.luggage_rounded,
-                      label:
-                          '$savedCount ${savedCount == 1 ? 'viaje confirmado' : 'viajes confirmados'}',
-                    ),
-                    _HeroStatPill(
-                      icon: Icons.photo_library_rounded,
-                      label:
-                          '$photoCount ${photoCount == 1 ? 'foto' : 'fotos'}',
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HeroStatPill extends StatelessWidget {
-  const _HeroStatPill({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .14),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, color: Colors.white.withValues(alpha: .9), size: 13),
-          const SizedBox(width: 5),
-          Text(
-            label,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: .94),
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.icon, required this.title});
-
-  final IconData icon;
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Row(
-      children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: colors.primaryContainer,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(icon, size: 17, color: colors.onPrimaryContainer),
-        ),
-        const SizedBox(width: 10),
-        Expanded(child: Text(title, style: theme.textTheme.titleLarge)),
-      ],
-    );
-  }
-}
-
-class _TripCard extends StatelessWidget {
-  const _TripCard({required this.trip, required this.actions});
-
-  final Trip trip;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    final localizations = MaterialLocalizations.of(context);
-    final date = localizations.formatCompactDate(trip.startDate);
-    final end = localizations.formatCompactDate(trip.endDate);
-    final dates = date == end ? date : '$date – $end';
-    final source = [
-      if (trip.source == TripSource.manual) 'Viaje manual',
-      if (trip.source == TripSource.gallery || trip.allPhotoIds.isNotEmpty)
-        '${trip.allPhotoIds.length} fotos · ${trip.stops.length} ubicaciones',
-      if (trip.albumName != null) 'Álbum: ${trip.albumName}',
-      if (trip.whatsappPhotoCount > 0)
-        '${trip.whatsappPhotoCount} de WhatsApp confirmadas',
-      if (trip.timelinePhotoCount > 0)
-        '${trip.timelinePhotoCount} ubicaciones estimadas mediante Cronología',
-    ].join('\n');
-    final isGallery = trip.source == TripSource.gallery;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    color: colors.primaryContainer,
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  child: Icon(
-                    isGallery
-                        ? Icons.photo_camera_rounded
-                        : Icons.location_on_rounded,
-                    color: colors.onPrimaryContainer,
-                    size: 23,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        trip.destination,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 17,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.calendar_today_rounded,
-                            size: 13,
-                            color: colors.onSurfaceVariant,
-                          ),
-                          const SizedBox(width: 5),
-                          Expanded(
-                            child: Text(
-                              dates,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: colors.onSurfaceVariant,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '${trip.origin.isEmpty ? '' : 'Desde ${trip.origin}\n'}$source',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                          height: 1.45,
-                        ),
-                      ),
-                    ],
+                  child: HomeTimelineCard(
+                    timeline: _timeline,
+                    loadFailed: _timelineLoadFailed,
+                    importing: _importingTimeline,
+                    busy: _busy,
+                    onImport: _importTimeline,
+                    onHelp: _timelineHelp,
+                    onRemove: _removeTimeline,
                   ),
                 ),
               ],
             ),
-            if (trip.allPhotoIds.isNotEmpty) ...[
-              const SizedBox(height: 14),
-              TripPhotoSummary(photoIds: trip.allPhotoIds),
-              const SizedBox(height: 10),
-            ],
-            Align(
-              alignment: Alignment.centerRight,
-              child: Wrap(
-                alignment: WrapAlignment.end,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 4,
-                runSpacing: 4,
-                children: actions,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );

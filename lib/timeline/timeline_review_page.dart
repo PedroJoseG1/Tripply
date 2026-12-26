@@ -64,6 +64,7 @@ class _TimelineReviewPageState extends State<TimelineReviewPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
     return Scaffold(
       appBar: AppBar(title: const Text('Revisar Cronología')),
       body: SafeArea(
@@ -82,7 +83,9 @@ class _TimelineReviewPageState extends State<TimelineReviewPage> {
                       child: Container(
                         clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
-                          gradient: TripplyPalette.warmGradient,
+                          gradient: isDark
+                              ? TripplyPalette.warmGradientDark
+                              : TripplyPalette.warmGradient,
                           borderRadius: BorderRadius.circular(24),
                           border: Border.all(
                             color: TripplyPalette.orange.withValues(alpha: .28),
@@ -114,7 +117,9 @@ class _TimelineReviewPageState extends State<TimelineReviewPage> {
                                       widget.destination,
                                       style: theme.textTheme.titleLarge
                                           ?.copyWith(
-                                            color: TripplyPalette.ink,
+                                            color: isDark
+                                                ? colors.onSurface
+                                                : TripplyPalette.ink,
                                             fontWeight: FontWeight.w800,
                                           ),
                                     ),
@@ -125,7 +130,9 @@ class _TimelineReviewPageState extends State<TimelineReviewPage> {
                               Text(
                                 'Las ubicaciones se han estimado a partir de las fechas de la Cronología. Desmarca cualquier fotografía que no corresponda al lugar propuesto.',
                                 style: theme.textTheme.bodyMedium?.copyWith(
-                                  color: TripplyPalette.cocoa,
+                                  color: isDark
+                                      ? colors.onSurfaceVariant
+                                      : TripplyPalette.cocoa,
                                   height: 1.45,
                                 ),
                               ),
@@ -138,16 +145,18 @@ class _TimelineReviewPageState extends State<TimelineReviewPage> {
                                       vertical: 6,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: Colors.white.withValues(
-                                        alpha: .72,
-                                      ),
+                                      color: isDark
+                                          ? Colors.white.withValues(alpha: .12)
+                                          : Colors.white.withValues(alpha: .72),
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: Text(
                                       '${_selected.length} de ${widget.photos.length} ${widget.photos.length == 1 ? 'foto seleccionada' : 'fotos seleccionadas'}',
                                       style: theme.textTheme.labelMedium
                                           ?.copyWith(
-                                            color: TripplyPalette.deepEmber,
+                                            color: isDark
+                                                ? colors.primary
+                                                : TripplyPalette.deepEmber,
                                             fontWeight: FontWeight.w700,
                                           ),
                                     ),
@@ -159,7 +168,9 @@ class _TimelineReviewPageState extends State<TimelineReviewPage> {
                                         ? null
                                         : _selectAll,
                                     style: TextButton.styleFrom(
-                                      foregroundColor: TripplyPalette.ember,
+                                      foregroundColor: isDark
+                                          ? colors.primary
+                                          : TripplyPalette.ember,
                                       visualDensity: VisualDensity.compact,
                                     ),
                                     child: const Text('Todas'),
@@ -169,7 +180,9 @@ class _TimelineReviewPageState extends State<TimelineReviewPage> {
                                         ? null
                                         : _clearAll,
                                     style: TextButton.styleFrom(
-                                      foregroundColor: TripplyPalette.ember,
+                                      foregroundColor: isDark
+                                          ? colors.primary
+                                          : TripplyPalette.ember,
                                       visualDensity: VisualDensity.compact,
                                     ),
                                     child: const Text('Ninguna'),
