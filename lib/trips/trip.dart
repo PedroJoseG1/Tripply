@@ -2,6 +2,16 @@ import 'dart:math' as math;
 
 enum TripSource { manual, gallery }
 
+enum TripTransport { car, plane, boat }
+
+extension TripTransportLabel on TripTransport {
+  String get label => switch (this) {
+    TripTransport.car => 'Coche',
+    TripTransport.plane => 'Avión',
+    TripTransport.boat => 'Barco',
+  };
+}
+
 enum ConfirmedPhotoSource { whatsapp, timeline }
 
 class GeoPoint {
@@ -56,6 +66,9 @@ class Trip {
     this.confirmedPhotos = const [],
     this.albumName,
     this.albumPhotoIds = const [],
+    this.excludedPhotoIds = const [],
+    this.coverPhotoId,
+    this.transportOverride,
   });
 
   final String id;
@@ -71,6 +84,15 @@ class Trip {
   final String? albumName;
   final List<String> albumPhotoIds;
 
+  /// Photos from the trip sources that the user chose to hide.
+  final List<String> excludedPhotoIds;
+
+  /// User-selected trip cover (must be included in [allPhotoIds] to apply).
+  final String? coverPhotoId;
+
+  /// Manual transport choice; null lets the app classify automatically.
+  final TripTransport? transportOverride;
+
   int get timelinePhotoCount => confirmedPhotos
       .where((photo) => photo.source == ConfirmedPhotoSource.timeline)
       .length;
@@ -80,11 +102,51 @@ class Trip {
 
   bool occursInYear(int year) => startDate.year <= year && endDate.year >= year;
 
-  Iterable<String> get allPhotoIds => {
-    ...photoIds,
-    ...confirmedPhotos.map((photo) => photo.id),
-    ...albumPhotoIds,
-  }.toList();
+  /// All known photo ids from the trip sources, including excluded ones.
+  List<String> get sourcePhotoIds {
+    final seen = <String>{};
+    final ids = <String>[];
+    void add(String id) {
+      if (seen.add(id)) ids.add(id);
+    }
+
+    for (final id in photoIds) {
+      add(id);
+    }
+    for (final photo in confirmedPhotos) {
+      add(photo.id);
+    }
+    for (final id in albumPhotoIds) {
+      add(id);
+    }
+    return ids;
+  }
+
+  bool isPhotoIncluded(String id) => !excludedPhotoIds.contains(id);
+
+  /// Included photo ids in source order (cover not reordered).
+  List<String> get includedPhotoIds => [
+    for (final id in sourcePhotoIds)
+      if (isPhotoIncluded(id)) id,
+  ];
+
+  /// Cover chosen by the user or the first included photo as fallback.
+  String? get effectiveCoverPhotoId {
+    final included = includedPhotoIds;
+    if (included.isEmpty) return null;
+    final cover = coverPhotoId;
+    if (cover != null && included.contains(cover)) return cover;
+    return included.first;
+  }
+
+  /// Included photo ids with the effective cover first.
+  Iterable<String> get allPhotoIds {
+    final included = includedPhotoIds;
+    if (included.isEmpty) return const [];
+    final cover = effectiveCoverPhotoId;
+    if (cover == null) return included;
+    return [cover, ...included.where((id) => id != cover)];
+  }
 
   Trip withDestination(String name) => Trip(
     id: id,
@@ -99,6 +161,9 @@ class Trip {
     confirmedPhotos: confirmedPhotos,
     albumName: albumName,
     albumPhotoIds: albumPhotoIds,
+    excludedPhotoIds: excludedPhotoIds,
+    coverPhotoId: coverPhotoId,
+    transportOverride: transportOverride,
   );
 
   Trip withConfirmedPhotos(
@@ -117,6 +182,9 @@ class Trip {
     confirmedPhotos: photos,
     albumName: albumName,
     albumPhotoIds: albumPhotoIds,
+    excludedPhotoIds: excludedPhotoIds,
+    coverPhotoId: coverPhotoId,
+    transportOverride: transportOverride,
   );
 
   Trip withAlbum(String name, Iterable<String> ids) => Trip(
@@ -132,7 +200,50 @@ class Trip {
     confirmedPhotos: confirmedPhotos,
     albumName: name,
     albumPhotoIds: {...albumPhotoIds, ...ids}.toList(),
+    excludedPhotoIds: excludedPhotoIds,
+    coverPhotoId: coverPhotoId,
+    transportOverride: transportOverride,
   );
+
+  /// Returns a copy with the user-selected photos, excluded photos and cover.
+  Trip withPhotoSelection({
+    required List<String> photoIds,
+    required List<String> excludedPhotoIds,
+    String? coverPhotoId,
+  }) {
+    final sources = <String>{
+      ...photoIds,
+      ...confirmedPhotos.map((photo) => photo.id),
+      ...albumPhotoIds,
+    };
+    final excluded = excludedPhotoIds
+        .where(sources.contains)
+        .toSet()
+        .toList(growable: false);
+    final cover =
+        coverPhotoId != null &&
+            sources.contains(coverPhotoId) &&
+            !excluded.contains(coverPhotoId)
+        ? coverPhotoId
+        : null;
+    return Trip(
+      id: id,
+      destination: destination,
+      origin: origin,
+      startDate: startDate,
+      endDate: endDate,
+      source: source,
+      originPoint: originPoint,
+      stops: stops,
+      photoIds: List.unmodifiable(photoIds),
+      confirmedPhotos: confirmedPhotos,
+      albumName: albumName,
+      albumPhotoIds: albumPhotoIds,
+      excludedPhotoIds: List.unmodifiable(excluded),
+      coverPhotoId: cover,
+      transportOverride: transportOverride,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -147,6 +258,9 @@ class Trip {
     'confirmedPhotos': confirmedPhotos.map((photo) => photo.toJson()).toList(),
     'albumName': albumName,
     'albumPhotoIds': albumPhotoIds,
+    'excludedPhotoIds': excludedPhotoIds,
+    'coverPhotoId': coverPhotoId,
+    'transportOverride': transportOverride?.name,
   };
 
   factory Trip.fromJson(Map<String, dynamic> json) => Trip(
@@ -168,6 +282,13 @@ class Trip {
         .toList(),
     albumName: json['albumName'] as String?,
     albumPhotoIds: List<String>.from(json['albumPhotoIds'] as List? ?? []),
+    excludedPhotoIds: List<String>.from(
+      json['excludedPhotoIds'] as List? ?? [],
+    ),
+    coverPhotoId: json['coverPhotoId'] as String?,
+    transportOverride: _tripTransportFromName(
+      json['transportOverride'] as String?,
+    ),
   );
 }
 
@@ -199,4 +320,11 @@ class ConfirmedPhoto {
         ? ConfirmedPhotoSource.whatsapp
         : ConfirmedPhotoSource.values.byName(json['source'] as String),
   );
+}
+
+TripTransport? _tripTransportFromName(String? value) {
+  for (final transport in TripTransport.values) {
+    if (transport.name == value) return transport;
+  }
+  return null;
 }

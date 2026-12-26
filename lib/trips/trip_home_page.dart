@@ -5,15 +5,24 @@ import 'package:flutter/services.dart';
 import 'gallery_service.dart';
 import 'trip.dart';
 import 'trip_form.dart';
+import 'trip_photos_screen.dart';
 import 'trip_store.dart';
 import 'whatsapp_correlation.dart';
 import 'whatsapp_review.dart';
 import 'wrapped_year_picker.dart';
-import 'trip_photo_summary.dart';
+import '../theme/tripply_empty_state.dart';
+import '../theme/tripply_motion.dart';
+import '../theme/tripply_theme.dart';
 import '../wrapped/travel_wrapped.dart';
 import '../wrapped/wrapped_detail_page.dart';
 import '../wrapped/wrapped_library_page.dart';
 import '../wrapped/wrapped_store.dart';
+import 'home/gallery_scan_card.dart';
+import 'home/home_hero_card.dart';
+import 'home/home_scan_status.dart';
+import 'home/home_section_header.dart';
+import 'home/home_timeline_card.dart';
+import 'home/home_trip_card.dart';
 import '../timeline/timeline_history.dart';
 import '../timeline/timeline_store.dart';
 import '../timeline/timeline_photo_association.dart';
@@ -58,6 +67,8 @@ class _TripHomePageState extends State<TripHomePage> {
   GalleryProgress _progress = const GalleryProgress('', 0);
   int _wrappedYear = DateTime.now().year;
   bool _yearChosen = false;
+  final _suggestionsKey = GlobalKey();
+  bool _revealSuggestions = false;
 
   int get _earliestYear {
     final result = _scanResult;
@@ -181,7 +192,7 @@ class _TripHomePageState extends State<TripHomePage> {
     } catch (_) {
       if (mounted) {
         _message(
-          'No se pudo importar la Cronología. Comprueba el archivo JSON.',
+          'No se pudo importar la Cronología. Comprueba que el archivo sea válido.',
         );
       }
     } finally {
@@ -253,7 +264,7 @@ class _TripHomePageState extends State<TripHomePage> {
               const SizedBox(height: 12),
               Text(
                 android
-                    ? '3. Comparte el archivo JSON con Tripply. El análisis de tus fotos comenzará automáticamente.'
+                    ? '3. Comparte el archivo con Tripply. El análisis de tus fotos comenzará automáticamente.'
                     : '3. Guarda el archivo en Archivos e impórtalo desde Tripply.',
               ),
               const SizedBox(height: 16),
@@ -348,6 +359,7 @@ class _TripHomePageState extends State<TripHomePage> {
                       trip.allPhotoIds.every(existingTimelineIds.contains)),
             )
             .toList();
+        _revealSuggestions = _suggestions.isNotEmpty;
       });
       if (result.access != GalleryAccess.denied && !_yearChosen) {
         await _chooseYear();
@@ -407,6 +419,23 @@ class _TripHomePageState extends State<TripHomePage> {
     final updated = _trips.where((item) => item.id != result.id).toList()
       ..add(result);
     if (await _saveTrips(updated) && mounted) _message('Viaje guardado.');
+  }
+
+  Future<void> _editPhotos(Trip trip, {bool suggestion = false}) async {
+    if (_busy) return;
+    final updated = await TripPhotosScreen.push(context, trip);
+    if (!mounted || updated == null) return;
+    if (suggestion) {
+      setState(() {
+        final index = _suggestions.indexWhere((item) => item.id == updated.id);
+        if (index >= 0) _suggestions[index] = updated;
+      });
+      return;
+    }
+    final next = [
+      for (final item in _trips) item.id == updated.id ? updated : item,
+    ];
+    if (await _saveTrips(next) && mounted) _message('Fotos actualizadas.');
   }
 
   Future<void> _import(List<Trip> trips) async {
@@ -583,40 +612,6 @@ class _TripHomePageState extends State<TripHomePage> {
     );
   }
 
-  String _scanSummary(GalleryScan result) {
-    if (result.access == GalleryAccess.denied) {
-      return 'El acceso a la galería está denegado. Puedes añadir tus viajes manualmente o cambiar el permiso en Ajustes.';
-    }
-    final limited = result.access == GalleryAccess.limited
-        ? ' Acceso limitado a las fotos que seleccionaste.'
-        : '';
-    if (result.hasMediaLocationAccess == false &&
-        result.timelineMatches.isEmpty) {
-      return 'La galería está accesible, pero Android ha denegado la ubicación original de las fotos. Permite el acceso a esa información en Ajustes y vuelve a analizar.$limited';
-    }
-    if (result.totalPhotos == 0) return 'No hay fotos accesibles.$limited';
-    if (result.geotaggedPhotos == 0 &&
-        result.timelineMatches.isEmpty &&
-        result.trips.isEmpty) {
-      if (result.hasMediaLocationAccess == true) {
-        return 'Se han revisado ${result.totalPhotos} fotos con el permiso de ubicación concedido. No se encontraron coordenadas GPS válidas junto a una fecha de captura. Puedes revisar los álbumes o añadir tus viajes manualmente.$limited';
-      }
-      return 'No se encontraron fotos con fecha y ubicación GPS. Comprueba los permisos de ubicación de las fotos o añade los viajes manualmente.$limited';
-    }
-    final timelineSummary = result.timelineMatches.isEmpty
-        ? ''
-        : ' ${result.timelineMatches.length} ubicaciones estimadas mediante Cronología.';
-    final summary =
-        '${result.geotaggedPhotos} de ${result.totalPhotos} fotos con GPS.$timelineSummary';
-    if (result.trips.isEmpty) {
-      return '$summary Se ha leído su ubicación, pero no se detectaron desplazamientos fuera de la zona habitual o suficientes fotos para identificar un viaje.$limited';
-    }
-    if (_yearSuggestions.isEmpty) {
-      return '$summary No quedan propuestas nuevas para $_wrappedYear.$limited';
-    }
-    return '$summary Revisa los posibles viajes antes de guardarlos.$limited';
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_sharedTimelinePending && !_busy) {
@@ -630,15 +625,70 @@ class _TripHomePageState extends State<TripHomePage> {
         _trips.where((trip) => trip.occursInYear(_wrappedYear)).toList()
           ..sort((a, b) => b.startDate.compareTo(a.startDate));
     final suggestions = _yearSuggestions;
+    final photoCount = saved.expand((trip) => trip.allPhotoIds).toSet().length;
+    if (_revealSuggestions && suggestions.isNotEmpty) {
+      _revealSuggestions = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final targetContext = _suggestionsKey.currentContext;
+        if (targetContext == null) return;
+        Scrollable.ensureVisible(
+          targetContext,
+          alignment: 0.04,
+          duration: const Duration(milliseconds: 480),
+          curve: Curves.easeOutCubic,
+        );
+      });
+    }
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Tripply'),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                gradient: TripplyPalette.heroGradient,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: [
+                  BoxShadow(
+                    color: TripplyPalette.orange.withValues(alpha: .32),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.travel_explore_rounded,
+                color: Colors.white,
+                size: 21,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Text('Tripply'),
+          ],
+        ),
         actions: [
-          TextButton.icon(
-            onPressed: _openWrappeds,
-            icon: const Icon(Icons.bookmarks_outlined),
-            label: const Text('Mis Wrappeds'),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: TextButton.icon(
+              onPressed: _openWrappeds,
+              icon: const Icon(Icons.bookmarks_outlined, size: 19),
+              label: const Text('Mis Wrappeds'),
+              style: TextButton.styleFrom(
+                foregroundColor: colors.onPrimaryContainer,
+                backgroundColor: colors.primaryContainer,
+                side: BorderSide(color: colors.primary.withValues(alpha: .2)),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                minimumSize: const Size(0, 40),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -647,196 +697,68 @@ class _TripHomePageState extends State<TripHomePage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 640),
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              scrollCacheExtent: const ScrollCacheExtent.pixels(800),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
               children: [
-                Text(
-                  'Tus recuerdos de viaje',
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
+                TripplyReveal(
+                  key: const ValueKey('home-hero'),
+                  child: HomeHeroCard(
+                    wrappedYear: _wrappedYear,
+                    savedCount: saved.length,
+                    photoCount: photoCount,
+                    busy: _busy,
+                    onGenerate: saved.isEmpty ? null : _generateWrapped,
+                    onChooseYear: _chooseYear,
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Encuentra los viajes de tus fotos o añade los que recuerdes.',
-                  style: theme.textTheme.bodyLarge,
+                const SizedBox(height: 18),
+                GalleryScanCard(
+                  busy: _busy,
+                  scanning: _scanning,
+                  progress: _progress,
+                  scanResult: _scanResult,
+                  status: _scanResult == null
+                      ? null
+                      : scanResultState(
+                          _scanResult!,
+                          hasNewSuggestions: _yearSuggestions.isNotEmpty,
+                        ),
+                  summary: _scanResult == null
+                      ? null
+                      : scanSummary(
+                          _scanResult!,
+                          hasNewSuggestions: _yearSuggestions.isNotEmpty,
+                          wrappedYear: _wrappedYear,
+                        ),
+                  onScan: _scan,
+                  onOpenSettings: () async {
+                    try {
+                      await _gallery.openSettings();
+                    } catch (_) {
+                      if (mounted) {
+                        _message(
+                          'Abre los ajustes de Tripply en tu dispositivo.',
+                        );
+                      }
+                    }
+                  },
                 ),
                 const SizedBox(height: 12),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.calendar_today_outlined),
-                  title: Text(
-                    'Wrapped $_wrappedYear',
-                    style: theme.textTheme.titleLarge,
-                  ),
-                  subtitle: Text(
-                    '${_wrappedYear == DateTime.now().year ? 'Año actual' : 'Año seleccionado'} · ${saved.length} ${saved.length == 1 ? 'viaje confirmado' : 'viajes confirmados'}',
-                  ),
-                  trailing: TextButton(
-                    onPressed: _busy ? null : _chooseYear,
-                    child: const Text('Cambiar año'),
-                  ),
-                ),
-                FilledButton.icon(
-                  onPressed: _busy || saved.isEmpty ? null : _generateWrapped,
-                  icon: const Icon(Icons.auto_awesome_outlined),
-                  label: const Text('Generar Wrapped'),
-                ),
-                const SizedBox(height: 24),
-                Card(
-                  elevation: 0,
-                  color: colors.primaryContainer,
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Icon(
-                          Icons.photo_library_outlined,
-                          color: colors.onPrimaryContainer,
-                          size: 36,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Detectar viajes',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            color: colors.onPrimaryContainer,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Tus fotos y viajes se procesan y guardan en tu dispositivo, sin servidores de Tripply. El geocodificador del sistema puede consultar nombres o coordenadas en Internet.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: colors.onPrimaryContainer),
-                        ),
-                        const SizedBox(height: 20),
-                        FilledButton.icon(
-                          onPressed: _busy ? null : _scan,
-                          icon: const Icon(Icons.photo_library),
-                          label: Text(
-                            _scanResult == null
-                                ? 'Acceder a la galería'
-                                : 'Volver a analizar',
-                          ),
-                        ),
-                        if (_scanning) ...[
-                          const SizedBox(height: 16),
-                          LinearProgressIndicator(
-                            value: _progress.value,
-                            semanticsLabel: 'Progreso del análisis',
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              Expanded(child: Text(_progress.message)),
-                              Text(
-                                '${(_progress.value * 100).round()} %',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                        if (!_scanning && _scanResult != null) ...[
-                          const SizedBox(height: 12),
-                          Text(_scanSummary(_scanResult!)),
-                          if (_scanResult!.access != GalleryAccess.full ||
-                              _scanResult!.hasMediaLocationAccess == false ||
-                              (_scanResult!.hasMediaLocationAccess == null &&
-                                  _scanResult!.geotaggedPhotos == 0))
-                            TextButton(
-                              onPressed: _busy
-                                  ? null
-                                  : () async {
-                                      try {
-                                        await _gallery.openSettings();
-                                      } catch (_) {
-                                        if (mounted) {
-                                          _message(
-                                            'Abre los ajustes de Tripply en tu dispositivo.',
-                                          );
-                                        }
-                                      }
-                                    },
-                              child: const Text('Abrir Ajustes'),
-                            ),
-                        ],
-                      ],
+                TripplyReveal(
+                  key: const ValueKey('home-manual'),
+                  delay: const Duration(milliseconds: 120),
+                  child: FilledButton.tonalIcon(
+                    onPressed: _busy ? null : () => _edit(),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: colors.primaryContainer,
+                      foregroundColor: colors.onPrimaryContainer,
+                      minimumSize: const Size.fromHeight(50),
+                      side: BorderSide(
+                        color: colors.primary.withValues(alpha: .18),
+                      ),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: _busy ? null : () => _edit(),
-                  icon: const Icon(Icons.add_location_alt_outlined),
-                  label: const Text('Añadir viaje manualmente'),
-                ),
-                const SizedBox(height: 12),
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(Icons.history),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Cronología de Google Maps',
-                                style: theme.textTheme.titleMedium,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          _timeline == null
-                              ? 'Comparte tu Cronología con Tripply para analizar automáticamente las fotos sin GPS. El archivo se procesa y conserva en el dispositivo.'
-                              : 'Cronología local: ${MaterialLocalizations.of(context).formatCompactDate(_timeline!.firstDate.toLocal())} – ${MaterialLocalizations.of(context).formatCompactDate(_timeline!.lastDate.toLocal())}.',
-                        ),
-                        if (_timelineLoadFailed)
-                          const Text(
-                            'No se pudo cargar la copia local. Puedes importar el archivo de nuevo.',
-                          ),
-                        const SizedBox(height: 8),
-                        OutlinedButton.icon(
-                          onPressed: _busy ? null : _importTimeline,
-                          icon: _importingTimeline
-                              ? const SizedBox.square(
-                                  dimension: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.file_upload_outlined),
-                          label: Text(
-                            _importingTimeline
-                                ? 'Procesando Cronología…'
-                                : _timeline == null
-                                ? 'Importar Cronología'
-                                : 'Cambiar Cronología',
-                          ),
-                        ),
-                        Wrap(
-                          alignment: WrapAlignment.spaceBetween,
-                          children: [
-                            TextButton(
-                              onPressed: _timelineHelp,
-                              child: const Text('Cómo exportar'),
-                            ),
-                            if (_timeline != null)
-                              TextButton(
-                                onPressed: _busy ? null : _removeTimeline,
-                                child: const Text('Quitar Cronología'),
-                              ),
-                          ],
-                        ),
-                      ],
-                    ),
+                    icon: const Icon(Icons.add_location_alt_outlined, size: 20),
+                    label: const Text('Añadir viaje manualmente'),
                   ),
                 ),
                 if (_loadFailed) ...[
@@ -851,182 +773,235 @@ class _TripHomePageState extends State<TripHomePage> {
                   ),
                 if (suggestions.isNotEmpty) ...[
                   const SizedBox(height: 28),
-                  Text(
-                    'Viajes detectados (${suggestions.length})',
-                    style: theme.textTheme.titleLarge,
+                  TripplyReveal(
+                    key: const ValueKey('home-suggestions-header'),
+                    delay: const Duration(milliseconds: 150),
+                    child: Padding(
+                      key: _suggestionsKey,
+                      padding: EdgeInsets.zero,
+                      child: HomeSectionHeader(
+                        icon: Icons.auto_awesome_rounded,
+                        title: 'Viajes detectados (${suggestions.length})',
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 8),
-                  for (final trip in suggestions)
-                    _TripCard(
-                      trip: trip,
-                      actions: [
-                        if (_whatsappFor(trip).isNotEmpty)
-                          Text(
-                            '${_whatsappFor(trip).length} fotos de WhatsApp para revisar al guardar',
+                  const SizedBox(height: 12),
+                  AnimatedSize(
+                    duration: const Duration(milliseconds: 260),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.topCenter,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final (i, trip) in suggestions.indexed)
+                          TripplyReveal(
+                            key: ValueKey('home-suggestion-${trip.id}'),
+                            delay: Duration(
+                              milliseconds: 170 + (i.clamp(0, 5) * 45),
+                            ),
+                            child: HomeTripCard(
+                              trip: trip,
+                              actions: [
+                                if (_whatsappFor(trip).isNotEmpty)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 8),
+                                    child: Text(
+                                      '${_whatsappFor(trip).length} fotos de WhatsApp para revisar al guardar',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: colors.onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ),
+                                TextButton(
+                                  onPressed: _busy
+                                      ? null
+                                      : () => setState(
+                                          () => _suggestions.remove(trip),
+                                        ),
+                                  child: const Text('Descartar'),
+                                ),
+                                IconButton(
+                                  onPressed: _busy
+                                      ? null
+                                      : () =>
+                                            _editPhotos(trip, suggestion: true),
+                                  tooltip: 'Elegir fotos y portada',
+                                  icon: const Icon(
+                                    Icons.photo_library_outlined,
+                                  ),
+                                ),
+                                if (trip.timelinePhotoCount == 0)
+                                  TextButton(
+                                    onPressed: _busy
+                                        ? null
+                                        : () => _edit(
+                                            trip: trip,
+                                            suggestion: true,
+                                          ),
+                                    child: const Text('Editar'),
+                                  ),
+                                FilledButton.tonal(
+                                  onPressed: _busy
+                                      ? null
+                                      : () => trip.timelinePhotoCount > 0
+                                            ? _reviewTimelineSuggestion(trip)
+                                            : trip.albumName != null
+                                            ? _edit(
+                                                trip: trip,
+                                                suggestion: true,
+                                              )
+                                            : _import([trip]),
+                                  child: Text(
+                                    trip.timelinePhotoCount > 0
+                                        ? 'Revisar Cronología'
+                                        : trip.albumName != null
+                                        ? 'Revisar álbum'
+                                        : 'Guardar',
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        TextButton(
-                          onPressed: _busy
-                              ? null
-                              : () => setState(() => _suggestions.remove(trip)),
-                          child: const Text('Descartar'),
-                        ),
-                        if (trip.timelinePhotoCount == 0)
-                          TextButton(
-                            onPressed: _busy
-                                ? null
-                                : () => _edit(trip: trip, suggestion: true),
-                            child: const Text('Editar'),
+                        if (suggestions.any((trip) => trip.albumName == null))
+                          TripplyReveal(
+                            delay: const Duration(milliseconds: 260),
+                            child: OutlinedButton.icon(
+                              onPressed: _busy
+                                  ? null
+                                  : () => _import(
+                                      suggestions
+                                          .where(
+                                            (trip) =>
+                                                trip.albumName == null &&
+                                                trip.timelinePhotoCount == 0,
+                                          )
+                                          .toList(),
+                                    ),
+                              icon: const Icon(
+                                Icons.done_all_rounded,
+                                size: 19,
+                              ),
+                              label: const Text('Guardar todos los detectados'),
+                            ),
                           ),
-                        FilledButton.tonal(
-                          onPressed: _busy
-                              ? null
-                              : () => trip.timelinePhotoCount > 0
-                                    ? _reviewTimelineSuggestion(trip)
-                                    : trip.albumName != null
-                                    ? _edit(trip: trip, suggestion: true)
-                                    : _import([trip]),
-                          child: Text(
-                            trip.timelinePhotoCount > 0
-                                ? 'Revisar Cronología'
-                                : trip.albumName != null
-                                ? 'Revisar álbum'
-                                : 'Guardar',
-                          ),
-                        ),
                       ],
                     ),
-                  if (suggestions.any(
-                    (trip) =>
-                        trip.albumName == null && trip.timelinePhotoCount == 0,
-                  ))
-                    OutlinedButton(
-                      onPressed: _busy
-                          ? null
-                          : () => _import(
-                              suggestions
-                                  .where(
-                                    (trip) =>
-                                        trip.albumName == null &&
-                                        trip.timelinePhotoCount == 0,
-                                  )
-                                  .toList(),
-                            ),
-                      child: const Text('Guardar todos los detectados'),
-                    ),
+                  ),
                 ],
                 const SizedBox(height: 28),
-                Text(
-                  'Mis viajes (${saved.length})',
-                  style: theme.textTheme.titleLarge,
-                ),
-                const SizedBox(height: 8),
-                if (!_loading && !_loadFailed && saved.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Text('Tus viajes guardados aparecerán aquí.'),
+                TripplyReveal(
+                  key: const ValueKey('home-saved-header'),
+                  delay: const Duration(milliseconds: 140),
+                  child: HomeSectionHeader(
+                    icon: Icons.luggage_rounded,
+                    title: 'Mis viajes (${saved.length})',
                   ),
-                for (final trip in saved)
-                  _TripCard(
-                    trip: trip,
-                    actions: [
-                      if (_timelineFor(trip).isNotEmpty)
-                        TextButton(
-                          onPressed: _busy
-                              ? null
-                              : () => _reviewTimelineSaved(trip),
-                          child: Text(
-                            'Revisar Cronología (${_timelineFor(trip).length})',
+                ),
+                const SizedBox(height: 12),
+                AnimatedSize(
+                  duration: const Duration(milliseconds: 260),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.topCenter,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (!_loading && !_loadFailed && saved.isEmpty)
+                        TripplyReveal(
+                          key: const ValueKey('home-saved-empty'),
+                          delay: const Duration(milliseconds: 180),
+                          child: TripplyEmptyState(
+                            compact: true,
+                            icon: Icons.luggage_rounded,
+                            title: 'Aún no tienes viajes guardados',
+                            message:
+                                'Detecta viajes a partir de tus fotos o añade uno a mano. Cuando guardes uno aparecerá aquí y podrás crear tu Wrapped.',
                           ),
                         ),
-                      if (_albumUpdate(trip) case final Trip updated)
-                        TextButton(
-                          onPressed: _busy
-                              ? null
-                              : () => _reviewAlbum(trip, updated),
-                          child: const Text('Revisar álbum'),
-                        ),
-                      if (_whatsappFor(trip).isNotEmpty)
-                        TextButton(
-                          onPressed: _busy ? null : () => _reviewWhatsApp(trip),
-                          child: Text(
-                            'Revisar WhatsApp (${_whatsappFor(trip).length})',
+                      for (final (i, trip) in saved.indexed)
+                        TripplyReveal(
+                          key: ValueKey('home-trip-${trip.id}'),
+                          delay: Duration(
+                            milliseconds: 120 + (i.clamp(0, 5) * 50),
+                          ),
+                          child: HomeTripCard(
+                            trip: trip,
+                            actions: [
+                              if (_timelineFor(trip).isNotEmpty)
+                                TextButton(
+                                  onPressed: _busy
+                                      ? null
+                                      : () => _reviewTimelineSaved(trip),
+                                  child: Text(
+                                    'Revisar Cronología (${_timelineFor(trip).length})',
+                                  ),
+                                ),
+                              if (_albumUpdate(trip) case final Trip updated)
+                                TextButton(
+                                  onPressed: _busy
+                                      ? null
+                                      : () => _reviewAlbum(trip, updated),
+                                  child: const Text('Revisar álbum'),
+                                ),
+                              if (_whatsappFor(trip).isNotEmpty)
+                                TextButton(
+                                  onPressed: _busy
+                                      ? null
+                                      : () => _reviewWhatsApp(trip),
+                                  child: Text(
+                                    'Revisar WhatsApp (${_whatsappFor(trip).length})',
+                                  ),
+                                ),
+                              IconButton(
+                                onPressed: _busy
+                                    ? null
+                                    : () => _editPhotos(trip),
+                                tooltip: 'Elegir fotos y portada',
+                                icon: const Icon(Icons.photo_library_outlined),
+                              ),
+                              IconButton(
+                                onPressed: _busy
+                                    ? null
+                                    : () => _edit(trip: trip),
+                                tooltip: 'Editar viaje',
+                                icon: const Icon(Icons.edit_outlined),
+                              ),
+                              IconButton(
+                                onPressed: _busy ? null : () => _delete(trip),
+                                tooltip: 'Eliminar viaje',
+                                icon: const Icon(Icons.delete_outline),
+                              ),
+                            ],
                           ),
                         ),
-                      IconButton(
-                        onPressed: _busy ? null : () => _edit(trip: trip),
-                        tooltip: 'Editar viaje',
-                        icon: const Icon(Icons.edit_outlined),
-                      ),
-                      IconButton(
-                        onPressed: _busy ? null : () => _delete(trip),
-                        tooltip: 'Eliminar viaje',
-                        icon: const Icon(Icons.delete_outline),
-                      ),
                     ],
                   ),
-                if (_saving) const LinearProgressIndicator(),
+                ),
+                if (_saving)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 8),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(8),
+                      child: const LinearProgressIndicator(minHeight: 6),
+                    ),
+                  ),
+                const SizedBox(height: 28),
+                TripplyReveal(
+                  key: const ValueKey('home-timeline'),
+                  delay: const Duration(milliseconds: 200),
+                  child: HomeTimelineCard(
+                    timeline: _timeline,
+                    loadFailed: _timelineLoadFailed,
+                    importing: _importingTimeline,
+                    busy: _busy,
+                    onImport: _importTimeline,
+                    onHelp: _timelineHelp,
+                    onRemove: _removeTimeline,
+                  ),
+                ),
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TripCard extends StatelessWidget {
-  const _TripCard({required this.trip, required this.actions});
-
-  final Trip trip;
-  final List<Widget> actions;
-
-  @override
-  Widget build(BuildContext context) {
-    final localizations = MaterialLocalizations.of(context);
-    final date = localizations.formatCompactDate(trip.startDate);
-    final end = localizations.formatCompactDate(trip.endDate);
-    final dates = date == end ? date : '$date – $end';
-    final source = [
-      if (trip.source == TripSource.manual) 'Viaje manual',
-      if (trip.source == TripSource.gallery || trip.allPhotoIds.isNotEmpty)
-        '${trip.allPhotoIds.length} fotos · ${trip.stops.length} ubicaciones',
-      if (trip.albumName != null) 'Álbum: ${trip.albumName}',
-      if (trip.whatsappPhotoCount > 0)
-        '${trip.whatsappPhotoCount} de WhatsApp confirmadas',
-      if (trip.timelinePhotoCount > 0)
-        '${trip.timelinePhotoCount} ubicaciones estimadas mediante Cronología',
-    ].join('\n');
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 8, 8, 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                trip.source == TripSource.gallery
-                    ? Icons.photo_camera_outlined
-                    : Icons.location_on_outlined,
-              ),
-              title: Text(
-                trip.destination,
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-              subtitle: Text(
-                '${trip.origin.isEmpty ? '' : 'Desde ${trip.origin}\n'}$dates\n$source',
-              ),
-            ),
-            if (trip.allPhotoIds.isNotEmpty) ...[
-              TripPhotoSummary(photoIds: trip.allPhotoIds),
-              const SizedBox(height: 8),
-            ],
-            Align(
-              alignment: Alignment.centerRight,
-              child: Wrap(spacing: 4, children: actions),
-            ),
-          ],
         ),
       ),
     );

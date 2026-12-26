@@ -28,37 +28,69 @@ class _WhatsAppReviewState extends State<WhatsAppReview> {
   final _selection = <String, GeoPoint>{};
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Revisar fotos de WhatsApp')),
-    body: SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text(
-            widget.trip.destination,
-            style: Theme.of(context).textTheme.headlineSmall,
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Revisar fotos de WhatsApp')),
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+              children: [
+                Text(
+                  widget.trip.destination,
+                  style: theme.textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Estas fotos coinciden con las fechas del viaje. La fecha de WhatsApp puede ser la de envío. Confirma la ubicación si reconoces la foto.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                for (final photo in widget.photos) ...[
+                  _photoCard(photo),
+                  const SizedBox(height: 12),
+                ],
+              ],
+            ),
           ),
-          const Text(
-            'Estas fotos coinciden con las fechas del viaje. La fecha de WhatsApp puede ser la de envío. Confirma la ubicación si reconoces la foto.',
-          ),
-          for (final photo in widget.photos) _photoCard(photo),
-        ],
-      ),
-    ),
-    bottomNavigationBar: SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: FilledButton(
-          onPressed: _confirmed.isEmpty
-              ? null
-              : () => Navigator.pop(context, _confirmed),
-          child: Text('Guardar confirmaciones (${_confirmed.length})'),
         ),
       ),
-    ),
-  );
+      bottomNavigationBar: SafeArea(
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+              child: FilledButton.icon(
+                onPressed: _confirmed.isEmpty
+                    ? null
+                    : () => Navigator.pop(context, _confirmed),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(54),
+                ),
+                icon: const Icon(Icons.check_circle_outline_rounded, size: 20),
+                label: Text('Guardar confirmaciones (${_confirmed.length})'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _photoCard(WhatsAppPhoto photo) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final locations = suggestedLocations(widget.trip, photo, widget.records);
     final selected =
         _selection[photo.id] ??
@@ -66,57 +98,118 @@ class _WhatsAppReviewState extends State<WhatsAppReview> {
     final confirmed = _confirmed.any((item) => item.id == photo.id);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _PhotoPreview(key: ValueKey(photo.id), id: photo.id),
-            Text(photo.name, style: Theme.of(context).textTheme.titleSmall),
-            Text(
-              MaterialLocalizations.of(context).formatMediumDate(photo.date),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: _PhotoPreview(key: ValueKey(photo.id), id: photo.id),
             ),
-            const SizedBox(height: 8),
+            const SizedBox(height: 12),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(
+                  child: Text(
+                    photo.name,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    MaterialLocalizations.of(
+                      context,
+                    ).formatMediumDate(photo.date),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
             Text(
               locations.length == 1
                   ? 'Ubicación propuesta'
                   : 'Selecciona la ubicación',
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: colors.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+                fontSize: 12.5,
+              ),
             ),
+            const SizedBox(height: 8),
             Wrap(
               spacing: 8,
-              children: [
-                for (final point in locations)
-                  ChoiceChip(
-                    label: Text(point.label),
-                    selected:
-                        identical(selected, point) ||
-                        selected?.label == point.label,
-                    onSelected: confirmed
-                        ? null
-                        : (_) => setState(() => _selection[photo.id] = point),
+              runSpacing: 8,
+              children: locations.map((point) {
+                final chipSelected =
+                    identical(selected, point) ||
+                    selected?.label == point.label;
+                return ChoiceChip(
+                  label: Text(point.label),
+                  selected: chipSelected,
+                  showCheckmark: false,
+                  selectedColor: colors.primary,
+                  backgroundColor: colors.surfaceContainerLow,
+                  side: BorderSide(
+                    color: chipSelected
+                        ? colors.primary
+                        : colors.outlineVariant,
                   ),
-              ],
+                  labelStyle: TextStyle(
+                    color: chipSelected
+                        ? colors.onPrimary
+                        : colors.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 13,
+                  ),
+                  onSelected: confirmed
+                      ? null
+                      : (_) => setState(() => _selection[photo.id] = point),
+                );
+              }).toList(),
             ),
+            const SizedBox(height: 12),
             if (confirmed)
-              TextButton(
+              TextButton.icon(
                 onPressed: () => setState(
                   () => _confirmed.removeWhere((item) => item.id == photo.id),
                 ),
-                child: const Text('Deshacer confirmación'),
+                icon: const Icon(Icons.undo_rounded, size: 18),
+                label: const Text('Deshacer confirmación'),
               )
             else
-              FilledButton.tonal(
-                onPressed: selected == null
-                    ? null
-                    : () => setState(
-                        () => _confirmed.add(
-                          ConfirmedPhoto(
-                            id: photo.id,
-                            date: photo.date,
-                            location: selected,
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.tonalIcon(
+                  onPressed: selected == null
+                      ? null
+                      : () => setState(
+                          () => _confirmed.add(
+                            ConfirmedPhoto(
+                              id: photo.id,
+                              date: photo.date,
+                              location: selected,
+                            ),
                           ),
                         ),
-                      ),
-                child: const Text('Confirmar ubicación'),
+                  icon: const Icon(Icons.check_rounded, size: 19),
+                  label: const Text('Confirmar ubicación'),
+                ),
               ),
           ],
         ),
@@ -143,16 +236,23 @@ class _PhotoPreviewState extends State<_PhotoPreview> {
     future: _image,
     builder: (context, snapshot) {
       final bytes = snapshot.data;
+      final colors = Theme.of(context).colorScheme;
       if (bytes != null) {
         return SizedBox(
-          height: 180,
+          height: 190,
           width: double.infinity,
-          child: Image.memory(bytes, fit: BoxFit.contain),
+          child: Image.memory(bytes, fit: BoxFit.cover),
         );
       }
-      return const SizedBox(
-        height: 80,
-        child: Center(child: Icon(Icons.image_not_supported_outlined)),
+      return Container(
+        height: 120,
+        width: double.infinity,
+        color: colors.surfaceContainerHigh,
+        child: Icon(
+          Icons.image_not_supported_outlined,
+          color: colors.onSurfaceVariant,
+          size: 32,
+        ),
       );
     },
   );

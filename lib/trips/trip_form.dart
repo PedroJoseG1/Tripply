@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'place_resolver.dart';
 import 'trip.dart';
+import 'trip_photos_screen.dart';
+import 'trip_route_cleaner.dart';
 
 class TripForm extends StatefulWidget {
   const TripForm({super.key, this.trip, this.wrappedYear});
@@ -26,6 +28,11 @@ class _TripFormState extends State<TripForm> {
             : DateTime.now()),
   );
   late DateTime _end = DateUtils.dateOnly(widget.trip?.endDate ?? _start);
+  late List<String> _photoIds = List.of(widget.trip?.photoIds ?? const []);
+  late Set<String> _excludedPhotoIds =
+      widget.trip?.excludedPhotoIds.toSet() ?? <String>{};
+  late String? _coverPhotoId = widget.trip?.coverPhotoId;
+  late TripTransport? _transportOverride = widget.trip?.transportOverride;
   bool _saving = false;
 
   @override
@@ -50,6 +57,38 @@ class _TripFormState extends State<TripForm> {
       } else {
         _end = selected;
       }
+    });
+  }
+
+  Trip _currentTrip() {
+    final previous = widget.trip;
+    return Trip(
+      id: previous?.id ?? 'manual-draft',
+      destination: _destination.text.trim(),
+      origin: _origin.text.trim(),
+      startDate: _start,
+      endDate: _end,
+      source: previous?.source ?? TripSource.manual,
+      originPoint: previous?.originPoint,
+      stops: previous?.stops ?? const [],
+      photoIds: _photoIds,
+      confirmedPhotos: previous?.confirmedPhotos ?? const [],
+      albumName: previous?.albumName,
+      albumPhotoIds: previous?.albumPhotoIds ?? const [],
+      excludedPhotoIds: _excludedPhotoIds.toList(growable: false),
+      coverPhotoId: _coverPhotoId,
+      transportOverride: _transportOverride,
+    );
+  }
+
+  Future<void> _editPhotos() async {
+    if (_saving) return;
+    final updated = await TripPhotosScreen.push(context, _currentTrip());
+    if (!mounted || updated == null) return;
+    setState(() {
+      _photoIds = List.of(updated.photoIds);
+      _excludedPhotoIds = updated.excludedPhotoIds.toSet();
+      _coverPhotoId = updated.coverPhotoId;
     });
   }
 
@@ -87,17 +126,25 @@ class _TripFormState extends State<TripForm> {
         source: previous?.source ?? TripSource.manual,
         originPoint: originPoint,
         stops: stops,
-        photoIds: previous?.photoIds ?? [],
+        photoIds: _photoIds,
         confirmedPhotos: previous?.confirmedPhotos ?? [],
         albumName: previous?.albumName,
         albumPhotoIds: previous?.albumPhotoIds ?? [],
+        excludedPhotoIds: _excludedPhotoIds.toList(growable: false),
+        coverPhotoId: _coverPhotoId,
+        transportOverride: _transportOverride,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final localizations = MaterialLocalizations.of(context);
+    final discardedStops = cleanTripStops(
+      widget.trip?.stops ?? const [],
+    ).discarded.length;
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
@@ -105,70 +152,212 @@ class _TripFormState extends State<TripForm> {
           title: Text(widget.trip == null ? 'Nuevo viaje' : 'Editar viaje'),
         ),
         body: SafeArea(
-          child: Form(
-            key: _formKey,
-            child: ListView(
-              padding: const EdgeInsets.all(24),
-              children: [
-                TextFormField(
-                  controller: _destination,
-                  enabled: !_saving,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Destino',
-                    hintText: 'Ej. Lisboa, Portugal',
-                    prefixIcon: Icon(Icons.location_on_outlined),
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: (value) => value == null || value.trim().isEmpty
-                      ? 'Introduce el destino de tu viaje.'
-                      : null,
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Form(
+                key: _formKey,
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+                  children: [
+                    TextFormField(
+                      controller: _destination,
+                      enabled: !_saving,
+                      textCapitalization: TextCapitalization.words,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                        labelText: 'Destino',
+                        hintText: 'Ej. Lisboa, Portugal',
+                        prefixIcon: Icon(Icons.location_on_outlined),
+                      ),
+                      validator: (value) =>
+                          value == null || value.trim().isEmpty
+                          ? 'Introduce el destino de tu viaje.'
+                          : null,
+                    ),
+                    const SizedBox(height: 16),
+                    TextFormField(
+                      controller: _origin,
+                      enabled: !_saving,
+                      textCapitalization: TextCapitalization.words,
+                      decoration: const InputDecoration(
+                        labelText: 'Origen (opcional)',
+                        hintText: 'Ej. Madrid, España',
+                        prefixIcon: Icon(Icons.my_location_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    _DateTile(
+                      icon: Icons.calendar_today_rounded,
+                      title: 'Fecha de inicio',
+                      value: localizations.formatMediumDate(_start),
+                      enabled: !_saving,
+                      onTap: () => _pickDate(start: true),
+                    ),
+                    const SizedBox(height: 12),
+                    _DateTile(
+                      icon: Icons.event_rounded,
+                      title: 'Fecha de fin',
+                      value: localizations.formatMediumDate(_end),
+                      enabled: !_saving,
+                      onTap: () => _pickDate(start: false),
+                    ),
+                    const SizedBox(height: 12),
+                    Builder(
+                      builder: (context) {
+                        final draft = _currentTrip();
+                        final total = draft.sourcePhotoIds.length;
+                        final included = draft.includedPhotoIds.length;
+                        final summary = total == 0
+                            ? 'Añade fotos y elige la portada'
+                            : '$included de $total ${total == 1 ? 'foto incluida' : 'fotos incluidas'}';
+                        return _DateTile(
+                          icon: Icons.photo_library_outlined,
+                          title: 'Fotos del viaje',
+                          value: summary,
+                          enabled: !_saving,
+                          onTap: _editPhotos,
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Transporte',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        ChoiceChip(
+                          key: const ValueKey('transport-auto'),
+                          label: const Text('Automático'),
+                          selected: _transportOverride == null,
+                          onSelected: _saving
+                              ? null
+                              : (_) =>
+                                    setState(() => _transportOverride = null),
+                        ),
+                        for (final option in TripTransport.values)
+                          ChoiceChip(
+                            key: ValueKey('transport-${option.name}'),
+                            label: Text(option.label),
+                            selected: _transportOverride == option,
+                            onSelected: _saving
+                                ? null
+                                : (_) => setState(
+                                    () => _transportOverride = option,
+                                  ),
+                          ),
+                      ],
+                    ),
+                    if (discardedStops > 0) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        discardedStops == 1
+                            ? 'Se ignorará 1 ubicación dudosa en la ruta y las estadísticas. Tus fotos no se borran.'
+                            : 'Se ignorarán $discardedStops ubicaciones dudosas en la ruta y las estadísticas. Tus fotos no se borran.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
+                    FilledButton.icon(
+                      onPressed: _saving ? null : _save,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(54),
+                      ),
+                      icon: _saving
+                          ? SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: colors.primary,
+                              ),
+                            )
+                          : const Icon(Icons.check_rounded),
+                      label: Text(_saving ? 'Guardando…' : 'Guardar viaje'),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _origin,
-                  enabled: !_saving,
-                  textCapitalization: TextCapitalization.words,
-                  decoration: const InputDecoration(
-                    labelText: 'Origen (opcional)',
-                    hintText: 'Ej. Madrid, España',
-                    prefixIcon: Icon(Icons.my_location_outlined),
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                const SizedBox(height: 24),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.calendar_today_outlined),
-                  title: const Text('Fecha de inicio'),
-                  subtitle: Text(localizations.formatMediumDate(_start)),
-                  trailing: const Icon(Icons.chevron_right),
-                  enabled: !_saving,
-                  onTap: () => _pickDate(start: true),
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.event_outlined),
-                  title: const Text('Fecha de fin'),
-                  subtitle: Text(localizations.formatMediumDate(_end)),
-                  trailing: const Icon(Icons.chevron_right),
-                  enabled: !_saving,
-                  onTap: () => _pickDate(start: false),
-                ),
-                const SizedBox(height: 24),
-                FilledButton.icon(
-                  onPressed: _saving ? null : _save,
-                  icon: _saving
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.check),
-                  label: Text(_saving ? 'Guardando…' : 'Guardar viaje'),
-                ),
-              ],
+              ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DateTile extends StatelessWidget {
+  const _DateTile({
+    required this.icon,
+    required this.title,
+    required this.value,
+    required this.enabled,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String value;
+  final bool enabled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Material(
+      color: colors.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: enabled ? onTap : null,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: colors.primaryContainer,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: colors.onPrimaryContainer, size: 21),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      value,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: colors.onSurfaceVariant),
+            ],
           ),
         ),
       ),

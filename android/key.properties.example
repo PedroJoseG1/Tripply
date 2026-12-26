@@ -1,0 +1,7 @@
+# Copia este archivo como android/key.properties (ignorado por git) y
+# guarda el keystore FUERA del repositorio. Nunca subas el .jks ni este archivo
+# con contraseñas reales.
+storePassword=TU_CONTRASENA_STORE
+keyPassword=TU_CONTRASENA_KEY
+keyAlias=tripply
+storeFile=/ruta/fuera/del/repo/tripply-release.jks

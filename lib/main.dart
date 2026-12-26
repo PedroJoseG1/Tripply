@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'theme/tripply_theme.dart';
 import 'trips/gallery_service.dart';
 import 'trips/trip_home_page.dart';
 import 'trips/trip_store.dart';
@@ -37,9 +38,9 @@ class TripplyApp extends StatelessWidget {
       locale: const Locale('es'),
       supportedLocales: const [Locale('es')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.teal),
-      ),
+      theme: TripplyTheme.light,
+      darkTheme: TripplyTheme.dark,
+      themeMode: ThemeMode.system,
       home: OnboardingGate(
         store: onboardingStore,
         child: TripHomePage(

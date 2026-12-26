@@ -39,11 +39,14 @@ dependencies:
   photo_manager: ^3.12.0
   shared_preferences: ^2.5.6
   geocoding: ^5.1.0
-  flutter_quick_video_encoder: ^1.7.2
+  # Local copy with a faster RGBA -> YUV conversion on Android.
+  flutter_quick_video_encoder:
+    path: third_party/flutter_quick_video_encoder
   share_plus: ^13.3.1
   path_provider: ^2.1.6
   file_picker: ^13.6.3
-
+  just_audio: ^0.10.6
+  http: ^1.7.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -70,6 +73,36 @@ flutter:
   assets:
     - assets/maps/land.geojson
     - assets/maps/places.json
+
+  fonts:
+    - family: PlusJakartaSans
+      fonts:
+        - asset: assets/fonts/PlusJakartaSans-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/PlusJakartaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/PlusJakartaSans-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlusJakartaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PlusJakartaSans-ExtraBold.ttf
+          weight: 800
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/Fraunces-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Fraunces-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Fraunces-ExtraBold.ttf
+          weight: 800
+    - family: SpaceGrotesk
+      fonts:
+        - asset: assets/fonts/SpaceGrotesk-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/SpaceGrotesk-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/SpaceGrotesk-Bold.ttf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:
