@@ -1,12 +1,14 @@
 import AVFoundation
 import Flutter
 import Foundation
+import Photos
 import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var audioDecodeChannel: FlutterMethodChannel?
   private var socialShareChannel: FlutterMethodChannel?
+  private var videoGalleryChannel: FlutterMethodChannel?
 
   override func application(
     _ application: UIApplication,
@@ -82,6 +84,52 @@ import UIKit
         result(false)
       default:
         result(FlutterMethodNotImplemented)
+      }
+    }
+
+    let galleryChannel = FlutterMethodChannel(
+      name: "tripply/video_gallery",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    videoGalleryChannel = galleryChannel
+    galleryChannel.setMethodCallHandler { call, result in
+      guard call.method == "saveToGallery" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      guard
+        let arguments = call.arguments as? [String: Any],
+        let path = arguments["path"] as? String,
+        !path.isEmpty,
+        FileManager.default.fileExists(atPath: path)
+      else {
+        result(false)
+        return
+      }
+      let url = URL(fileURLWithPath: path)
+      let performSave: () -> Void = {
+        PHPhotoLibrary.shared().performChanges({
+          PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
+        }) { success, _ in
+          DispatchQueue.main.async { result(success) }
+        }
+      }
+      if #available(iOS 14, *) {
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+          if status == .authorized || status == .limited {
+            performSave()
+          } else {
+            DispatchQueue.main.async { result(false) }
+          }
+        }
+      } else {
+        PHPhotoLibrary.requestAuthorization { status in
+          if status == .authorized {
+            performSave()
+          } else {
+            DispatchQueue.main.async { result(false) }
+          }
+        }
       }
     }
   }

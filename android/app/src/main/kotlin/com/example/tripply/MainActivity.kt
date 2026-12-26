@@ -4,15 +4,18 @@ import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ContentUris
+import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
 import android.provider.MediaStore
 import android.provider.Settings
 import androidx.core.content.FileProvider
@@ -27,12 +30,21 @@ import java.nio.ByteOrder
 import java.util.concurrent.Executors
 
 class MainActivity : FlutterActivity() {
+    private data class PendingGallerySave(
+        val path: String,
+        val displayName: String,
+        val result: MethodChannel.Result,
+    )
+
     private val locationRequestCode = 701
+    private val galleryRequestCode = 702
     private var locationRequest: MethodChannel.Result? = null
+    private var gallerySaveRequest: PendingGallerySave? = null
     private val exifExecutor = Executors.newFixedThreadPool(2)
     private val shareExecutor = Executors.newSingleThreadExecutor()
     private val audioExecutor = Executors.newSingleThreadExecutor()
     private val socialExecutor = Executors.newSingleThreadExecutor()
+    private val galleryExecutor = Executors.newSingleThreadExecutor()
     private val sharedFiles = ArrayDeque<Uri>()
     private var shareChannel: MethodChannel? = null
 
@@ -193,6 +205,107 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tripply/video_gallery")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "saveToGallery" -> {
+                        val path = call.argument<String>("path")
+                        val displayName = call.argument<String>("displayName")
+                            ?: "Tripply_Wrapped.mp4"
+                        if (path.isNullOrEmpty()) {
+                            result.success(false)
+                        } else if (
+                            Build.VERSION.SDK_INT < Build.VERSION_CODES.Q &&
+                            checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) !=
+                            PackageManager.PERMISSION_GRANTED
+                        ) {
+                            if (gallerySaveRequest != null) {
+                                result.success(false)
+                            } else {
+                                gallerySaveRequest = PendingGallerySave(path, displayName, result)
+                                requestPermissions(
+                                    arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE),
+                                    galleryRequestCode,
+                                )
+                            }
+                        } else {
+                            galleryExecutor.execute {
+                                val saved = try {
+                                    saveVideoToGallery(path, displayName)
+                                } catch (_: Exception) {
+                                    false
+                                }
+                                runOnUiThread { result.success(saved) }
+                            }
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun saveVideoToGallery(path: String, displayName: String): Boolean {
+        val source = File(path)
+        if (!source.exists()) return false
+        val sanitized = displayName.replace('/', '_').replace('\\', '_')
+        val fileName = if (sanitized.lowercase().endsWith(".mp4")) {
+            sanitized
+        } else {
+            "$sanitized.mp4"
+        }
+        val resolver = contentResolver
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val values = ContentValues().apply {
+                put(MediaStore.Video.Media.DISPLAY_NAME, fileName)
+                put(MediaStore.Video.Media.MIME_TYPE, "video/mp4")
+                put(
+                    MediaStore.Video.Media.RELATIVE_PATH,
+                    Environment.DIRECTORY_MOVIES + "/Tripply",
+                )
+                put(MediaStore.Video.Media.IS_PENDING, 1)
+            }
+            val collection = MediaStore.Video.Media.getContentUri(
+                MediaStore.VOLUME_EXTERNAL_PRIMARY,
+            )
+            val uri = resolver.insert(collection, values) ?: return false
+            return try {
+                resolver.openOutputStream(uri)?.use { output ->
+                    source.inputStream().use { input -> input.copyTo(output) }
+                } ?: throw IllegalStateException("No se pudo abrir el destino.")
+                val done = ContentValues().apply {
+                    put(MediaStore.Video.Media.IS_PENDING, 0)
+                }
+                resolver.update(uri, done, null, null)
+                true
+            } catch (_: Exception) {
+                try {
+                    resolver.delete(uri, null, null)
+                } catch (_: Exception) {
+                    // Nothing else to clean up.
+                }
+                false
+            }
+        }
+        val movies = Environment.getExternalStoragePublicDirectory(
+            Environment.DIRECTORY_MOVIES,
+        )
+        val directory = File(movies, "Tripply")
+        if (!directory.exists() && !directory.mkdirs()) return false
+        val target = File(directory, fileName)
+        return try {
+            source.inputStream().use { input ->
+                target.outputStream().use { output -> input.copyTo(output) }
+            }
+            MediaScannerConnection.scanFile(
+                this,
+                arrayOf(target.absolutePath),
+                arrayOf("video/mp4"),
+                null,
+            )
+            true
+        } catch (_: Exception) {
+            false
+        }
     }
 
     private fun instagramPackages(): List<String> = listOf("com.instagram.android")
@@ -454,6 +567,23 @@ class MainActivity : FlutterActivity() {
         if (requestCode == locationRequestCode) {
             locationRequest?.success(hasMediaLocation())
             locationRequest = null
+        } else if (requestCode == galleryRequestCode) {
+            val pending = gallerySaveRequest
+            gallerySaveRequest = null
+            if (pending != null) {
+                if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                    galleryExecutor.execute {
+                        val saved = try {
+                            saveVideoToGallery(pending.path, pending.displayName)
+                        } catch (_: Exception) {
+                            false
+                        }
+                        runOnUiThread { pending.result.success(saved) }
+                    }
+                } else {
+                    pending.result.success(false)
+                }
+            }
         }
     }
 
@@ -493,6 +623,7 @@ class MainActivity : FlutterActivity() {
         shareExecutor.shutdown()
         audioExecutor.shutdown()
         socialExecutor.shutdown()
+        galleryExecutor.shutdown()
         shareChannel?.setMethodCallHandler(null)
         super.onDestroy()
     }

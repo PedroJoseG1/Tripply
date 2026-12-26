@@ -25,6 +25,7 @@ import 'social_share_service.dart';
 import 'world_map.dart';
 import 'wrapped_music_sheet.dart';
 import 'wrapped_share_sheet.dart';
+import 'video_gallery_service.dart';
 import 'wrapped_video_exporter.dart';
 import 'wrapped_video_settings_sheet.dart';
 
@@ -62,6 +63,8 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
   final MusicPreviewPlayer _preview = JustAudioPreviewPlayer();
   final _localDecoder = LocalMusicDecoder();
   final _socialShare = const MethodChannelSocialShareService();
+  final _videoGallery = const MethodChannelVideoGalleryService();
+  bool _savingToGallery = false;
   JourneyRenderer? _renderer;
   File? _video;
   bool _loading = true;
@@ -453,7 +456,9 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
           'Vídeo guardado sin música: no se pudo leer el archivo de audio.',
         );
       } else {
-        _message('Vídeo MP4 guardado en tu dispositivo.');
+        _message(
+          'Vídeo exportado. Puedes compartirlo o guardarlo en la galería.',
+        );
       }
     } on VideoExportCancelled {
       if (mounted) _message('Exportación cancelada.');
@@ -474,6 +479,39 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
   void _message(String message) => ScaffoldMessenger.of(
     context,
   ).showSnackBar(SnackBar(content: Text(message)));
+
+  Future<void> _saveToGallery() async {
+    if (_savingToGallery || _exporting) return;
+    final file = _video;
+    if (file == null || !await file.exists()) {
+      if (mounted) setState(() => _video = null);
+      return;
+    }
+    setState(() => _savingToGallery = true);
+    try {
+      final saved = await _videoGallery.saveVideoToGallery(
+        file.path,
+        displayName: wrappedGalleryFileName(
+          year: widget.wrapped.year,
+          timestamp: DateTime.now(),
+        ),
+      );
+      if (!mounted) return;
+      _message(
+        saved
+            ? 'Vídeo guardado en la galería.'
+            : 'No se pudo guardar el vídeo en la galería. Revisa los permisos de fotos y vídeos.',
+      );
+    } catch (_) {
+      if (mounted) {
+        _message(
+          'No se pudo guardar el vídeo en la galería. Revisa los permisos de fotos y vídeos.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _savingToGallery = false);
+    }
+  }
 
   Future<bool> _videoFileReady() async {
     final file = _video;
@@ -1003,6 +1041,30 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                   ),
                   icon: const Icon(Icons.share_outlined),
                   label: const Text('Compartir vídeo'),
+                ),
+              ),
+              const SizedBox(height: 8),
+              FilledButton.tonalIcon(
+                key: const ValueKey('save-video-to-gallery'),
+                onPressed: _savingToGallery || _exporting
+                    ? null
+                    : _saveToGallery,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                icon: _savingToGallery
+                    ? SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: colors.primary,
+                        ),
+                      )
+                    : const Icon(Icons.download_rounded),
+                label: Text(
+                  _savingToGallery
+                      ? 'Guardando en la galería…'
+                      : 'Guardar en la galería',
                 ),
               ),
               const SizedBox(height: 8),

@@ -35,6 +35,8 @@
 	<true/>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Tripply utiliza las fechas y ubicaciones de tus fotos para detectar tus viajes.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Tripply guarda tus vídeos Wrapped en tu galería de fotos cuando tú lo pides.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
