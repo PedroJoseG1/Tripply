@@ -8,6 +8,7 @@ import '../../trips/photo_thumbnail.dart';
 import '../travel_wrapped.dart';
 import '../video/wrapped_video_format.dart';
 import '../video/wrapped_video_options.dart';
+import '../video/wrapped_video_style.dart';
 import '../video/wrapped_video_theme.dart';
 
 /// Bottom sheet to edit cover title, cover photo and visual theme with live
@@ -109,7 +110,7 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Portada, tema y formato. Se aplica igual en la vista previa y en el MP4.',
+                          'Estilo, portada, tema y formato. Se aplica igual en la vista previa y en el MP4.',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.onSurfaceVariant,
                             height: 1.35,
@@ -328,6 +329,50 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
                       ],
                     ],
                   ),
+                  const SizedBox(height: 20),
+                  const _SectionTitle(text: 'ESTILO DE VÍDEO'),
+                  const SizedBox(height: 10),
+                  for (var i = 0; i < wrappedVideoStyles.length; i++) ...[
+                    if (i > 0) const SizedBox(height: 8),
+                    _StyleTile(
+                      key: ValueKey('video-style-${wrappedVideoStyles[i].id}'),
+                      style: wrappedVideoStyles[i],
+                      selected: _options.styleId == wrappedVideoStyles[i].id,
+                      onTap: () =>
+                          _update(_options.withStyle(wrappedVideoStyles[i].id)),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  const _SectionTitle(text: 'ESTILO DE MAPA'),
+                  const SizedBox(height: 10),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (
+                        var i = 0;
+                        i < wrappedVideoMapStyles.length;
+                        i++
+                      ) ...[
+                        if (i > 0) const SizedBox(width: 8),
+                        Expanded(
+                          child: _MapStyleTile(
+                            key: ValueKey(
+                              'map-style-${wrappedVideoMapStyles[i].id}',
+                            ),
+                            mapStyle: wrappedVideoMapStyles[i],
+                            selected:
+                                _options.mapStyleId ==
+                                wrappedVideoMapStyles[i].id,
+                            onTap: () => _update(
+                              _options.withMapStyle(
+                                wrappedVideoMapStyles[i].id,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -352,6 +397,223 @@ class _SectionTitle extends StatelessWidget {
         color: theme.colorScheme.onSurfaceVariant,
         fontWeight: FontWeight.w800,
         letterSpacing: 1.1,
+      ),
+    );
+  }
+}
+
+class _StyleTile extends StatelessWidget {
+  const _StyleTile({
+    super.key,
+    required this.style,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final WrappedVideoStyle style;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final appTheme = Theme.of(context);
+    final colors = appTheme.colorScheme;
+    final previewTheme = wrappedVideoThemeById(style.recommendedThemeId);
+    final previewMap = wrappedVideoMapStyleById(style.recommendedMapStyleId);
+    final icon = switch (style.layout) {
+      WrappedVideoPhotoLayout.fullscreen => Icons.movie_filter_rounded,
+      WrappedVideoPhotoLayout.polaroid => Icons.photo_library_rounded,
+      WrappedVideoPhotoLayout.splitMapPhoto => Icons.map_rounded,
+    };
+    return Material(
+      color: colors.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: selected ? colors.primary : colors.outlineVariant,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 66,
+                height: 66,
+                decoration: BoxDecoration(
+                  gradient: previewTheme.backgroundGradient,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: Icon(icon, color: previewTheme.accent, size: 26),
+                    ),
+                    Positioned(
+                      left: 6,
+                      right: 6,
+                      bottom: 7,
+                      child: Container(
+                        height: 5,
+                        decoration: BoxDecoration(
+                          color: previewMap.land,
+                          borderRadius: BorderRadius.circular(3),
+                          border: Border.all(
+                            color: previewMap.shore.withValues(alpha: .7),
+                            width: .8,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      style.name,
+                      style: appTheme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: selected ? colors.primary : colors.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      style.description,
+                      style: appTheme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              Icon(
+                selected
+                    ? Icons.check_circle_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                color: selected ? colors.primary : colors.outline,
+                size: 22,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MapStyleTile extends StatelessWidget {
+  const _MapStyleTile({
+    super.key,
+    required this.mapStyle,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final WrappedVideoMapStyle mapStyle;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final appTheme = Theme.of(context);
+    final colors = appTheme.colorScheme;
+    return Material(
+      color: colors.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          curve: Curves.easeOut,
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected ? colors.primary : colors.outlineVariant,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                height: 56,
+                decoration: BoxDecoration(
+                  color: mapStyle.ocean,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Stack(
+                  children: [
+                    Positioned(
+                      left: 12,
+                      top: 16,
+                      child: Container(
+                        width: 44,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: mapStyle.land,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: mapStyle.shore, width: 1),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 12,
+                      bottom: 12,
+                      child: Container(
+                        width: 18,
+                        height: 18,
+                        decoration: BoxDecoration(
+                          color: mapStyle.ocean,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: mapStyle.routeBase.withValues(alpha: .9),
+                            width: 1.4,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (selected)
+                      Positioned(
+                        top: 4,
+                        right: 4,
+                        child: Icon(
+                          Icons.check_circle_rounded,
+                          color: mapStyle.shore,
+                          size: 16,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                mapStyle.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: appTheme.textTheme.labelSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: selected ? colors.primary : colors.onSurface,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

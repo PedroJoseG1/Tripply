@@ -1,4 +1,5 @@
 import 'trip.dart';
+import 'trip_route_cleaner.dart';
 
 class PhotoMetadata {
   const PhotoMetadata({
@@ -33,7 +34,7 @@ class TripDetector {
   List<Trip> detect(Iterable<PhotoMetadata> photos) {
     final unique = <String, PhotoMetadata>{
       for (final photo in photos)
-        if (photo.location.isValid) photo.id: photo,
+        if (isPlausibleTripPoint(photo.location)) photo.id: photo,
     };
     final sorted = unique.values.toList()
       ..sort((a, b) => a.takenAt.compareTo(b.takenAt));
@@ -45,7 +46,8 @@ class TripDetector {
 
     void finishTrip() {
       if (current.isEmpty) return;
-      trips.add(_buildTrip(current, home));
+      final trip = _buildTrip(current, home);
+      if (trip != null) trips.add(trip);
       current.clear();
     }
 
@@ -107,20 +109,29 @@ class TripDetector {
     return candidates.first.point;
   }
 
-  Trip _buildTrip(List<PhotoMetadata> photos, GeoPoint? home) {
-    final stops = <GeoPoint>[];
-    for (final photo in photos) {
-      if (stops.isEmpty ||
-          stops.last.distanceTo(photo.location) > stopRadiusKm) {
-        stops.add(photo.location);
+  Trip? _buildTrip(List<PhotoMetadata> photos, GeoPoint? home) {
+    final filtered = filterPlausiblePhotos(
+      photos,
+      locationOf: (photo) => photo.location,
+      timeOf: (photo) => photo.takenAt,
+      reference: home,
+    );
+    if (filtered.isEmpty) return null;
+    final rawStops = <GeoPoint>[];
+    for (final photo in filtered) {
+      if (rawStops.isEmpty ||
+          rawStops.last.distanceTo(photo.location) > stopRadiusKm) {
+        rawStops.add(photo.location);
       }
     }
+    final stops = cleanTripStops(rawStops, reference: home).stops;
+    if (stops.isEmpty) return null;
 
     return Trip(
-      id: 'gallery-${photos.first.id}',
+      id: 'gallery-${filtered.first.id}',
       destination: stops.first.label,
-      startDate: photos.first.takenAt,
-      endDate: photos.last.takenAt,
+      startDate: filtered.first.takenAt,
+      endDate: filtered.last.takenAt,
       source: TripSource.gallery,
       originPoint: home,
       stops: stops,

@@ -39,8 +39,8 @@ void main() {
       ],
     );
     final stats = WrappedStats.fromWrapped(wrapped);
-    final expectedKm =
-        madrid.distanceTo(barcelona) + barcelona.distanceTo(palma);
+    // One planned route per trip: validated origin -> cleaned destination.
+    final expectedKm = madrid.distanceTo(barcelona);
     expect(stats.kilometers, expectedKm.round());
     expect(stats.trips, 2);
     expect(stats.destinations, 1);
@@ -72,6 +72,54 @@ void main() {
     expect(stats.trips, 1);
     expect(stats.destinations, 1);
     expect(stats.days, 3);
+  });
+
+  test('Fun facts derive longest trip, top month, laps and photos', () {
+    final wrapped = TravelWrapped.create(
+      year: 2025,
+      confirmedTrips: [
+        Trip(
+          id: 'a',
+          destination: 'Barcelona',
+          startDate: DateTime(2025, 4, 10),
+          endDate: DateTime(2025, 4, 14),
+          source: TripSource.gallery,
+          originPoint: madrid,
+          stops: const [barcelona],
+          photoIds: const ['p1', 'p2'],
+        ),
+        Trip(
+          id: 'b',
+          destination: 'Palma',
+          startDate: DateTime(2025, 7, 1),
+          endDate: DateTime(2025, 7, 2),
+          source: TripSource.gallery,
+          stops: const [palma],
+          photoIds: const ['p3'],
+        ),
+        Trip(
+          id: 'c',
+          destination: 'Lisboa',
+          startDate: DateTime(2025, 7, 10),
+          endDate: DateTime(2025, 7, 20),
+          source: TripSource.manual,
+        ),
+      ],
+    );
+    final facts = WrappedFunFacts.fromWrapped(wrapped);
+    expect(facts.longestTripKm, madrid.distanceTo(barcelona).round());
+    expect(facts.longestTripLabel, 'Barcelona');
+    expect(facts.topMonth, 7);
+    expect(facts.topMonthName, 'Julio');
+    expect(facts.totalPhotos, 3);
+    expect(facts.photosByDestination, {'Barcelona': 2, 'Palma': 1});
+    final stats = WrappedStats.fromWrapped(wrapped);
+    expect(
+      facts.spainLaps,
+      closeTo(stats.kilometers / WrappedFunFacts.spainPerimeterKm, .001),
+    );
+    expect(facts.spainLapsLabel, contains('vueltas a España'));
+    expect(facts.photosLabel, '3 fotos · Barcelona 2 · Palma 1');
   });
 
   test('Number formatting uses Spanish thousand separators', () {

@@ -10,6 +10,7 @@ import 'package:tripply/trips/trip.dart';
 import 'package:tripply/trips/trip_store.dart';
 import 'package:tripply/trips/whatsapp_correlation.dart';
 import 'package:tripply/wrapped/travel_wrapped.dart';
+import 'package:tripply/wrapped/wrapped_library_page.dart';
 import 'package:tripply/wrapped/wrapped_store.dart';
 import 'package:tripply/timeline/timeline_history.dart';
 import 'package:tripply/timeline/timeline_store.dart';
@@ -48,6 +49,11 @@ class MemoryWrappedStore implements WrappedStore {
   Future<void> save(TravelWrapped wrapped) async {
     saved.removeWhere((item) => item.id == wrapped.id);
     saved.add(wrapped);
+  }
+
+  @override
+  Future<void> delete(String id) async {
+    saved.removeWhere((item) => item.id == id);
   }
 }
 
@@ -293,6 +299,7 @@ void main() {
       await tester.tap(find.text('Confirmar 1 foto'));
       await tester.pumpAndSettle();
       final save = find.text('Guardar viaje');
+      await tester.pump(const Duration(seconds: 5));
       await tester.ensureVisible(save);
       await tester.pumpAndSettle();
       await tester.tap(save);
@@ -468,6 +475,46 @@ void main() {
       expect(find.text('Guardar Wrapped'), findsNothing);
     },
   );
+  testWidgets('Saved Wrappeds can be deleted from Mis Wrappeds', (
+    tester,
+  ) async {
+    final year = DateTime.now().year;
+    final store = MemoryWrappedStore();
+    await store.save(
+      TravelWrapped.create(
+        year: year,
+        confirmedTrips: [
+          Trip(
+            id: 'delete-me',
+            destination: 'París',
+            startDate: DateTime(year, 1, 1),
+            endDate: DateTime(year, 1, 2),
+            source: TripSource.manual,
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: WrappedLibraryPage(store: store)),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Wrapped $year'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Eliminar Wrapped'));
+    await tester.pumpAndSettle();
+    expect(find.text('¿Eliminar este Wrapped?'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(store.saved, hasLength(1));
+
+    await tester.tap(find.byTooltip('Eliminar Wrapped'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Eliminar'));
+    await tester.pumpAndSettle();
+    expect(store.saved, isEmpty);
+    expect(find.text('Aún no tienes Wrappeds guardados'), findsOneWidget);
+  });
+
   testWidgets('Stories advance automatically and can be skipped', (
     tester,
   ) async {
@@ -677,7 +724,10 @@ void main() {
     await tester.tap(manual);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Guardar viaje'));
+    final save = find.text('Guardar viaje');
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
     await tester.pumpAndSettle();
     expect(find.text('Introduce el destino de tu viaje.'), findsOneWidget);
 
@@ -685,7 +735,9 @@ void main() {
       find.byType(TextFormField).first,
       'Lisboa, Portugal',
     );
-    await tester.tap(find.text('Guardar viaje'));
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
     await tester.pumpAndSettle();
     expect(store.trips, hasLength(1));
     expect(store.trips.single.destination, 'Lisboa, Portugal');

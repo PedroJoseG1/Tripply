@@ -1,5 +1,6 @@
 import 'trip.dart';
 import 'trip_detector.dart';
+import 'trip_route_cleaner.dart';
 
 class AlbumPhotos {
   const AlbumPhotos({
@@ -177,13 +178,20 @@ List<Trip> detectAlbumTrips(
     if (matches.isNotEmpty) continue;
     final located = ids.map((id) => gps[id]).whereType<PhotoMetadata>().toList()
       ..sort((a, b) => a.takenAt.compareTo(b.takenAt));
-    final stops = <GeoPoint>[];
-    for (final record in located) {
-      if (stops.isEmpty ||
-          stops.last.distanceTo(record.location) > TripDetector.stopRadiusKm) {
-        stops.add(record.location);
+    final filtered = filterPlausiblePhotos(
+      located,
+      locationOf: (record) => record.location,
+      timeOf: (record) => record.takenAt,
+    );
+    final rawStops = <GeoPoint>[];
+    for (final record in filtered) {
+      if (rawStops.isEmpty ||
+          rawStops.last.distanceTo(record.location) >
+              TripDetector.stopRadiusKm) {
+        rawStops.add(record.location);
       }
     }
+    final stops = cleanTripStops(rawStops).stops;
     results.add(
       Trip(
         id: 'album-${album.id}',

@@ -195,11 +195,14 @@ void main() {
         expect(renderer.hasMomentResources(0), isTrue);
 
         // Destination without photos still renders a themed fallback card.
-        await renderer.prepareMoment(2);
-        renderer.retainMoments({2});
+        final destinationIndex = timeline.moments.indexWhere(
+          (moment) => moment.kind == JourneyMomentKind.destination,
+        );
+        await renderer.prepareMoment(destinationIndex);
+        renderer.retainMoments({destinationIndex});
         expect(renderer.hasMomentResources(0), isFalse);
-        expect(renderer.hasMomentResources(2), isTrue);
-        final moment = timeline.moments[2];
+        expect(renderer.hasMomentResources(destinationIndex), isTrue);
+        final moment = timeline.moments[destinationIndex];
         final time =
             (moment.start + moment.duration ~/ 2).inMicroseconds /
             timeline.duration.inMicroseconds;
@@ -218,6 +221,70 @@ void main() {
     } finally {
       renderer.dispose();
       photosRenderer.dispose();
+    }
+  });
+
+  testWidgets('Crossfade between scenes never shows a black cut', (
+    tester,
+  ) async {
+    final timeline = JourneyTimeline(wrapped: createWrapped(), map: map);
+    final renderer = JourneyRenderer(
+      timeline: timeline,
+      map: map,
+      photoLoader: (id) async => _solidImage(const Color(0xFFCC4422)),
+    );
+    try {
+      await tester.runAsync(() async {
+        final routeIndex = timeline.moments.indexWhere(
+          (moment) => moment.kind == JourneyMomentKind.route,
+        );
+        final destinationIndex = timeline.moments.indexWhere(
+          (moment) => moment.kind == JourneyMomentKind.destination,
+        );
+        await renderer.prepareMoment(0);
+        await renderer.prepareMoment(1);
+        renderer.retainMoments({0, 1});
+        final timelineMoment = timeline.moments[1];
+        final timelineFade =
+            (timelineMoment.start +
+                    JourneyRenderer.sceneTransitionDuration ~/ 2)
+                .inMicroseconds /
+            timeline.duration.inMicroseconds;
+        final timelineFadeBytes = await _renderFrame(renderer, timelineFade);
+        expect(timelineFadeBytes.length, 720 * 1280 * 4);
+        expect(_hasVariation(timelineFadeBytes), isTrue);
+
+        await renderer.prepareMoment(routeIndex);
+        renderer.retainMoments({1, routeIndex});
+        final route = timeline.moments[routeIndex];
+        final midFade =
+            (route.start + JourneyRenderer.sceneTransitionDuration ~/ 2)
+                .inMicroseconds /
+            timeline.duration.inMicroseconds;
+        final routeFade = await _renderFrame(renderer, midFade);
+        expect(routeFade.length, 720 * 1280 * 4);
+        expect(_hasVariation(routeFade), isTrue);
+
+        await renderer.prepareMoment(destinationIndex);
+        renderer.retainMoments({routeIndex, destinationIndex});
+        final destination = timeline.moments[destinationIndex];
+        final destinationFade =
+            (destination.start + JourneyRenderer.sceneTransitionDuration ~/ 2)
+                .inMicroseconds /
+            timeline.duration.inMicroseconds;
+        final photoFade = await _renderFrame(renderer, destinationFade);
+        expect(photoFade.length, 720 * 1280 * 4);
+        expect(_hasVariation(photoFade), isTrue);
+
+        final statsIndex = timeline.moments.length - 1;
+        await renderer.prepareMoment(statsIndex);
+        renderer.retainMoments({statsIndex});
+        final statsEnd = await _renderFrame(renderer, 1);
+        expect(statsEnd.length, 720 * 1280 * 4);
+        expect(_hasVariation(statsEnd), isTrue);
+      });
+    } finally {
+      renderer.dispose();
     }
   });
 

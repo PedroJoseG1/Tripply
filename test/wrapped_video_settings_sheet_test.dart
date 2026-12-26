@@ -5,6 +5,7 @@ import 'package:tripply/trips/trip.dart';
 import 'package:tripply/wrapped/animation/wrapped_video_settings_sheet.dart';
 import 'package:tripply/wrapped/travel_wrapped.dart';
 import 'package:tripply/wrapped/video/wrapped_video_options.dart';
+import 'package:tripply/wrapped/video/wrapped_video_style.dart';
 import 'package:tripply/wrapped/video/wrapped_video_theme.dart';
 
 void main() {
@@ -101,6 +102,37 @@ void main() {
     await tester.tap(square);
     await tester.pumpAndSettle();
     expect(changes.last.formatId, 'square');
+  });
+
+  testWidgets('Video style and map style update the live options', (
+    tester,
+  ) async {
+    final changes = await openSheet(tester);
+    final vertical = find.byType(Scrollable).first;
+    final polaroid = find.byKey(const ValueKey('video-style-polaroid'));
+    await tester.scrollUntilVisible(polaroid, 220, scrollable: vertical);
+    await tester.tap(polaroid);
+    await tester.pumpAndSettle();
+    expect(changes.last.styleId, 'polaroid');
+    expect(changes.last.themeId, 'postal');
+    expect(changes.last.mapStyleId, 'light');
+    expect(changes.last.style.layout, WrappedVideoPhotoLayout.polaroid);
+
+    final darkMap = find.byKey(const ValueKey('video-style-darkMap'));
+    await tester.ensureVisible(darkMap);
+    await tester.tap(darkMap);
+    await tester.pumpAndSettle();
+    expect(changes.last.styleId, 'darkMap');
+    expect(changes.last.themeId, 'noche');
+    expect(changes.last.mapStyleId, 'dark');
+    expect(changes.last.style.layout, WrappedVideoPhotoLayout.splitMapPhoto);
+
+    final emberMap = find.byKey(const ValueKey('map-style-ember'));
+    await tester.ensureVisible(emberMap);
+    await tester.tap(emberMap);
+    await tester.pumpAndSettle();
+    expect(changes.last.mapStyleId, 'ember');
+    expect(changes.last.styleId, 'darkMap');
   });
 
   testWidgets('Sheet explains missing photos and shows automatic cover', (

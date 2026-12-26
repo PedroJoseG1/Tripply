@@ -6,6 +6,7 @@ import '../trips/trip.dart';
 import '../trips/trip_photo_summary.dart';
 import 'travel_wrapped.dart';
 import 'wrapped_store.dart';
+import 'animation/passport_stamps_page.dart';
 import 'animation/wrapped_animation_page.dart';
 
 class WrappedDetailPage extends StatefulWidget {
@@ -245,6 +246,41 @@ class _WrappedDetailPageState extends State<WrappedDetailPage> {
                                         foregroundColor:
                                             TripplyPalette.deepEmber,
                                         minimumSize: const Size.fromHeight(50),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            15,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    OutlinedButton.icon(
+                                      key: const ValueKey(
+                                        'passport-stamps-button',
+                                      ),
+                                      onPressed: _saving
+                                          ? null
+                                          : () => Navigator.of(context).push(
+                                              MaterialPageRoute(
+                                                builder: (context) =>
+                                                    PassportStampsPage(
+                                                      wrapped: wrapped,
+                                                    ),
+                                              ),
+                                            ),
+                                      icon: const Icon(
+                                        Icons.style_rounded,
+                                        size: 20,
+                                      ),
+                                      label: const Text('Sellos de pasaporte'),
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: Colors.white,
+                                        side: BorderSide(
+                                          color: Colors.white.withValues(
+                                            alpha: .6,
+                                          ),
+                                        ),
+                                        minimumSize: const Size.fromHeight(48),
                                         shape: RoundedRectangleBorder(
                                           borderRadius: BorderRadius.circular(
                                             15,

@@ -1,5 +1,6 @@
 import '../travel_wrapped.dart';
 import 'wrapped_video_format.dart';
+import 'wrapped_video_style.dart';
 import 'wrapped_video_theme.dart';
 
 /// Editable presentation options for a Wrapped video.
@@ -9,6 +10,8 @@ class WrappedVideoOptions {
     this.coverPhotoId,
     this.themeId = defaultThemeId,
     this.formatId = defaultVideoFormatId,
+    this.styleId = defaultVideoStyleId,
+    this.mapStyleId = defaultMapStyleId,
   });
 
   static const defaultThemeId = 'atardecer';
@@ -22,10 +25,13 @@ class WrappedVideoOptions {
 
   final String themeId;
   final String formatId;
+  final String styleId;
+  final String mapStyleId;
 
   WrappedVideoTheme get theme => wrappedVideoThemeById(themeId);
-
   WrappedVideoFormat get format => wrappedVideoFormatById(formatId);
+  WrappedVideoStyle get style => wrappedVideoStyleById(styleId);
+  WrappedVideoMapStyle get mapStyle => wrappedVideoMapStyleById(mapStyleId);
 
   String titleOrDefault(int year) {
     final custom = title?.trim();
@@ -45,6 +51,8 @@ class WrappedVideoOptions {
       coverPhotoId: coverPhotoId,
       themeId: themeId,
       formatId: formatId,
+      styleId: styleId,
+      mapStyleId: mapStyleId,
     );
   }
 
@@ -53,6 +61,8 @@ class WrappedVideoOptions {
     coverPhotoId: (photoId == null || photoId.isEmpty) ? null : photoId,
     themeId: themeId,
     formatId: formatId,
+    styleId: styleId,
+    mapStyleId: mapStyleId,
   );
 
   WrappedVideoOptions withTheme(String id) => WrappedVideoOptions(
@@ -60,6 +70,8 @@ class WrappedVideoOptions {
     coverPhotoId: coverPhotoId,
     themeId: _knownThemeId(id),
     formatId: formatId,
+    styleId: styleId,
+    mapStyleId: mapStyleId,
   );
 
   WrappedVideoOptions withFormat(String id) => WrappedVideoOptions(
@@ -67,6 +79,30 @@ class WrappedVideoOptions {
     coverPhotoId: coverPhotoId,
     themeId: themeId,
     formatId: wrappedVideoFormatById(id).id,
+    styleId: styleId,
+    mapStyleId: mapStyleId,
+  );
+
+  /// Selecting a complete style also picks its matching theme and map look.
+  WrappedVideoOptions withStyle(String id) {
+    final style = wrappedVideoStyleById(id);
+    return WrappedVideoOptions(
+      title: title,
+      coverPhotoId: coverPhotoId,
+      themeId: _knownThemeId(style.recommendedThemeId),
+      formatId: formatId,
+      styleId: style.id,
+      mapStyleId: wrappedVideoMapStyleById(style.recommendedMapStyleId).id,
+    );
+  }
+
+  WrappedVideoOptions withMapStyle(String id) => WrappedVideoOptions(
+    title: title,
+    coverPhotoId: coverPhotoId,
+    themeId: themeId,
+    formatId: formatId,
+    styleId: styleId,
+    mapStyleId: wrappedVideoMapStyleById(id).id,
   );
 
   /// Keeps only options that make sense for [wrapped].
@@ -78,6 +114,9 @@ class WrappedVideoOptions {
           ? coverPhotoId
           : null,
       themeId: _knownThemeId(themeId),
+      formatId: wrappedVideoFormatById(formatId).id,
+      styleId: wrappedVideoStyleById(styleId).id,
+      mapStyleId: wrappedVideoMapStyleById(mapStyleId).id,
     );
   }
 
@@ -86,6 +125,8 @@ class WrappedVideoOptions {
     if (coverPhotoId != null) 'coverPhotoId': coverPhotoId,
     'themeId': themeId,
     'formatId': formatId,
+    'styleId': styleId,
+    'mapStyleId': mapStyleId,
   };
 
   factory WrappedVideoOptions.fromJson(Map<String, dynamic> json) {
@@ -93,6 +134,8 @@ class WrappedVideoOptions {
     final rawCover = json['coverPhotoId'];
     final rawTheme = json['themeId'];
     final rawFormat = json['formatId'];
+    final rawStyle = json['styleId'];
+    final rawMapStyle = json['mapStyleId'];
     return WrappedVideoOptions(
       title: rawTitle is String && rawTitle.trim().isNotEmpty
           ? rawTitle.trim()
@@ -102,6 +145,12 @@ class WrappedVideoOptions {
       formatId: rawFormat is String
           ? wrappedVideoFormatById(rawFormat).id
           : defaultVideoFormatId,
+      styleId: rawStyle is String
+          ? wrappedVideoStyleById(rawStyle).id
+          : defaultVideoStyleId,
+      mapStyleId: rawMapStyle is String
+          ? wrappedVideoMapStyleById(rawMapStyle).id
+          : defaultMapStyleId,
     );
   }
 
@@ -118,10 +167,13 @@ class WrappedVideoOptions {
       other.title == title &&
       other.coverPhotoId == coverPhotoId &&
       other.themeId == themeId &&
-      other.formatId == formatId;
+      other.formatId == formatId &&
+      other.styleId == styleId &&
+      other.mapStyleId == mapStyleId;
 
   @override
-  int get hashCode => Object.hash(title, coverPhotoId, themeId, formatId);
+  int get hashCode =>
+      Object.hash(title, coverPhotoId, themeId, formatId, styleId, mapStyleId);
 }
 
 /// All photo ids in the Wrapped, preserving order and removing duplicates.

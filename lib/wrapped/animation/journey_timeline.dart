@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
 import '../../trips/trip.dart';
+import '../../trips/trip_route_cleaner.dart';
 import '../travel_wrapped.dart';
-import '../video/wrapped_stats.dart';
 import 'world_map.dart';
 
 enum Transport { car, plane, boat }
@@ -14,6 +14,8 @@ extension TransportLabel on Transport {
     Transport.boat => 'Barco',
   };
 }
+
+const planeDistanceThresholdKm = 1500.0;
 
 double wrapLongitude(double longitude) => (longitude + 180) % 360 - 180;
 
@@ -29,26 +31,105 @@ GeoPoint interpolateLocation(GeoPoint from, GeoPoint to, double progress) =>
 
 Transport classifyTransport(GeoPoint from, GeoPoint to, WorldMap map) {
   final distance = from.distanceTo(to);
-  if (distance >= 1000) return Transport.plane;
   if (distance < 20) return Transport.car;
+  if (distance >= planeDistanceThresholdKm) return Transport.plane;
 
-  // Sample the approximate path to identify meaningful sea crossings. A
-  // short crossing between coastal points is more likely a boat than a car.
-  const samples = 24;
-  var longestWaterRun = 0;
-  var currentRun = 0;
+  // Sample the straight corridor to see whether it actually crosses water.
+  const samples = 32;
+  var waterSamples = 0;
   for (var index = 1; index < samples; index++) {
-    if (map.isLand(interpolateLocation(from, to, index / samples))) {
-      currentRun = 0;
-    } else {
-      currentRun++;
-      longestWaterRun = math.max(longestWaterRun, currentRun);
+    if (!map.isLand(interpolateLocation(from, to, index / samples))) {
+      waterSamples++;
     }
   }
-  final waterKm = distance * longestWaterRun / samples;
-  return waterKm >= 20 && longestWaterRun / samples >= .25
-      ? Transport.boat
-      : Transport.car;
+  final waterFraction = waterSamples / (samples - 1);
+  if (waterFraction < .25) return Transport.car;
+  if (_hasReasonableLandRoute(from, to, map, distance)) return Transport.car;
+  return Transport.boat;
+}
+
+/// Coarse land connectivity check: returns true when a land-only detour is
+/// plausible, avoiding marking ordinary coastal routes as boat trips.
+bool _hasReasonableLandRoute(
+  GeoPoint from,
+  GeoPoint to,
+  WorldMap map,
+  double straightDistanceKm,
+) {
+  if ((to.longitude - from.longitude).abs() > 180) return false;
+  const step = .5;
+  const margin = 3.0;
+  final minLat = math.max(-80.0, math.min(from.latitude, to.latitude) - margin);
+  final maxLat = math.min(80.0, math.max(from.latitude, to.latitude) + margin);
+  final minLon = math.min(from.longitude, to.longitude) - margin;
+  final maxLon = math.max(from.longitude, to.longitude) + margin;
+  final rows = ((maxLat - minLat) / step).ceil() + 1;
+  final cols = ((maxLon - minLon) / step).ceil() + 1;
+  if (rows <= 0 || cols <= 0 || rows * cols > 5000) return false;
+
+  final land = List<bool>.filled(rows * cols, false);
+  for (var row = 0; row < rows; row++) {
+    for (var col = 0; col < cols; col++) {
+      land[row * cols + col] = map.isLand(
+        GeoPoint(minLat + row * step, minLon + col * step),
+      );
+    }
+  }
+
+  int? nearestLand(int row, int col) {
+    int? best;
+    var bestScore = double.infinity;
+    for (var dr = -2; dr <= 2; dr++) {
+      for (var dc = -2; dc <= 2; dc++) {
+        final r = row + dr;
+        final c = col + dc;
+        if (r < 0 || c < 0 || r >= rows || c >= cols) continue;
+        if (!land[r * cols + c]) continue;
+        final score = dr * dr + dc * dc * 1.0;
+        if (score < bestScore) {
+          bestScore = score;
+          best = r * cols + c;
+        }
+      }
+    }
+    return best;
+  }
+
+  final startRow = ((from.latitude - minLat) / step).round().clamp(0, rows - 1);
+  final startCol = ((from.longitude - minLon) / step).round().clamp(
+    0,
+    cols - 1,
+  );
+  final endRow = ((to.latitude - minLat) / step).round().clamp(0, rows - 1);
+  final endCol = ((to.longitude - minLon) / step).round().clamp(0, cols - 1);
+  final start = nearestLand(startRow, startCol);
+  final end = nearestLand(endRow, endCol);
+  if (start == null || end == null) return false;
+  if (start == end) return true;
+
+  final distances = List<int>.filled(rows * cols, -1);
+  final queue = <int>[start];
+  distances[start] = 0;
+  var head = 0;
+  while (head < queue.length) {
+    final current = queue[head++];
+    if (current == end) break;
+    final row = current ~/ cols;
+    final col = current % cols;
+    for (final (dr, dc) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+      final nr = row + dr;
+      final nc = col + dc;
+      if (nr < 0 || nc < 0 || nr >= rows || nc >= cols) continue;
+      final next = nr * cols + nc;
+      if (!land[next] || distances[next] != -1) continue;
+      distances[next] = distances[current] + 1;
+      queue.add(next);
+    }
+  }
+  final steps = distances[end];
+  if (steps < 0) return false;
+  final approximateKm = steps * step * 95.0;
+  return approximateKm <= straightDistanceKm * 2.8 + 180;
 }
 
 class JourneyScene {
@@ -58,6 +139,10 @@ class JourneyScene {
     this.from,
     this.to,
     this.transport,
+    this.originLabel = '',
+    this.destinationLabel = '',
+    this.discardedStops = const [],
+    this.visitedDestinations = const [],
   });
 
   final Trip trip;
@@ -65,12 +150,20 @@ class JourneyScene {
   final GeoPoint? from;
   final GeoPoint? to;
   final Transport? transport;
+  final String originLabel;
+  final String destinationLabel;
+  final List<GeoPoint> discardedStops;
+
+  /// Destinations visited up to this trip (used by the year heat map).
+  final List<GeoPoint> visitedDestinations;
 
   double get distanceKm =>
       from == null || to == null ? 0 : from!.distanceTo(to!);
+
+  bool get needsReview => discardedStops.isNotEmpty;
 }
 
-enum JourneyMomentKind { cover, route, destination, stats }
+enum JourneyMomentKind { cover, timeline, route, destination, stats }
 
 /// A timed segment of the Wrapped video.
 class JourneyMoment {
@@ -91,10 +184,28 @@ class JourneyMoment {
   final Trip? trip;
   final int tripNumber;
 
-  /// Candidate photos for a destination moment (up to 4).
+  /// Candidate photos for a destination moment (up to 4, cover first).
   final List<String> photoIds;
 
   Duration get end => start + duration;
+}
+
+class _MomentDraft {
+  _MomentDraft({
+    required this.kind,
+    required this.duration,
+    this.scene,
+    this.trip,
+    this.tripNumber = 0,
+    this.photoIds = const [],
+  });
+
+  final JourneyMomentKind kind;
+  Duration duration;
+  final JourneyScene? scene;
+  final Trip? trip;
+  final int tripNumber;
+  final List<String> photoIds;
 }
 
 class JourneyTimeline {
@@ -102,20 +213,21 @@ class JourneyTimeline {
     _moments = List.unmodifiable(_buildMoments(wrapped, map));
   }
 
-  static const sceneDuration = Duration(seconds: 3);
-  static const coverDuration = Duration(milliseconds: 2800);
-  static const destinationIntroDuration = Duration(milliseconds: 400);
-  static const destinationPhotoDuration = Duration(milliseconds: 1500);
-  static const destinationFallbackDuration = Duration(milliseconds: 2400);
-  static const statsDuration = Duration(milliseconds: 4800);
+  static const coverDuration = Duration(seconds: 2);
+  static const timelineDuration = Duration(milliseconds: 2200);
+  static const sceneDuration = Duration(milliseconds: 1500);
+  static const destinationPhotoDuration = Duration(milliseconds: 2250);
+  static const destinationFallbackDuration = Duration(milliseconds: 2600);
+  static const statsDuration = Duration(milliseconds: 5500);
   static const maxPhotosPerDestination = 4;
+  static const maxTotalDuration = Duration(seconds: 40);
 
   final TravelWrapped wrapped;
   late final List<JourneyMoment> _moments;
 
   List<JourneyMoment> get moments => _moments;
 
-  /// Route scenes in chronological order (kept for transport tests and maps).
+  /// One route scene per trip (cleaned one-way destination route).
   late final List<JourneyScene> scenes = List.unmodifiable([
     for (final moment in moments)
       if (moment.kind == JourneyMomentKind.route) moment.scene!,
@@ -154,105 +266,150 @@ class JourneyTimeline {
     TravelWrapped wrapped,
     WorldMap map,
   ) {
-    final moments = <JourneyMoment>[];
-    var cursor = Duration.zero;
+    final routes = buildTripRoutes(wrapped);
+    if (routes.isEmpty) throw ArgumentError('El Wrapped no contiene viajes.');
+    final tripCount = routes.length;
+    final photoLimit = tripCount <= 2
+        ? maxPhotosPerDestination
+        : tripCount <= 3
+        ? 3
+        : tripCount <= 6
+        ? 2
+        : 1;
 
-    void add({
-      required JourneyMomentKind kind,
-      required Duration duration,
-      JourneyScene? scene,
-      Trip? trip,
-      int tripNumber = 0,
-      List<String> photoIds = const [],
-    }) {
-      moments.add(
-        JourneyMoment(
-          kind: kind,
-          start: cursor,
-          duration: duration,
-          scene: scene,
-          trip: trip,
-          tripNumber: tripNumber,
-          photoIds: photoIds,
-        ),
+    final drafts = <_MomentDraft>[
+      _MomentDraft(kind: JourneyMomentKind.cover, duration: coverDuration),
+      _MomentDraft(
+        kind: JourneyMomentKind.timeline,
+        duration: timelineDuration,
+      ),
+    ];
+    final visited = <GeoPoint>[];
+
+    for (var index = 0; index < routes.length; index++) {
+      final route = routes[index];
+      final trip = route.trip;
+      if (route.destination != null) {
+        visited.add(route.destination!);
+      }
+      Transport? transport;
+      if (route.origin != null && route.destination != null) {
+        transport = switch (trip.transportOverride) {
+          TripTransport.car => Transport.car,
+          TripTransport.plane => Transport.plane,
+          TripTransport.boat => Transport.boat,
+          null => classifyTransport(route.origin!, route.destination!, map),
+        };
+      }
+      final scene = JourneyScene(
+        trip: trip,
+        tripNumber: index + 1,
+        from: route.origin,
+        to: route.destination,
+        transport: transport,
+        originLabel: route.originLabel,
+        destinationLabel: route.destinationLabel,
+        discardedStops: route.discardedStops,
+        visitedDestinations: List.unmodifiable(visited),
       );
-      cursor += duration;
-    }
-
-    add(kind: JourneyMomentKind.cover, duration: coverDuration);
-
-    final trips = [...wrapped.trips]
-      ..sort((a, b) {
-        final byStart = a.startDate.compareTo(b.startDate);
-        return byStart != 0 ? byStart : a.id.compareTo(b.id);
-      });
-    if (trips.isEmpty) throw ArgumentError('El Wrapped no contiene viajes.');
-
-    for (var index = 0; index < trips.length; index++) {
-      final trip = trips[index];
-      final tripNumber = index + 1;
-      final routeScenes = _routeScenesForTrip(trip, tripNumber, map);
-      for (final scene in routeScenes) {
-        add(
+      drafts.add(
+        _MomentDraft(
           kind: JourneyMomentKind.route,
           duration: sceneDuration,
           scene: scene,
           trip: trip,
-          tripNumber: tripNumber,
-        );
-      }
+          tripNumber: index + 1,
+        ),
+      );
       final photoIds = trip.allPhotoIds
-          .take(maxPhotosPerDestination)
+          .take(photoLimit)
           .toList(growable: false);
-      add(
-        kind: JourneyMomentKind.destination,
-        duration: photoIds.isEmpty
-            ? destinationFallbackDuration
-            : destinationIntroDuration +
-                  destinationPhotoDuration * photoIds.length,
-        trip: trip,
-        tripNumber: tripNumber,
-        photoIds: photoIds,
+      drafts.add(
+        _MomentDraft(
+          kind: JourneyMomentKind.destination,
+          duration: photoIds.isEmpty
+              ? destinationFallbackDuration
+              : destinationPhotoDuration * photoIds.length,
+          scene: scene,
+          trip: trip,
+          tripNumber: index + 1,
+          photoIds: photoIds,
+        ),
       );
     }
 
-    add(kind: JourneyMomentKind.stats, duration: statsDuration);
+    drafts.add(
+      _MomentDraft(kind: JourneyMomentKind.stats, duration: statsDuration),
+    );
+    _fitDurations(drafts);
+
+    final moments = <JourneyMoment>[];
+    var cursor = Duration.zero;
+    for (final draft in drafts) {
+      moments.add(
+        JourneyMoment(
+          kind: draft.kind,
+          start: cursor,
+          duration: draft.duration,
+          scene: draft.scene,
+          trip: draft.trip,
+          tripNumber: draft.tripNumber,
+          photoIds: draft.photoIds,
+        ),
+      );
+      cursor += draft.duration;
+    }
     return moments;
   }
 
-  static List<JourneyScene> _routeScenesForTrip(
-    Trip trip,
-    int tripNumber,
-    WorldMap map,
-  ) {
-    final stops = trip.stops.where((point) => point.isValid).toList();
-    if (stops.isEmpty) {
-      return [JourneyScene(trip: trip, tripNumber: tripNumber)];
-    }
-    final points = tripRoutePoints(trip);
-    if (points.length < 2) {
-      return [
-        JourneyScene(
-          trip: trip,
-          tripNumber: tripNumber,
-          to: points.firstOrNull,
-        ),
-      ];
-    }
-    final scenes = <JourneyScene>[];
-    for (var leg = 1; leg < points.length; leg++) {
-      final from = points[leg - 1];
-      final to = points[leg];
-      scenes.add(
-        JourneyScene(
-          trip: trip,
-          tripNumber: tripNumber,
-          from: from,
-          to: to,
-          transport: classifyTransport(from, to, map),
-        ),
+  /// Keeps the Wrapped within [maxTotalDuration] by shortening scenes
+  /// proportionally while respecting per-scene minimum durations.
+  static void _fitDurations(List<_MomentDraft> drafts) {
+    final maxUs = maxTotalDuration.inMicroseconds;
+    int totalUs() =>
+        drafts.fold(0, (sum, draft) => sum + draft.duration.inMicroseconds);
+
+    int floorUs(JourneyMomentKind kind) => switch (kind) {
+      JourneyMomentKind.cover => const Duration(
+        milliseconds: 1200,
+      ).inMicroseconds,
+      JourneyMomentKind.timeline => const Duration(
+        milliseconds: 1000,
+      ).inMicroseconds,
+      JourneyMomentKind.route => const Duration(
+        milliseconds: 900,
+      ).inMicroseconds,
+      JourneyMomentKind.destination => const Duration(
+        milliseconds: 1200,
+      ).inMicroseconds,
+      JourneyMomentKind.stats => const Duration(
+        milliseconds: 2200,
+      ).inMicroseconds,
+    };
+
+    var total = totalUs();
+    var guard = 0;
+    while (total > maxUs && guard++ < 10) {
+      final reducible = drafts
+          .where((draft) => draft.duration.inMicroseconds > floorUs(draft.kind))
+          .toList(growable: false);
+      if (reducible.isEmpty) break;
+      final excess = total - maxUs;
+      final capacity = reducible.fold<int>(
+        0,
+        (sum, draft) =>
+            sum + (draft.duration.inMicroseconds - floorUs(draft.kind)),
       );
+      if (capacity <= 0) break;
+      final fraction = math.min(1.0, excess / capacity);
+      for (final draft in reducible) {
+        final current = draft.duration.inMicroseconds;
+        final floor = floorUs(draft.kind);
+        final reduction = ((current - floor) * fraction).round();
+        final next = math.max(floor, current - reduction);
+        draft.duration = Duration(microseconds: next);
+      }
+      total = totalUs();
     }
-    return scenes;
   }
 }

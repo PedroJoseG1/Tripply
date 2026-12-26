@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'place_resolver.dart';
 import 'trip.dart';
 import 'trip_photos_screen.dart';
+import 'trip_route_cleaner.dart';
 
 class TripForm extends StatefulWidget {
   const TripForm({super.key, this.trip, this.wrappedYear});
@@ -31,6 +32,7 @@ class _TripFormState extends State<TripForm> {
   late Set<String> _excludedPhotoIds =
       widget.trip?.excludedPhotoIds.toSet() ?? <String>{};
   late String? _coverPhotoId = widget.trip?.coverPhotoId;
+  late TripTransport? _transportOverride = widget.trip?.transportOverride;
   bool _saving = false;
 
   @override
@@ -75,6 +77,7 @@ class _TripFormState extends State<TripForm> {
       albumPhotoIds: previous?.albumPhotoIds ?? const [],
       excludedPhotoIds: _excludedPhotoIds.toList(growable: false),
       coverPhotoId: _coverPhotoId,
+      transportOverride: _transportOverride,
     );
   }
 
@@ -129,6 +132,7 @@ class _TripFormState extends State<TripForm> {
         albumPhotoIds: previous?.albumPhotoIds ?? [],
         excludedPhotoIds: _excludedPhotoIds.toList(growable: false),
         coverPhotoId: _coverPhotoId,
+        transportOverride: _transportOverride,
       ),
     );
   }
@@ -138,6 +142,9 @@ class _TripFormState extends State<TripForm> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final localizations = MaterialLocalizations.of(context);
+    final discardedStops = cleanTripStops(
+      widget.trip?.stops ?? const [],
+    ).discarded.length;
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
@@ -213,7 +220,52 @@ class _TripFormState extends State<TripForm> {
                         );
                       },
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 14),
+                    Text(
+                      'Transporte',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: [
+                        ChoiceChip(
+                          key: const ValueKey('transport-auto'),
+                          label: const Text('Automático'),
+                          selected: _transportOverride == null,
+                          onSelected: _saving
+                              ? null
+                              : (_) =>
+                                    setState(() => _transportOverride = null),
+                        ),
+                        for (final option in TripTransport.values)
+                          ChoiceChip(
+                            key: ValueKey('transport-${option.name}'),
+                            label: Text(option.label),
+                            selected: _transportOverride == option,
+                            onSelected: _saving
+                                ? null
+                                : (_) => setState(
+                                    () => _transportOverride = option,
+                                  ),
+                          ),
+                      ],
+                    ),
+                    if (discardedStops > 0) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        discardedStops == 1
+                            ? 'Se ignorará 1 ubicación dudosa en la ruta y las estadísticas. Tus fotos no se borran.'
+                            : 'Se ignorarán $discardedStops ubicaciones dudosas en la ruta y las estadísticas. Tus fotos no se borran.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 20),
                     FilledButton.icon(
                       onPressed: _saving ? null : _save,
                       style: FilledButton.styleFrom(

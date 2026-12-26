@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -77,48 +78,97 @@ class WrappedVideoExporter {
       );
       started = true;
       int? preparedMoment;
-      for (var index = 0; index < frames; index++) {
-        if (isCancelled()) throw const VideoExportCancelled();
-        final time = index / (frames - 1);
-        final frame = renderer.timeline.at(time);
-        if (preparedMoment != frame.index) {
-          await renderer.prepareMoment(frame.index);
-          renderer.retainMoments({frame.index});
-          preparedMoment = frame.index;
-          if (isCancelled()) throw const VideoExportCancelled();
+      int? previousMoment;
+      // Keep at most two frames in flight so Dart can paint the next frame
+      // while the platform converts and feeds the previous one to MediaCodec.
+      const maxFramesInFlight = 2;
+      final pendingFrames = <_PendingFrame>[];
+      Future<void> waitOldestPending() async {
+        while (pendingFrames.length >= maxFramesInFlight) {
+          await pendingFrames.removeAt(0).wait();
         }
-        final recorder = ui.PictureRecorder();
-        final canvas = ui.Canvas(recorder);
-        renderer.paint(canvas, renderer.size, time);
-        final picture = recorder.endRecording();
-        try {
-          final image = await picture.toImage(renderer.width, renderer.height);
-          try {
-            final bytes = await image.toByteData(
-              format: ui.ImageByteFormat.rawRgba,
-            );
-            if (bytes == null) {
-              throw StateError('No se pudo renderizar un fotograma.');
+      }
+
+      try {
+        for (var index = 0; index < frames; index++) {
+          if (isCancelled()) throw const VideoExportCancelled();
+          final time = index / (frames - 1);
+          final frame = renderer.timeline.at(time);
+          if (preparedMoment != frame.index) {
+            await renderer.prepareMoment(frame.index);
+            previousMoment = preparedMoment;
+            preparedMoment = frame.index;
+            renderer.retainMoments({
+              frame.index,
+              if (previousMoment != null) previousMoment,
+            });
+            if (isCancelled()) throw const VideoExportCancelled();
+          }
+          if (previousMoment != null) {
+            final elapsedUs =
+                (frame.moment.duration.inMicroseconds * frame.progress).round();
+            if (elapsedUs >=
+                JourneyRenderer.sceneTransitionDuration.inMicroseconds) {
+              renderer.retainMoments({frame.index});
+              previousMoment = null;
             }
-            await FlutterQuickVideoEncoder.appendVideoFrame(
-              bytes.buffer.asUint8List(
-                bytes.offsetInBytes,
-                bytes.lengthInBytes,
-              ),
+          }
+          final recorder = ui.PictureRecorder();
+          final canvas = ui.Canvas(recorder);
+          renderer.paint(canvas, renderer.size, time);
+          final picture = recorder.endRecording();
+          try {
+            final image = await picture.toImage(
+              renderer.width,
+              renderer.height,
             );
-            if (audioPcm != null) {
-              final start = index * audioFrameBytes;
-              await FlutterQuickVideoEncoder.appendAudioFrame(
-                audioPcm.sublist(start, start + audioFrameBytes),
+            try {
+              final bytes = await image.toByteData(
+                format: ui.ImageByteFormat.rawRgba,
               );
+              if (bytes == null) {
+                throw StateError('No se pudo renderizar un fotograma.');
+              }
+              final List<Future<void>> calls = [
+                FlutterQuickVideoEncoder.appendVideoFrame(
+                  bytes.buffer.asUint8List(
+                    bytes.offsetInBytes,
+                    bytes.lengthInBytes,
+                  ),
+                ),
+              ];
+              if (audioPcm != null) {
+                final start = index * audioFrameBytes;
+                calls.add(
+                  FlutterQuickVideoEncoder.appendAudioFrame(
+                    audioPcm.sublist(start, start + audioFrameBytes),
+                  ),
+                );
+              }
+              pendingFrames.add(
+                _PendingFrame(Future.wait<void>(calls).then((_) {})),
+              );
+              await waitOldestPending();
+            } finally {
+              image.dispose();
             }
           } finally {
-            image.dispose();
+            picture.dispose();
           }
-        } finally {
-          picture.dispose();
+          if (index % 5 == 0) onProgress((index + 1) / frames);
         }
-        if (index % 5 == 0) onProgress((index + 1) / frames);
+        while (pendingFrames.isNotEmpty) {
+          await pendingFrames.removeAt(0).wait();
+        }
+      } finally {
+        // Consume any outstanding callbacks so errors never go unhandled.
+        for (final pending in pendingFrames) {
+          try {
+            await pending.wait();
+          } catch (_) {
+            // The main export error (if any) is propagated separately.
+          }
+        }
       }
       started = false;
       await FlutterQuickVideoEncoder.finish();
@@ -141,6 +191,34 @@ class WrappedVideoExporter {
           _encoding = false;
         }
       }
+    }
+  }
+}
+
+class _PendingFrame {
+  _PendingFrame(Future<void> future) {
+    future
+        .then<void>(
+          (_) {},
+          onError: (Object error, StackTrace stack) {
+            _error = error;
+            _stack = stack;
+          },
+        )
+        .whenComplete(() {
+          if (!_done.isCompleted) _done.complete();
+        });
+  }
+
+  final Completer<void> _done = Completer<void>();
+  Object? _error;
+  StackTrace? _stack;
+
+  Future<void> wait() async {
+    await _done.future;
+    final error = _error;
+    if (error != null) {
+      Error.throwWithStackTrace(error, _stack ?? StackTrace.current);
     }
   }
 }

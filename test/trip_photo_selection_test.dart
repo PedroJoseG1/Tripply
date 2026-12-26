@@ -254,4 +254,42 @@ void main() {
     expect(find.text('Fotos del viaje'), findsOneWidget);
     expect(find.text('3 de 4 fotos incluidas'), findsOneWidget);
   });
+
+  testWidgets('Trip form saves the manual transport override', (tester) async {
+    final trip = _sampleTrip();
+    Trip? saved;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: TripplyTheme.light,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () async {
+                  saved = await Navigator.of(context).push<Trip>(
+                    MaterialPageRoute(builder: (_) => TripForm(trip: trip)),
+                  );
+                },
+                child: const Text('editar'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('editar'));
+    await tester.pumpAndSettle();
+
+    final plane = find.byKey(const ValueKey('transport-plane'));
+    await tester.ensureVisible(plane);
+    await tester.pumpAndSettle();
+    await tester.tap(plane);
+    await tester.pumpAndSettle();
+    final save = find.text('Guardar viaje');
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pumpAndSettle();
+    expect(saved?.transportOverride, TripTransport.plane);
+  });
 }

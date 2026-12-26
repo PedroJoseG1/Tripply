@@ -6,6 +6,7 @@ import 'package:tripply/wrapped/travel_wrapped.dart';
 import 'package:tripply/wrapped/video/wrapped_video_format.dart';
 import 'package:tripply/wrapped/video/wrapped_video_options.dart';
 import 'package:tripply/wrapped/video/wrapped_video_options_store.dart';
+import 'package:tripply/wrapped/video/wrapped_video_style.dart';
 import 'package:tripply/wrapped/video/wrapped_video_theme.dart';
 
 TravelWrapped _wrappedWithPhotos(List<String> ids) => TravelWrapped.create(
@@ -33,6 +34,10 @@ void main() {
     expect(options.format.id, 'vertical');
     expect(options.format.width, 720);
     expect(options.format.height, 1280);
+    expect(options.styleId, defaultVideoStyleId);
+    expect(options.style.id, 'cinematic');
+    expect(options.mapStyleId, defaultMapStyleId);
+    expect(options.mapStyle.id, 'ember');
     expect(options.withFormat('square').format.aspectRatio, 1);
     expect(options.withFormat('unknown').formatId, 'vertical');
     expect(options.withTitle('   ').title, isNull);
@@ -42,6 +47,45 @@ void main() {
     );
     final longTitle = options.withTitle('a' * 60).title!;
     expect(longTitle.length, WrappedVideoOptions.maxTitleLength);
+  });
+
+  test('Video styles bundle theme, map look and layout coherently', () {
+    expect(wrappedVideoStyles.map((style) => style.id), [
+      'cinematic',
+      'polaroid',
+      'darkMap',
+    ]);
+    expect(
+      wrappedVideoStyles.map((style) => style.layout).toSet(),
+      hasLength(3),
+    );
+    expect(wrappedVideoMapStyles.map((style) => style.id), [
+      'ember',
+      'light',
+      'dark',
+    ]);
+    const options = WrappedVideoOptions();
+    final polaroid = options.withStyle('polaroid');
+    expect(polaroid.styleId, 'polaroid');
+    expect(polaroid.themeId, 'postal');
+    expect(polaroid.mapStyleId, 'light');
+    expect(polaroid.style.layout, WrappedVideoPhotoLayout.polaroid);
+
+    final dark = options.withStyle('darkMap');
+    expect(dark.styleId, 'darkMap');
+    expect(dark.themeId, 'noche');
+    expect(dark.mapStyleId, 'dark');
+    expect(dark.style.layout, WrappedVideoPhotoLayout.splitMapPhoto);
+
+    final customMap = options.withMapStyle('light');
+    expect(customMap.mapStyleId, 'light');
+    expect(customMap.styleId, 'cinematic');
+    expect(options.withStyle('unknown').styleId, 'cinematic');
+    expect(options.withMapStyle('unknown').mapStyleId, defaultMapStyleId);
+    expect(
+      WrappedVideoOptions.fromJson(options.withStyle('polaroid').toJson()),
+      options.withStyle('polaroid'),
+    );
   });
 
   test('Options serialize and sanitize unknown themes and cover photos', () {

@@ -75,7 +75,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
   MusicSelection _music = MusicSelection.none;
   WrappedVideoOptions _videoOptions = const WrappedVideoOptions();
   final Set<int> _loadingMoments = {};
-  int _visibleMoment = 0;
+  Set<int> _keptMoments = {};
   String? _previewLoadedKey;
   String? _previewLoadingKey;
   bool _previewFailed = false;
@@ -95,7 +95,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     _previewLoadingKey = null;
     _previewFailed = false;
     _loadingMoments.clear();
-    _visibleMoment = 0;
+    _keptMoments = {};
     unawaited(_guardPreview(_preview.stop));
     JourneyRenderer? renderer;
     try {
@@ -148,6 +148,27 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     }
   }
 
+  Set<int> _momentsToKeep(JourneyRenderer renderer, double time) {
+    final frame = renderer.timeline.at(time);
+    final current = frame.index;
+    final next = current + 1 < renderer.timeline.moments.length
+        ? current + 1
+        : null;
+    final keep = <int>{current, if (next != null) next};
+    final elapsedUs = (frame.moment.duration.inMicroseconds * frame.progress)
+        .round();
+    if (current > 0 &&
+        elapsedUs <
+            JourneyRenderer.sceneTransitionDuration.inMicroseconds +
+                const Duration(milliseconds: 80).inMicroseconds) {
+      keep.add(current - 1);
+    }
+    return keep;
+  }
+
+  bool _sameMoments(Set<int> a, Set<int> b) =>
+      a.length == b.length && a.containsAll(b);
+
   void _onPlaybackTick() {
     final renderer = _renderer;
     if (renderer == null || _loading) return;
@@ -156,9 +177,10 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     final next = current + 1 < renderer.timeline.moments.length
         ? current + 1
         : null;
-    if (current != _visibleMoment) {
-      _visibleMoment = current;
-      renderer.retainMoments({current, if (next != null) next});
+    final keep = _momentsToKeep(renderer, _playback.value);
+    if (!_sameMoments(keep, _keptMoments)) {
+      _keptMoments = keep;
+      renderer.retainMoments(keep);
     }
     _ensureMoment(current);
     if (next != null && frame.progress >= .35) {
@@ -186,11 +208,9 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     }
     _loadingMoments.remove(index);
     if (!mounted || _exporting) return;
-    final frame = renderer.timeline.at(_playback.value);
-    final next = frame.index + 1 < renderer.timeline.moments.length
-        ? frame.index + 1
-        : null;
-    renderer.retainMoments({frame.index, if (next != null) next});
+    final keep = _momentsToKeep(renderer, _playback.value);
+    _keptMoments = keep;
+    renderer.retainMoments(keep);
     setState(() {});
   }
 
@@ -199,6 +219,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     if (renderer == null || next == _videoOptions) return;
     setState(() => _videoOptions = next);
     renderer.updateOptions(next);
+    _keptMoments = {};
     final frame = renderer.timeline.at(_playback.value);
     final nextIndex = frame.index + 1 < renderer.timeline.moments.length
         ? frame.index + 1
@@ -965,7 +986,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
             _buildMusicSelector(theme, colors),
             const SizedBox(height: 10),
             Text(
-              'Recorridos y medios de transporte estimados · vídeo ${_videoOptions.format.name.toLowerCase()} ${_videoOptions.format.aspectLabel}',
+              'Vista previa idéntica al MP4 · ${_videoOptions.style.name} · ${_videoOptions.mapStyle.name} · ${_videoOptions.format.name.toLowerCase()} ${_videoOptions.format.aspectLabel}',
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
@@ -1194,12 +1215,50 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                       ),
                     ),
                   ),
+                  if (!widget.example) _buildReviewNotice(context),
                   _buildControls(context),
                 ],
               ),
       ),
     ),
   );
+
+  Widget _buildReviewNotice(BuildContext context) {
+    final renderer = _renderer;
+    if (renderer == null) return const SizedBox.shrink();
+    final discarded = renderer.timeline.scenes.fold<int>(
+      0,
+      (sum, scene) => sum + scene.discardedStops.length,
+    );
+    if (discarded <= 0) return const SizedBox.shrink();
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: colors.outlineVariant),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.location_off_outlined, size: 18, color: colors.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                discarded == 1
+                    ? 'Se ha ignorado 1 ubicación dudosa en la ruta y las estadísticas. Tus fotos no se han modificado.'
+                    : 'Se han ignorado $discarded ubicaciones dudosas en la ruta y las estadísticas. Tus fotos no se han modificado.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _PlayButton extends StatelessWidget {

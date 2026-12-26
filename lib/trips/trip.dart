@@ -2,6 +2,16 @@ import 'dart:math' as math;
 
 enum TripSource { manual, gallery }
 
+enum TripTransport { car, plane, boat }
+
+extension TripTransportLabel on TripTransport {
+  String get label => switch (this) {
+    TripTransport.car => 'Coche',
+    TripTransport.plane => 'Avión',
+    TripTransport.boat => 'Barco',
+  };
+}
+
 enum ConfirmedPhotoSource { whatsapp, timeline }
 
 class GeoPoint {
@@ -58,6 +68,7 @@ class Trip {
     this.albumPhotoIds = const [],
     this.excludedPhotoIds = const [],
     this.coverPhotoId,
+    this.transportOverride,
   });
 
   final String id;
@@ -78,6 +89,9 @@ class Trip {
 
   /// User-selected trip cover (must be included in [allPhotoIds] to apply).
   final String? coverPhotoId;
+
+  /// Manual transport choice; null lets the app classify automatically.
+  final TripTransport? transportOverride;
 
   int get timelinePhotoCount => confirmedPhotos
       .where((photo) => photo.source == ConfirmedPhotoSource.timeline)
@@ -149,6 +163,7 @@ class Trip {
     albumPhotoIds: albumPhotoIds,
     excludedPhotoIds: excludedPhotoIds,
     coverPhotoId: coverPhotoId,
+    transportOverride: transportOverride,
   );
 
   Trip withConfirmedPhotos(
@@ -169,6 +184,7 @@ class Trip {
     albumPhotoIds: albumPhotoIds,
     excludedPhotoIds: excludedPhotoIds,
     coverPhotoId: coverPhotoId,
+    transportOverride: transportOverride,
   );
 
   Trip withAlbum(String name, Iterable<String> ids) => Trip(
@@ -186,6 +202,7 @@ class Trip {
     albumPhotoIds: {...albumPhotoIds, ...ids}.toList(),
     excludedPhotoIds: excludedPhotoIds,
     coverPhotoId: coverPhotoId,
+    transportOverride: transportOverride,
   );
 
   /// Returns a copy with the user-selected photos, excluded photos and cover.
@@ -224,6 +241,7 @@ class Trip {
       albumPhotoIds: albumPhotoIds,
       excludedPhotoIds: List.unmodifiable(excluded),
       coverPhotoId: cover,
+      transportOverride: transportOverride,
     );
   }
 
@@ -242,6 +260,7 @@ class Trip {
     'albumPhotoIds': albumPhotoIds,
     'excludedPhotoIds': excludedPhotoIds,
     'coverPhotoId': coverPhotoId,
+    'transportOverride': transportOverride?.name,
   };
 
   factory Trip.fromJson(Map<String, dynamic> json) => Trip(
@@ -267,6 +286,9 @@ class Trip {
       json['excludedPhotoIds'] as List? ?? [],
     ),
     coverPhotoId: json['coverPhotoId'] as String?,
+    transportOverride: _tripTransportFromName(
+      json['transportOverride'] as String?,
+    ),
   );
 }
 
@@ -298,4 +320,11 @@ class ConfirmedPhoto {
         ? ConfirmedPhotoSource.whatsapp
         : ConfirmedPhotoSource.values.byName(json['source'] as String),
   );
+}
+
+TripTransport? _tripTransportFromName(String? value) {
+  for (final transport in TripTransport.values) {
+    if (transport.name == value) return transport;
+  }
+  return null;
 }

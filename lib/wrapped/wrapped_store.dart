@@ -26,4 +26,13 @@ class WrappedStore {
       jsonEncode(updated.map((item) => item.toJson()).toList()),
     );
   }
+
+  Future<void> delete(String id) async {
+    final existing = await load();
+    final updated = existing.where((item) => item.id != id).toList();
+    await _preferences.setString(
+      _key,
+      jsonEncode(updated.map((item) => item.toJson()).toList()),
+    );
+  }
 }

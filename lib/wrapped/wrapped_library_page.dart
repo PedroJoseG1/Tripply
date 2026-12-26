@@ -18,6 +18,49 @@ class WrappedLibraryPage extends StatefulWidget {
 class _WrappedLibraryPageState extends State<WrappedLibraryPage> {
   late Future<List<TravelWrapped>> _wrappeds = widget.store.load();
 
+  Future<void> _confirmDelete(
+    BuildContext context,
+    TravelWrapped wrapped,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('¿Eliminar este Wrapped?'),
+        content: Text(
+          'Se eliminará «Wrapped ${wrapped.year}» de tu dispositivo. Tus viajes y fotos no se borrarán.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    try {
+      await widget.store.delete(wrapped.id);
+      if (!mounted) return;
+      setState(() {
+        _wrappeds = widget.store.load();
+      });
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Wrapped eliminado.')));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se pudo eliminar el Wrapped. Inténtalo de nuevo.'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -58,8 +101,9 @@ class _WrappedLibraryPageState extends State<WrappedLibraryPage> {
                       ),
                       const SizedBox(height: 4),
                       TextButton(
-                        onPressed: () =>
-                            setState(() => _wrappeds = widget.store.load()),
+                        onPressed: () => setState(() {
+                          _wrappeds = widget.store.load();
+                        }),
                         child: const Text('Reintentar'),
                       ),
                     ],
@@ -178,7 +222,17 @@ class _WrappedLibraryPageState extends State<WrappedLibraryPage> {
                                     ],
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: 4),
+                                IconButton(
+                                  key: ValueKey('delete-wrapped-${wrapped.id}'),
+                                  tooltip: 'Eliminar Wrapped',
+                                  onPressed: () =>
+                                      _confirmDelete(context, wrapped),
+                                  icon: Icon(
+                                    Icons.delete_outline_rounded,
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
                                 Container(
                                   width: 34,
                                   height: 34,

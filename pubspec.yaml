@@ -39,7 +39,9 @@ dependencies:
   photo_manager: ^3.12.0
   shared_preferences: ^2.5.6
   geocoding: ^5.1.0
-  flutter_quick_video_encoder: ^1.7.2
+  # Local copy with a faster RGBA -> YUV conversion on Android.
+  flutter_quick_video_encoder:
+    path: third_party/flutter_quick_video_encoder
   share_plus: ^13.3.1
   path_provider: ^2.1.6
   file_picker: ^13.6.3

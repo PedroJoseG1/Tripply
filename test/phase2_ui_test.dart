@@ -19,6 +19,9 @@ class _EmptyWrappedStore implements WrappedStore {
 
   @override
   Future<void> save(TravelWrapped wrapped) async {}
+
+  @override
+  Future<void> delete(String id) async {}
 }
 
 void main() {
