@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tripply/main.dart';
 import 'package:tripply/onboarding/onboarding_store.dart';
+import 'package:tripply/trips/detection_settings.dart';
 import 'package:tripply/trips/gallery_service.dart';
 import 'package:tripply/trips/trip.dart';
 import 'package:tripply/trips/trip_store.dart';
@@ -97,6 +98,12 @@ class FakeGallery implements GalleryService {
 
   @override
   Future<void> openSettings() async {}
+
+  @override
+  void configureDetection(DetectionSettings settings) {}
+
+  @override
+  void cancelScan() {}
 }
 
 class ProgressGallery implements GalleryService {
@@ -114,6 +121,12 @@ class ProgressGallery implements GalleryService {
 
   @override
   Future<void> openSettings() async {}
+
+  @override
+  void configureDetection(DetectionSettings settings) {}
+
+  @override
+  void cancelScan() {}
 }
 
 Future<void> selectWrappedYear(WidgetTester tester, int year) async {

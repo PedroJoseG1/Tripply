@@ -2,16 +2,23 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:photo_manager/photo_manager.dart';
 
+import 'album_trip_detector.dart';
+import 'detection_settings.dart';
+import 'original_photo_metadata.dart';
+import 'photo_metadata.dart';
+import 'photo_source_classifier.dart';
 import 'place_resolver.dart';
 import 'trip.dart';
-import 'trip_detector.dart';
+import 'trip_detection_engine.dart';
 import 'whatsapp_correlation.dart';
-import 'album_trip_detector.dart';
-import 'original_photo_metadata.dart';
 import '../timeline/timeline_history.dart';
 import '../timeline/local_place_resolver.dart';
 
 enum GalleryAccess { denied, limited, full }
+
+class GalleryScanCancelled implements Exception {
+  const GalleryScanCancelled();
+}
 
 class GalleryProgress {
   const GalleryProgress(this.message, this.value);
@@ -31,6 +38,10 @@ class GalleryScan {
     this.oldestPhotoDate,
     this.hasMediaLocationAccess,
     this.timelineMatches = const [],
+    this.homePoint,
+    this.homeLabel,
+    this.homeInferred = false,
+    this.ignoredPhotoCount = 0,
   });
 
   final GalleryAccess access;
@@ -42,9 +53,16 @@ class GalleryScan {
   final DateTime? oldestPhotoDate;
   final bool? hasMediaLocationAccess;
   final List<PhotoMetadata> timelineMatches;
+  final GeoPoint? homePoint;
+  final String? homeLabel;
+  final bool homeInferred;
+  final int ignoredPhotoCount;
 }
 
 class GalleryService {
+  GalleryService({DetectionSettingsStore? settingsStore})
+    : _settingsStore = settingsStore ?? DetectionSettingsStore();
+
   static const _permission = PermissionRequestOption(
     androidPermission: AndroidPermission(
       type: RequestType.image,
@@ -52,11 +70,30 @@ class GalleryService {
     ),
   );
 
+  final DetectionSettingsStore _settingsStore;
+  DetectionSettings? _settingsOverride;
+  bool _cancelRequested = false;
+
+  void configureDetection(DetectionSettings settings) {
+    _settingsOverride = settings;
+  }
+
+  void cancelScan() {
+    _cancelRequested = true;
+  }
+
   Future<GalleryScan> scan({
     required ValueChanged<GalleryProgress> onProgress,
     TimelineHistory? timeline,
   }) async {
+    _cancelRequested = false;
+    final settings = _settingsOverride ?? await _settingsStore.load();
+    void checkCancelled() {
+      if (_cancelRequested) throw const GalleryScanCancelled();
+    }
+
     await PhotoManager.requestPermissionExtend(requestOption: _permission);
+    checkCancelled();
     final permission = await PhotoManager.getPermissionState(
       requestOption: _permission,
     );
@@ -67,11 +104,12 @@ class GalleryService {
     final metadataReader = OriginalPhotoMetadataReader();
     onProgress(
       const GalleryProgress(
-        'Comprobando permiso de ubicación de las fotos…',
+        'Comprobando permiso de ubicación de las fotos.',
         0,
       ),
     );
     final hasMediaLocationAccess = await metadataReader.requestLocationAccess();
+    checkCancelled();
     if (hasMediaLocationAccess == null &&
         !kIsWeb &&
         defaultTargetPlatform == TargetPlatform.android) {
@@ -95,6 +133,7 @@ class GalleryService {
     final seen = <String>{};
     DateTime? oldestPhotoDate;
     for (var start = 0; start < count; start += pageSize) {
+      checkCancelled();
       final end = (start + pageSize).clamp(0, count);
       final assets = await PhotoManager.getAssetListRange(
         start: start,
@@ -111,9 +150,9 @@ class GalleryService {
           oldestPhotoDate = date;
         }
       }
-      // Read small batches of EXIF locations without loading image bytes or
-      // requesting thousands of native operations at once.
+      // Read small batches of metadata without loading image bytes.
       for (var offset = 0; offset < assets.length; offset += 8) {
+        checkCancelled();
         final batch = assets
             .skip(offset)
             .take(8)
@@ -145,19 +184,34 @@ class GalleryService {
       }
     }
 
-    onProgress(const GalleryProgress('Revisando álbumes de la galería…', .8));
+    checkCancelled();
+    onProgress(const GalleryProgress('Revisando álbumes de la galería.', .8));
     final albums = await _readAlbums(seen, onProgress);
-    onProgress(const GalleryProgress('Identificando viajes…', .92));
-    final detected = detectAlbumTrips(
-      await compute(_detect, records),
+    checkCancelled();
+    onProgress(const GalleryProgress('Filtrando y agrupando viajes.', .9));
+    final detection = await compute(
+      detectTripsInBackground,
+      TripDetectionInput(
+        photos: records,
+        settings: settings,
+        timelineRecords: timeline?.records ?? const [],
+      ),
+    );
+    checkCancelled();
+    onProgress(const GalleryProgress('Identificando viajes.', .94));
+    final albumTrips = detectAlbumTrips(
+      detection.trips,
       albums,
       records,
-    );
+    ).where((trip) => !settings.isRejected(trip)).toList();
+
     final trips = <Trip>[];
     final names = <String, String>{};
     final resolver = PlaceResolver();
     LocalPlaceResolver? localPlaces;
-    if (detected.any((trip) => trip.timelinePhotoCount > 0)) {
+    if (albumTrips.any(
+      (trip) => trip.timelinePhotoCount > 0 || trip.isTimelineDerived,
+    )) {
       try {
         localPlaces = await LocalPlaceResolver.load();
       } catch (_) {
@@ -165,17 +219,19 @@ class GalleryService {
       }
     }
     onProgress(
-      GalleryProgress('Resolviendo destinos: 0 de ${detected.length}', .94),
+      GalleryProgress('Resolviendo destinos: 0 de ${albumTrips.length}', .95),
     );
-    for (final trip in detected) {
+    for (final trip in albumTrips) {
+      checkCancelled();
       if (trip.stops.isEmpty) {
         trips.add(trip);
       } else {
         final point = trip.stops.first;
-        final key = '${trip.timelinePhotoCount > 0}:${point.label}';
+        final key =
+            '${trip.timelinePhotoCount > 0 || trip.isTimelineDerived}:${point.label}';
         final name =
             names[key] ??
-            (trip.timelinePhotoCount > 0
+            (trip.timelinePhotoCount > 0 || trip.isTimelineDerived
                 ? localPlaces?.nameFor(point) ?? point.label
                 : await resolver.nameFor(point));
         names[key] = name;
@@ -183,11 +239,19 @@ class GalleryService {
       }
       onProgress(
         GalleryProgress(
-          'Resolviendo destinos: ${trips.length} de ${detected.length}',
-          .94 + .06 * trips.length / detected.length,
+          'Resolviendo destinos: ${trips.length} de ${albumTrips.length}',
+          .95 + .04 * trips.length / albumTrips.length,
         ),
       );
     }
+    String? homeLabel = settings.hasManualHome ? settings.homeLabel : null;
+    if (detection.homePoint != null &&
+        (homeLabel == null || homeLabel.isEmpty)) {
+      homeLabel =
+          localPlaces?.nameFor(detection.homePoint!) ??
+          await resolver.nameFor(detection.homePoint!);
+    }
+    checkCancelled();
     onProgress(const GalleryProgress('Análisis completado', 1));
 
     return GalleryScan(
@@ -200,6 +264,10 @@ class GalleryService {
       oldestPhotoDate: oldestPhotoDate,
       hasMediaLocationAccess: hasMediaLocationAccess,
       timelineMatches: records.where((record) => record.fromTimeline).toList(),
+      homePoint: detection.homePoint,
+      homeLabel: homeLabel,
+      homeInferred: detection.homeInferred,
+      ignoredPhotoCount: detection.ignoredPhotos.length,
     );
   }
 
@@ -224,6 +292,7 @@ class GalleryService {
           .where((path) => !path.isAll && albumPlaceQuery(path.name) != null)
           .toList();
       for (var index = 0; index < candidates.length; index++) {
+        if (_cancelRequested) throw const GalleryScanCancelled();
         final path = candidates[index];
         try {
           final query = albumPlaceQuery(path.name)!;
@@ -235,6 +304,7 @@ class GalleryService {
           final count = await path.assetCountAsync;
           final dates = <String, DateTime>{};
           for (var start = 0; start < count; start += 100) {
+            if (_cancelRequested) throw const GalleryScanCancelled();
             final assets = await path.getAssetListPaged(
               page: start ~/ 100,
               size: 100,
@@ -284,54 +354,72 @@ class GalleryService {
         asset.createDateSecond == null || asset.createDateSecond == 0
         ? null
         : asset.createDateTime;
+    String? title;
+    try {
+      title = asset.title ?? await asset.titleAsync;
+    } on PlatformException {
+      title = asset.title;
+    }
+    final relativePath = asset.relativePath;
+    final sourceKind = classifyPhotoSource(
+      title: title,
+      relativePath: relativePath,
+    );
     var takenAt = galleryDate;
     DateTime? originalDate;
-    if (allowLocation) {
+    GeoPoint? point;
+    if (sourceKind == PhotoSourceKind.camera && allowLocation) {
       final metadata = await reader.read(asset);
       originalDate = metadata.capturedAt;
       takenAt = originalDate != null && !originalDate.isAfter(DateTime.now())
           ? originalDate
           : galleryDate;
-      final point = metadata.location;
-      if (point != null) {
-        if (takenAt != null && !takenAt.isAfter(DateTime.now())) {
-          return PhotoMetadata(id: asset.id, takenAt: takenAt, location: point);
-        }
-        return null;
-      }
+      point = metadata.location;
     }
+    if (sourceKind == PhotoSourceKind.camera &&
+        point != null &&
+        point.isValid &&
+        takenAt != null &&
+        !takenAt.isAfter(DateTime.now())) {
+      return PhotoMetadata(
+        id: asset.id,
+        takenAt: takenAt,
+        location: point,
+        sourceKind: PhotoSourceKind.camera,
+      );
+    }
+
+    // Screenshots, downloads and received images never provide trusted GPS.
     WhatsAppPhoto? whatsapp;
     try {
       whatsapp = WhatsAppPhoto.fromAsset(
         id: asset.id,
-        name: asset.title ?? await asset.titleAsync,
-        path: asset.relativePath,
+        name: title ?? await asset.titleAsync,
+        path: relativePath,
         galleryDate: takenAt,
       );
     } on PlatformException {
       // The timeline can still be matched using the available capture date.
     }
-    if (timeline != null) {
-      final date = whatsapp != null && originalDate == null
-          ? whatsapp.date
-          : takenAt;
+    if (whatsapp != null) return whatsapp;
+
+    // A camera photo without GPS can be proposed using Timeline dates/places,
+    // but detection ignores fromTimeline photos as stop creators.
+    if (sourceKind == PhotoSourceKind.camera && timeline != null) {
+      final date = takenAt;
       if (date != null && !date.isAfter(DateTime.now())) {
-        final location = whatsapp != null && originalDate == null
-            ? timeline.locationOnDay(date)
-            : timeline.locationAt(date);
+        final location = timeline.locationAt(date);
         if (location != null) {
           return PhotoMetadata(
             id: asset.id,
             takenAt: date,
             location: location,
             fromTimeline: true,
+            sourceKind: PhotoSourceKind.camera,
           );
         }
       }
     }
-    return whatsapp;
+    return null;
   }
 }
-
-List<Trip> _detect(List<PhotoMetadata> photos) =>
-    const TripDetector().detect(photos);

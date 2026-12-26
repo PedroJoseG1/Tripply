@@ -4,6 +4,16 @@ enum TripSource { manual, gallery }
 
 enum TripTransport { car, plane, boat }
 
+enum TripConfidence { high, medium, low }
+
+extension TripConfidenceLabel on TripConfidence {
+  String get label => switch (this) {
+    TripConfidence.high => 'Alta',
+    TripConfidence.medium => 'Media',
+    TripConfidence.low => 'Baja',
+  };
+}
+
 extension TripTransportLabel on TripTransport {
   String get label => switch (this) {
     TripTransport.car => 'Coche',
@@ -69,6 +79,9 @@ class Trip {
     this.excludedPhotoIds = const [],
     this.coverPhotoId,
     this.transportOverride,
+    this.isDayTrip = false,
+    this.confidence,
+    this.isTimelineDerived = false,
   });
 
   final String id;
@@ -92,6 +105,15 @@ class Trip {
 
   /// Manual transport choice; null lets the app classify automatically.
   final TripTransport? transportOverride;
+
+  /// True for a same-day outing outside the home radius.
+  final bool isDayTrip;
+
+  /// Detection confidence. null for manually created trips.
+  final TripConfidence? confidence;
+
+  /// True when dates/stops were derived from imported Google Timeline.
+  final bool isTimelineDerived;
 
   int get timelinePhotoCount => confirmedPhotos
       .where((photo) => photo.source == ConfirmedPhotoSource.timeline)
@@ -148,6 +170,31 @@ class Trip {
     return [cover, ...included.where((id) => id != cover)];
   }
 
+  Trip withDetails({
+    String? destination,
+    DateTime? startDate,
+    DateTime? endDate,
+    bool? isDayTrip,
+  }) => Trip(
+    id: id,
+    destination: destination ?? this.destination,
+    origin: origin,
+    startDate: startDate ?? this.startDate,
+    endDate: endDate ?? this.endDate,
+    source: source,
+    originPoint: originPoint,
+    stops: stops,
+    photoIds: photoIds,
+    confirmedPhotos: confirmedPhotos,
+    albumName: albumName,
+    albumPhotoIds: albumPhotoIds,
+    excludedPhotoIds: excludedPhotoIds,
+    coverPhotoId: coverPhotoId,
+    transportOverride: transportOverride,
+    isDayTrip: isDayTrip ?? this.isDayTrip,
+    confidence: confidence,
+    isTimelineDerived: isTimelineDerived,
+  );
   Trip withDestination(String name) => Trip(
     id: id,
     destination: name,
@@ -164,6 +211,9 @@ class Trip {
     excludedPhotoIds: excludedPhotoIds,
     coverPhotoId: coverPhotoId,
     transportOverride: transportOverride,
+    isDayTrip: isDayTrip,
+    confidence: confidence,
+    isTimelineDerived: isTimelineDerived,
   );
 
   Trip withConfirmedPhotos(
@@ -185,6 +235,9 @@ class Trip {
     excludedPhotoIds: excludedPhotoIds,
     coverPhotoId: coverPhotoId,
     transportOverride: transportOverride,
+    isDayTrip: isDayTrip,
+    confidence: confidence,
+    isTimelineDerived: isTimelineDerived,
   );
 
   Trip withAlbum(String name, Iterable<String> ids) => Trip(
@@ -203,6 +256,9 @@ class Trip {
     excludedPhotoIds: excludedPhotoIds,
     coverPhotoId: coverPhotoId,
     transportOverride: transportOverride,
+    isDayTrip: isDayTrip,
+    confidence: confidence,
+    isTimelineDerived: isTimelineDerived,
   );
 
   /// Returns a copy with the user-selected photos, excluded photos and cover.
@@ -242,6 +298,9 @@ class Trip {
       excludedPhotoIds: List.unmodifiable(excluded),
       coverPhotoId: cover,
       transportOverride: transportOverride,
+      isDayTrip: isDayTrip,
+      confidence: confidence,
+      isTimelineDerived: isTimelineDerived,
     );
   }
 
@@ -261,6 +320,9 @@ class Trip {
     'excludedPhotoIds': excludedPhotoIds,
     'coverPhotoId': coverPhotoId,
     'transportOverride': transportOverride?.name,
+    'isDayTrip': isDayTrip,
+    'confidence': confidence?.name,
+    'isTimelineDerived': isTimelineDerived,
   };
 
   factory Trip.fromJson(Map<String, dynamic> json) => Trip(
@@ -289,6 +351,9 @@ class Trip {
     transportOverride: _tripTransportFromName(
       json['transportOverride'] as String?,
     ),
+    isDayTrip: json['isDayTrip'] == true,
+    confidence: _tripConfidenceFromName(json['confidence'] as String?),
+    isTimelineDerived: json['isTimelineDerived'] == true,
   );
 }
 
@@ -325,6 +390,13 @@ class ConfirmedPhoto {
 TripTransport? _tripTransportFromName(String? value) {
   for (final transport in TripTransport.values) {
     if (transport.name == value) return transport;
+  }
+  return null;
+}
+
+TripConfidence? _tripConfidenceFromName(String? value) {
+  for (final confidence in TripConfidence.values) {
+    if (confidence.name == value) return confidence;
   }
   return null;
 }
