@@ -8,14 +8,32 @@ class TravelWrapped {
     required this.createdAt,
     required Iterable<Trip> trips,
     Map<String, TripPath> recordedPaths = const {},
+    Map<String, List<TripPath>> routedLegs = const {},
+    this.hasNetworkRoutes = false,
+    Map<String, List<TripTransport>> legTransports = const {},
   }) : trips = List.unmodifiable(trips),
-       recordedPaths = Map.unmodifiable(recordedPaths);
+       recordedPaths = Map.unmodifiable(recordedPaths),
+       routedLegs = Map.unmodifiable({
+         for (final entry in routedLegs.entries)
+           entry.key: List<TripPath>.unmodifiable(entry.value),
+       }),
+       legTransports = Map.unmodifiable({
+         for (final entry in legTransports.entries)
+           entry.key: List<TripTransport>.unmodifiable(entry.value),
+       });
 
   final String id;
   final int year;
   final DateTime createdAt;
   final List<Trip> trips;
   final Map<String, TripPath> recordedPaths;
+
+  /// Vehicle geometry is separate from the original stops used to match photos.
+  final Map<String, List<TripPath>> routedLegs;
+  final bool hasNetworkRoutes;
+
+  /// Ordered choices for multi-leg trips, scoped to this Wrapped.
+  final Map<String, List<TripTransport>> legTransports;
 
   int get photoCount => trips.expand((trip) => trip.allPhotoIds).toSet().length;
 
@@ -54,12 +72,43 @@ class TravelWrapped {
       'recordedPaths': recordedPaths.map(
         (id, path) => MapEntry(id, path.toJson()),
       ),
+    if (routedLegs.isNotEmpty)
+      'routedLegs': {
+        for (final entry in routedLegs.entries)
+          entry.key: [for (final leg in entry.value) leg.toJson()],
+      },
+    if (hasNetworkRoutes) 'hasNetworkRoutes': true,
+    if (legTransports.isNotEmpty)
+      'legTransports': {
+        for (final entry in legTransports.entries)
+          entry.key: [for (final mode in entry.value) mode.name],
+      },
   };
 
   factory TravelWrapped.fromJson(Map<String, dynamic> json) => TravelWrapped(
     id: json['id'] as String,
     year: json['year'] as int,
     createdAt: DateTime.parse(json['createdAt'] as String),
+    hasNetworkRoutes: json['hasNetworkRoutes'] == true,
+    routedLegs: {
+      for (final entry
+          in (json['routedLegs'] as Map<String, dynamic>? ?? {}).entries)
+        if (entry.value is List)
+          entry.key: [
+            for (final leg in entry.value as List)
+              TripPath.fromJson(leg as Map<String, dynamic>),
+          ],
+    },
+    legTransports: {
+      for (final entry
+          in (json['legTransports'] as Map<String, dynamic>? ?? {}).entries)
+        if (entry.value is List)
+          entry.key: [
+            for (final name in entry.value as List)
+              for (final mode in TripTransport.values)
+                if (mode.name == name) mode,
+          ],
+    },
     recordedPaths: (json['recordedPaths'] as Map<String, dynamic>? ?? {}).map(
       (id, value) =>
           MapEntry(id, TripPath.fromJson(value as Map<String, dynamic>)),

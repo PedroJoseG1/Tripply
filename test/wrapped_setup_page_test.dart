@@ -55,8 +55,11 @@ class _MemoryWrappedStore implements WrappedStore {
 }
 
 class _MemoryTimelineStore implements TimelineStore {
+  _MemoryTimelineStore([this.history]);
+  final TimelineHistory? history;
+
   @override
-  Future<TimelineHistory?> load() async => null;
+  Future<TimelineHistory?> load() async => history;
 
   @override
   Future<TimelineHistory?> importFromPicker() async => null;
@@ -135,6 +138,7 @@ Future<_SetupTestEnv> _pumpHome(
   WidgetTester tester, {
   WrappedVideoPreferences preferences = const WrappedVideoPreferences(),
   List<Trip>? trips,
+  TimelineHistory? history,
 }) async {
   _useTallSurface(tester);
   final tripStore = _MemoryTripStore()..trips = trips ?? _threeTrips();
@@ -143,7 +147,7 @@ Future<_SetupTestEnv> _pumpHome(
   final wrappedStore = _MemoryWrappedStore();
   await tester.pumpWidget(
     TripplyApp(
-      timelineStore: _MemoryTimelineStore(),
+      timelineStore: _MemoryTimelineStore(history),
       store: tripStore,
       onboardingStore: _MemoryOnboardingStore(),
       wrappedStore: wrappedStore,
@@ -301,6 +305,67 @@ void main() {
       [TripTransport.bus, TripTransport.train],
     );
     expect(env.options.values.values.single.styleId, 'cinematic');
+  });
+
+  testWidgets('A Timeline stop allows independent choices for both legs', (
+    tester,
+  ) async {
+    final date = DateTime(DateTime.now().year, 6, 1);
+    const madrid = GeoPoint(40.4168, -3.7038);
+    const barcelona = GeoPoint(41.3874, 2.1686);
+    const palma = GeoPoint(39.5696, 2.6502);
+    final trip = Trip(
+      id: 'islands',
+      origin: 'Madrid',
+      originPoint: madrid,
+      destination: 'Palma',
+      stops: const [palma],
+      source: TripSource.manual,
+      startDate: date,
+      endDate: date,
+    );
+    final env = await _pumpHome(
+      tester,
+      trips: [trip],
+      history: TimelineHistory([
+        TimelineRecord(start: date, end: date, location: madrid),
+        TimelineRecord(
+          start: date.add(const Duration(hours: 3)),
+          end: date.add(const Duration(hours: 4)),
+          location: barcelona,
+        ),
+        TimelineRecord(
+          start: date.add(const Duration(hours: 6)),
+          end: date.add(const Duration(hours: 6)),
+          location: palma,
+        ),
+      ]),
+    );
+    await _openSetup(tester);
+    expect(find.textContaining('Tramo 1'), findsOneWidget);
+    expect(find.textContaining('Tramo 2'), findsOneWidget);
+    final generate = find.byKey(const ValueKey('style-generate-confirm'));
+    await _selectTransport(tester, 'islands-1', TripTransport.train);
+    expect(tester.widget<FilledButton>(generate).onPressed, isNull);
+    await _selectTransport(tester, 'islands-2', TripTransport.plane);
+    expect(tester.widget<FilledButton>(generate).onPressed, isNotNull);
+    await tester.tap(generate);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Guardar Wrapped'));
+    await tester.pumpAndSettle();
+    final saved = TravelWrapped.fromJson(env.wrapped.saved.single.toJson());
+    expect(saved.legTransports['islands'], [
+      TripTransport.train,
+      TripTransport.plane,
+    ]);
+    expect(saved.recordedPaths['islands']!.stops, hasLength(3));
+    expect(saved.routedLegs['islands'], hasLength(2));
+    expect(saved.hasNetworkRoutes, isTrue);
+    final railway = saved.routedLegs['islands']!.first;
+    expect(railway.points.length, greaterThanOrEqualTo(2));
+    expect(railway.points.last.distanceTo(barcelona), lessThan(1));
+    expect(saved.routedLegs['islands']!.last.points.first.label, barcelona.label);
+    expect(trip.transportOverride, isNull);
   });
 
   testWidgets('Only included trips require a transport choice', (tester) async {

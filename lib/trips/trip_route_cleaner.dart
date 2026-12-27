@@ -249,6 +249,7 @@ class TripRoute {
     required this.destinationLabel,
     required this.discardedStops,
     required this.path,
+    this.routedLegs,
   });
 
   final Trip trip;
@@ -258,10 +259,14 @@ class TripRoute {
   final String destinationLabel;
   final List<GeoPoint> discardedStops;
   final TripPath path;
+  final List<TripPath>? routedLegs;
 
   bool get hasOrigin => origin != null;
+  int get legCount => path.stops.length > 1 ? path.stops.length - 1 : 1;
 
-  double get distanceKm => path.distanceKm;
+  double get distanceKm =>
+      routedLegs?.fold<double>(0, (sum, leg) => sum + leg.distanceKm) ??
+      path.distanceKm;
 
   String get arrivalLabel =>
       destination != null &&
@@ -271,6 +276,17 @@ class TripRoute {
       : destinationLabel;
 
   bool get needsReview => discardedStops.isNotEmpty;
+
+  String stopLabel(int index) {
+    if (index < 0 || path.stops.length <= 1) return destinationLabel;
+    if (index == 0) return originLabel;
+    if (index == path.stops.length - 1) return arrivalLabel;
+    final point = path.stops[index];
+    if (trip.stops.isNotEmpty && trip.stops.first.distanceTo(point) < .05) {
+      return destinationLabel;
+    }
+    return 'Parada $index';
+  }
 }
 
 /// Builds coherent routes for all trips in chronological order.
@@ -336,6 +352,7 @@ List<TripRoute> buildTripRoutes(TravelWrapped wrapped) {
       destinationLabel: destinationName,
       discardedStops: cleaned.discarded,
       path: path,
+      routedLegs: wrapped.routedLegs[trip.id],
     );
     routes.add(route);
     if (destination != null) {

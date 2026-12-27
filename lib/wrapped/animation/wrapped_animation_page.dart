@@ -111,7 +111,10 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
               widget.wrapped.id,
             )).sanitizedFor(widget.wrapped);
       final map = await WorldMap.load();
-      final timeline = JourneyTimeline(wrapped: widget.wrapped, map: map);
+      final timeline = await JourneyTimeline.prepare(
+        wrapped: widget.wrapped,
+        map: map,
+      );
       renderer = JourneyRenderer(
         timeline: timeline,
         map: map,

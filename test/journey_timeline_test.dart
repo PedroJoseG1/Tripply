@@ -230,8 +230,70 @@ void main() {
     expect(moments[6].photoIds, ['unknown']);
     expect(moments[6].stopIndex, isNull);
     expect(moments[2].routeProgress(1), moments[3].arrivalProgress);
-    expect(moments[4].routeProgress(0), moments[3].arrivalProgress);
+    // The sea leg starts at its own coastal pin after the photos in Barcelona.
+    expect(moments[4].transport, Transport.boat);
+    expect(moments[4].routeProgress(0), 0);
+    expect(map.isLand(moments[4].view.path.points.first), isFalse);
+    expect(map.isLand(moments[4].view.path.points.last), isFalse);
     expect(moments[4].routeProgress(1), 1);
+  });
+
+  test('A transfer keeps the stop photos and switches from rail to globe', () {
+    final trip = Trip(
+      id: 'transfer',
+      originPoint: madrid,
+      destination: 'Palma',
+      stops: const [barcelona, palma],
+      startDate: DateTime(2025, 6, 1),
+      endDate: DateTime(2025, 6, 2),
+      source: TripSource.gallery,
+      transportOverride: TripTransport.car,
+      photoIds: const ['bcn', 'palma'],
+      photoPositions: [
+        PhotoPosition(
+          id: 'bcn',
+          date: DateTime(2025, 6, 1),
+          location: barcelona,
+        ),
+        PhotoPosition(id: 'palma', date: DateTime(2025, 6, 2), location: palma),
+      ],
+    );
+    final wrapped = TravelWrapped(
+      id: 'multi',
+      year: 2025,
+      createdAt: DateTime(2025),
+      trips: [trip],
+      legTransports: const {
+        'transfer': [Transport.train, Transport.plane],
+      },
+      recordedPaths: {
+        'transfer': TripPath(
+          const [madrid, GeoPoint(41.65, -0.88), barcelona, palma],
+          const [0, 2, 3],
+        ),
+      },
+    );
+    final timeline = JourneyTimeline(
+      wrapped: TravelWrapped.fromJson(wrapped.toJson()),
+      map: map,
+    );
+    final moments = timeline.moments;
+    expect(timeline.scenes, hasLength(1));
+    expect(moments[2].transport, Transport.train);
+    expect(moments[2].view.path.points, hasLength(3));
+    expect(moments[2].view.flight, isNull);
+    expect(moments[3].photoIds, ['bcn']);
+    expect(moments[3].view, same(moments[2].view));
+    expect(moments[4].transport, Transport.plane);
+    expect(moments[4].view.flight, isNotNull);
+    expect(moments[4].view.path.points.first.label, barcelona.label);
+    expect(moments[4].routeProgress(0), 0);
+    expect(moments[5].photoIds, ['palma']);
+    expect(moments[5].view, same(moments[4].view));
+    expect(
+      timeline.scenes.single.distanceKm,
+      closeTo(wrapped.recordedPaths['transfer']!.distanceKm, .001),
+    );
   });
 
   test('An empty intermediate stop does not show another place’s photos', () {

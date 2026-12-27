@@ -195,21 +195,91 @@ VehicleModel _bus() {
 }
 
 VehicleModel _train() {
-  final model = VehicleModel()
-    .._body([
-      (-52, 16, -12, 18),
-      (18, 16, -12, 18),
-      (38, 13, -12, 9),
-      (52, 5, -9, -4),
-    ], _white)
-    .._box(-51, 20, 16.2, -7, 0)
-    .._box(-48, -22, 9, 18, 21, _glass)
-    .._body([(16, 15, 9, 18.6), (29, 14, 9, 13.5)], _glass)
-    .._lights(52.2, 2, -6)
-    .._wheels(14, -13, 5, [-39, -27, 8, 20]);
-  for (final x in const [-47.0, -31.0, -15.0, 1.0]) {
-    model._sides(x, x + 13, 16.4, 4, 14, _glass);
+  const silver = Color(0xFFBAC6D4);
+  const glazing = Color(0xFF18354C);
+  final model = VehicleModel();
+  // The ends taper into two driving cabs, with a passenger coach between them.
+  for (final (left, right) in const [
+    (-73.0, -31.0),
+    (-28.0, 28.0),
+    (31.0, 73.0),
+  ]) {
+    model
+      .._box(left, right, 10, -8, 10, _white)
+      .._box(left, right, 9, -11, -8, _dark)
+      .._box(left, right, 8.6, 10, 12, silver)
+      .._box(left + 1, right - 1, 6, 12, 13, _white)
+      .._sides(left, right, 10.1, -6, -3, const Color(0xFF38485B))
+      .._sides(left, right, 10.2, -2, 0, _red)
+      .._sides(left, right, 10.2, 1, 8, glazing);
+
+    final door = left < -30 ? right - 8 : left + 2;
+    for (var x = left + 2; x + 5 < right; x += 7) {
+      if (x + 5 > door && x < door + 6) continue;
+      model
+        .._sides(x, x + 5, 10.4, 2, 7, _glass)
+        .._sides(x + .5, x + 4.5, 10.5, 5.5, 6.7, _ice);
+    }
+    model
+      .._sides(door, door + 6, 10.5, -7, 9, silver)
+      .._sides(door + 1, door + 5, 10.6, 1, 7, glazing)
+      .._sides(door + 2.8, door + 3.2, 10.7, -7, 9, _dark);
+    // Two bogies per coach, each with a pair of steel axles.
+    for (final bogie in [left + 7, right - 7]) {
+      model
+        .._box(bogie - 6, bogie + 6, 8, -13, -9, _dark)
+        .._wheels(8.5, -13, 2.8, [bogie - 3.2, bogie + 3.2]);
+    }
   }
+  for (final joint in const [-29.5, 29.5]) {
+    model
+      .._box(joint - 1.5, joint + 1.5, 7.5, -8, 9, _dark)
+      .._box(joint - .5, joint + .5, 8, -8, 9.5, const Color(0xFF55677B));
+  }
+  model
+    .._body([
+      (73, 10, -8, 10),
+      (79, 9.5, -8, 8),
+      (86, 7, -7, 3),
+      (92, 3, -5, -1),
+    ], _white)
+    .._body([
+      (-92, 3, -5, -1),
+      (-86, 7, -7, 3),
+      (-79, 9.5, -8, 8),
+      (-73, 10, -8, 10),
+    ], _white)
+    .._body([
+      (72, 10.2, 1, 10.7),
+      (79, 9.7, 1, 8.4),
+      (84, 7.9, 1, 5.2),
+    ], glazing)
+    .._body([
+      (-84, 7.9, 1, 5.2),
+      (-79, 9.7, 1, 8.4),
+      (-72, 10.2, 1, 10.7),
+    ], glazing)
+    .._body([(84, 8, -4, -2), (89, 5, -4, -2), (92.2, 3.1, -4, -2)], _red)
+    .._body([(-92.2, 3.1, -4, -2), (-89, 5, -4, -2), (-84, 8, -4, -2)], _red)
+    .._lights(92.4, 2.3, -3)
+    .._lights(-92.4, 2.3, -3, rear: true)
+    .._box(-22, -9, 5, 13, 14.5, silver)
+    .._box(12, 21, 5, 13, 14.5, silver);
+
+  // Raised diamond pantograph and its contact strip.
+  for (final side in const [-1.0, 1.0]) {
+    final arm = <Vertex3>[
+      (0, side * 2, 13),
+      (side * 7, side * 2, 18),
+      (0, side * 2, 23),
+      (0, side * 2, 21.5),
+      (side * 5, side * 2, 18),
+      (0, side * 2, 14.5),
+    ];
+    model.faces.add(VehicleFace(arm, _dark));
+    model.faces.add(VehicleFace(arm.reversed.toList(), _dark));
+  }
+  model._box(-1, 1, 8, 22.5, 24, _dark);
   return model;
 }
 

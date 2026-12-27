@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 
+import '../ads/ad_banner.dart';
 import 'detection_settings.dart';
 import 'detection_settings_sheet.dart';
 import 'gallery_service.dart';
@@ -34,7 +35,6 @@ import 'home/home_section_header.dart';
 import 'home/home_timeline_card.dart';
 import 'home/home_trip_card.dart';
 import '../timeline/timeline_history.dart';
-import '../timeline/timeline_route.dart';
 import '../timeline/timeline_store.dart';
 import '../timeline/timeline_photo_association.dart';
 import '../timeline/timeline_review_page.dart';
@@ -150,12 +150,13 @@ class _TripHomePageState extends State<TripHomePage> {
           builder: (context) => WrappedSetupPage(
             year: _wrappedYear,
             trips: yearTrips,
+            timeline: _timeline,
             defaultStyleId: loadedPreferences.defaultStyleId,
             showStyle: loadedPreferences.askStyleOnGenerate,
           ),
         ),
       );
-      if (!mounted || selection == null || selection.trips.isEmpty) return;
+      if (!mounted || selection == null) return;
       if (selection.remember) {
         final next = loadedPreferences
             .withDefaultStyle(selection.styleId)
@@ -163,14 +164,7 @@ class _TripHomePageState extends State<TripHomePage> {
         setState(() => _videoPreferences = next);
         unawaited(_videoPreferencesStore.save(next));
       }
-      final planned = snapshotTimelineRoutes(
-        TravelWrapped.create(
-          year: _wrappedYear,
-          confirmedTrips: selection.trips,
-        ),
-        _timeline,
-      );
-      final wrapped = await _withPhotoPositions(planned);
+      final wrapped = await _withPhotoPositions(selection.wrapped);
       if (!mounted) return;
       final storedOptions = await _videoOptionsStore.load(wrapped.id);
       final options = storedOptions.withStyle(selection.styleId);
@@ -227,6 +221,9 @@ class _TripHomePageState extends State<TripHomePage> {
       createdAt: wrapped.createdAt,
       trips: trips,
       recordedPaths: wrapped.recordedPaths,
+      routedLegs: wrapped.routedLegs,
+      hasNetworkRoutes: wrapped.hasNetworkRoutes,
+      legTransports: wrapped.legTransports,
     );
   }
 
@@ -1108,6 +1105,7 @@ class _TripHomePageState extends State<TripHomePage> {
                     label: const Text('Añadir viaje manualmente'),
                   ),
                 ),
+                const AdBanner(key: ValueKey('home-ad-banner')),
                 if (_loadFailed) ...[
                   const SizedBox(height: 16),
                   const Text('No se pudieron cargar tus viajes guardados.'),

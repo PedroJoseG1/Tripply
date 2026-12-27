@@ -29,6 +29,12 @@ TravelWrapped snapshotTimelineRoutes(
     createdAt: wrapped.createdAt,
     trips: wrapped.trips,
     recordedPaths: paths,
+    routedLegs: {
+      for (final entry in wrapped.routedLegs.entries)
+        if (!paths.containsKey(entry.key)) entry.key: entry.value,
+    },
+    hasNetworkRoutes: wrapped.hasNetworkRoutes,
+    legTransports: wrapped.legTransports,
   );
 }
 

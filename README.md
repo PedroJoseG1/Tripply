@@ -4,7 +4,7 @@ Aplicación móvil en Flutter para convertir los recuerdos de viaje de un año e
 
 ## Privacidad
 
-Las fotografías, la detección de viajes y el almacenamiento de los viajes se gestionan localmente en el dispositivo. Tripply no utiliza servidores propios para recibir fotografías ni historiales de viajes. Para identificar destinos, el geocodificador del sistema operativo puede consultar servicios externos con nombres de lugares o coordenadas. Al buscar música de fondo, la app consulta la iTunes Search API y reproduce los previews desde los servidores de Apple; las canciones elegidas en el dispositivo se guardan solo en el sandbox de la app.
+Las fotografías, la detección de viajes y el almacenamiento de los viajes se gestionan localmente en el dispositivo. Tripply no utiliza servidores propios para recibir fotografías ni historiales de viajes. Para identificar destinos, el geocodificador del sistema operativo puede consultar servicios externos con nombres de lugares o coordenadas. Al buscar música de fondo, la app consulta la iTunes Search API y reproduce los previews desde los servidores de Apple; las canciones elegidas en el dispositivo se guardan solo en el sandbox de la app. La app puede mostrar anuncios mediante el SDK de Google AdMob, que puede recopilar identificadores del dispositivo y datos de uso según la configuración de privacidad de cada plataforma.
 
 ## Historias de usuario
 
@@ -44,14 +44,14 @@ Como usuario, quiero elegir un año y generar un nuevo Wrapped con los viajes qu
 Como usuario, quiero ver los recorridos de mis viajes en un mapa animado y poder exportar el Wrapped como un vídeo para compartir en redes sociales.
 
 - Los viajes se representan en orden cronológico.
-- Al pulsar «Generar Wrapped», se revisan los viajes y se elige un transporte por cada destino incluido. El mapa y el vídeo muestran el vehículo elegido (coche, bus, tren, avión o barco).
+- Al pulsar «Generar Wrapped», se revisan los viajes y se elige un transporte por cada tramo entre paradas. El mapa y el vídeo muestran el vehículo elegido para cada tramo (coche, bus, tren, avión o barco).
 - Si un viaje ya tiene un transporte guardado, aparece preseleccionado. Los cambios de esta revisión se guardan en el Wrapped.
-- La animación utiliza un mapa físico de Natural Earth incluido como recurso local (dominio público), con rutas aproximadas basadas en las coordenadas guardadas de origen y paradas.
-- El vehículo sigue las paradas en orden y se detiene brevemente en cada una. Si la Cronología local contiene puntos entre las paradas del viaje, se guarda ese trazado en el Wrapped. Los kilómetros se calculan sumando los tramos del recorrido.
+- El mapa físico de Natural Earth se lee en el dispositivo. El coche, el bus y el tren se trazan por tierra y el barco por agua, respetando el contorno de las costas. Las paradas se conservan para las fotos y los vehículos arrancan y terminan en puntos compatibles con el medio.
+- Tripply utiliza los puntos compatibles de la Cronología como referencias para calcular el recorrido y guarda la geometría resultante en el Wrapped. Los kilómetros corresponden a los tramos animados. La ruta es una estimación del viaje y puede diferir del itinerario exacto.
 - La cámara sigue el vehículo 3D y lo mantiene en el centro del mapa. Al mostrar las fotos de una parada, el mapa conserva la posición de llegada y el siguiente tramo empieza en ese mismo punto.
 - El coche y el bus simulan la suspensión y el cambio de inclinación al acelerar, frenar y girar. El barco se balancea con el oleaje y deja una estela. El movimiento se suaviza al llegar a cada parada.
 - En los vuelos, el globo gira bajo el avión. La ruta sigue la superficie de la Tierra y los tramos tras el horizonte quedan ocultos.
-- Cuando faltan puntos de la Cronología, se unen las ubicaciones conocidas mediante un recorrido aproximado. Si solo se conoce el destino, se muestra un marcador.
+- Si no hay una conexión plausible en el medio elegido se indica el tramo afectado. Si solo se conoce el destino, se muestra un marcador.
 - Al llegar a una parada se muestran las fotos de ese lugar y el recorrido continúa desde allí. Se utilizan las coordenadas de la cámara y las ubicaciones confirmadas. Las fotos sin ubicación en un viaje con varias paradas aparecen como recuerdos del viaje al final del recorrido.
 - Para Wrappeds antiguos sin transporte elegido, el cálculo orientativo selecciona avión a partir de 1.500 km. Los trayectos más cortos con un cruce relevante de agua se representan en barco y el resto en coche. Los viajes de ubicación única se muestran con un marcador.
 - El vídeo se genera en el dispositivo en MP4 H.264 a 30 fps y se puede exportar en tres formatos: vertical 9:16 (720 × 1280), cuadrado 1:1 (1080 × 1080) y horizontal 16:9 (1280 × 720). Una vez exportado se guarda en el almacenamiento de Tripply, se puede guardar en la galería del dispositivo (carpeta «Tripply» en Películas/Vídeos) y se puede compartir directamente con Instagram o TikTok si están instalados, usando el selector del sistema como alternativa.
@@ -80,6 +80,25 @@ Como usuario, quiero que Tripply pueda consultar las fotografías y los álbumes
 - Puedo revisar y confirmar las propuestas de viajes y sus ubicaciones antes de guardarlas.
 - Las fechas disponibles de las fuentes autorizadas se tienen en cuenta al elegir el año del Wrapped.
 - Si no concedo acceso a un servicio, puedo continuar con la galería local o introducir viajes manualmente.
+
+## Mapas sin conexión
+
+El mapa físico, el contorno de las costas y el catálogo de lugares se incluyen en la aplicación a partir de [Natural Earth](https://www.naturalearthdata.com/), de dominio público. Los recorridos se trazan en el dispositivo sobre estos polígonos de tierra y agua: el coche, el bus y el tren se mantienen por tierra y el barco por agua, sin consultar redes de carreteras ni servicios externos. El recorrido calculado se conserva en el Wrapped.
+
+## Anuncios de AdMob
+
+La app incluye un banner de AdMob reutilizable (`lib/ads/ad_banner.dart`) en la pantalla de inicio y en el detalle de cada Wrapped. Por defecto usa los identificadores de prueba oficiales de Google para que se pueda desarrollar sin una cuenta de AdMob.
+
+Para usar tus propios identificadores, indica el ID de la app de Android y los IDs de los banners al compilar:
+
+```sh
+flutter run \
+  --dart-define=ADMOB_ANDROID_APP_ID=ca-app-pub-XXXXXXXX~YYYYYYYY \
+  --dart-define=ADMOB_ANDROID_BANNER_ID=ca-app-pub-XXXXXXXX/ZZZZZZZZ \
+  --dart-define=ADMOB_IOS_BANNER_ID=ca-app-pub-XXXXXXXX/WWWWWWWW
+```
+
+En iOS, sustituye `GADApplicationIdentifier` en `ios/Runner/Info.plist` por el ID de app de iOS. Para desactivar los anuncios en una compilación concreta, usa `--dart-define=ADMOB_ENABLED=false`.
 
 ## Desarrollo local
 

@@ -1,8 +1,25 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+val dartDefines: List<String> = (project.findProperty("dart-defines") as String?)
+    ?.split(",")
+    ?.mapNotNull { encoded ->
+        try {
+            String(Base64.getDecoder().decode(encoded))
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+    ?: emptyList()
+
+fun dartDefine(name: String): String? =
+    dartDefines.firstOrNull { define -> define.startsWith("$name=") }
+        ?.substringAfter("=")
 
 android {
     namespace = "com.example.tripply"
@@ -23,6 +40,9 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        manifestPlaceholders["admobAppId"] =
+            dartDefine("ADMOB_ANDROID_APP_ID")
+                ?: "ca-app-pub-3940256099942544~3347511713"
     }
 
     buildTypes {

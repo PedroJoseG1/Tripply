@@ -846,20 +846,21 @@ class JourneyRenderer {
     titlePainter.dispose();
 
     final routeProgress = moment.routeProgress(vehicleProgress(progress));
-    final transport = scene.transport;
+    final view = moment.view;
+    final transport = view.transport;
     final motion = transport == null || !scene.hasRoute
         ? VehicleMotion.still
         : VehicleMotion.forLeg(
             transport,
             progress,
             moment.duration,
-            turn: scene.flight == null ? scene.track.turnAt(routeProgress) : 0,
+            turn: view.flight == null ? view.track.turnAt(routeProgress) : 0,
           );
-    if (scene.flight != null) {
+    if (view.flight != null) {
       _drawGlobeMap(
         canvas,
         _mapRect,
-        scene,
+        view,
         routeProgress,
         accent,
         motion: motion,
@@ -868,7 +869,7 @@ class JourneyRenderer {
       _drawFlatMap(
         canvas,
         _mapRect,
-        scene,
+        view,
         routeProgress,
         accent,
         motion: motion,
@@ -877,36 +878,38 @@ class JourneyRenderer {
     _drawRouteFooter(canvas, theme, moment, progress, accent);
   }
 
-  JourneyCamera _cameraFor(JourneyScene scene, Rect area, double progress) {
-    final to = scene.to;
+  JourneyCamera _cameraFor(JourneyMap view, Rect area, double progress) {
+    final to = view.unavailable
+        ? view.scene.path.stops[view.firstStop + 1]
+        : view.scene.to;
     if (to == null) {
       return JourneyCamera(
         const GeoPoint(18, 0),
         math.min(area.width / 360, area.height / 150),
       );
     }
-    final from = scene.from;
-    if (from == null) {
+    final from = view.scene.from;
+    if (from == null || view.unavailable) {
       final t = Curves.easeInOutCubic.transform(
         (progress / .7).clamp(0.0, 1.0),
       );
       final zoom = .88 + .12 * t;
       return JourneyCamera(to, math.min(area.width, area.height) / 11.5 * zoom);
     }
-    final bounds = scene.track.bounds;
+    final bounds = view.track.bounds;
     final scale =
         math.min(
           area.width / math.max(bounds.width, .6),
           area.height / math.max(bounds.height, .6),
         ) *
         1.15;
-    return JourneyCamera.follow(scene.track, progress, scale);
+    return JourneyCamera.follow(view.track, progress, scale);
   }
 
   void _drawFlatMap(
     Canvas canvas,
     Rect area,
-    JourneyScene scene,
+    JourneyMap view,
     double progress,
     Color accent, {
     bool attribution = true,
@@ -931,7 +934,8 @@ class JourneyRenderer {
         ).createShader(area),
     );
 
-    final camera = _cameraFor(scene, area, progress);
+    final scene = view.scene;
+    final camera = _cameraFor(view, area, progress);
     final tilt = Matrix4.identity()
       ..setEntry(3, 2, .0011)
       ..rotateX(format.id == 'landscape' ? .26 : .34);
@@ -1010,9 +1014,11 @@ class JourneyRenderer {
     }
 
     final from = scene.from;
-    final to = scene.to;
-    if (from != null && to != null) {
-      _drawJourneyPath(canvas, area, scene, camera, progress, accent, motion);
+    final to = view.unavailable
+        ? scene.path.stops[view.firstStop + 1]
+        : scene.to;
+    if (from != null && to != null && !view.unavailable) {
+      _drawJourneyPath(canvas, area, view, camera, progress, accent, motion);
     } else if (to != null) {
       final position = camera.project(to, area);
       _drawPin(canvas, position, 13, accent, theme);
@@ -1021,7 +1027,7 @@ class JourneyRenderer {
         area,
         palette,
         theme,
-        scene.destinationLabel,
+        view.unavailable ? view.stopLabel(1) : scene.destinationLabel,
         position,
         above: true,
       );
@@ -1044,7 +1050,7 @@ class JourneyRenderer {
   void _drawGlobeMap(
     Canvas canvas,
     Rect area,
-    JourneyScene scene,
+    JourneyMap view,
     double progress,
     Color accent, {
     VehicleMotion motion = VehicleMotion.still,
@@ -1078,7 +1084,7 @@ class JourneyRenderer {
 
     final radius = math.min(area.width, area.height) * .42;
     final center = area.center;
-    final frame = scene.flight!.frameAt(progress);
+    final frame = view.flight!.frameAt(progress);
 
     // Globe glow.
     canvas.drawCircle(
@@ -1163,13 +1169,13 @@ class JourneyRenderer {
     );
 
     for (var i = 0; i < frame.stops.length; i++) {
-      if ((scene.stopProgress(i) - progress).abs() > .00001) continue;
+      if ((view.stopProgress(i) - progress).abs() > .00001) continue;
       _drawMapLabel(
         canvas,
         area,
         palette,
         theme,
-        i == 0 ? scene.originLabel : scene.stopLabel(i),
+        view.stopLabel(i),
         center,
         above: true,
       );
@@ -1197,7 +1203,7 @@ class JourneyRenderer {
   void _drawJourneyPath(
     Canvas canvas,
     Rect area,
-    JourneyScene scene,
+    JourneyMap view,
     JourneyCamera camera,
     double progress,
     Color accent,
@@ -1205,8 +1211,8 @@ class JourneyRenderer {
   ) {
     final theme = _options.theme;
     final palette = _options.mapStyle;
-    final transport = scene.transport!;
-    final track = scene.track;
+    final transport = view.transport!;
+    final track = view.track;
     final metric = track.metric;
     final pose = camera.pose;
     if (metric == null || pose == null) return;
@@ -1236,7 +1242,7 @@ class JourneyRenderer {
           area,
           palette,
           theme,
-          scene.stopLabel(i),
+          view.stopLabel(i),
           point,
           above: true,
         );
@@ -1250,7 +1256,7 @@ class JourneyRenderer {
       area,
       palette,
       theme,
-      scene.originLabel,
+      view.stopLabel(0),
       start,
       above: originAbove,
     );
@@ -1259,7 +1265,7 @@ class JourneyRenderer {
       area,
       palette,
       theme,
-      scene.arrivalLabel,
+      view.stopLabel(track.stops.length - 1),
       end,
       above: !originAbove,
     );
@@ -1321,7 +1327,7 @@ class JourneyRenderer {
       weight: FontWeight.w600,
       color: palette.ink.withValues(alpha: .72),
     );
-    final painter = _layoutText('Natural Earth', style, 120, 1);
+    final painter = _layoutText(_mapCredits, style, area.width - 50, 1);
     final pillRect = RRect.fromRectAndRadius(
       Rect.fromLTWH(area.left + 16, area.bottom - 36, painter.width + 18, 24),
       const Radius.circular(12),
@@ -1333,6 +1339,8 @@ class JourneyRenderer {
     painter.paint(canvas, Offset(area.left + 25, area.bottom - 32));
     painter.dispose();
   }
+
+  late final String _mapCredits = 'Natural Earth';
 
   void _drawPin(
     Canvas canvas,
@@ -1426,7 +1434,7 @@ class JourneyRenderer {
         ..color = theme.textPrimary.withValues(alpha: .14 * reveal),
     );
 
-    final transport = scene.transport;
+    final transport = moment.transport;
     final icon =
         transport?.icon ??
         (scene.to == null
@@ -1450,9 +1458,10 @@ class JourneyRenderer {
     );
     _drawIcon(canvas, icon, badgeCenter, 32, accent.withValues(alpha: reveal));
 
-    final heading =
-        transport?.label ??
-        (scene.to == null ? 'Recuerdo del viaje' : 'Solo destino');
+    final heading = moment.view.unavailable
+        ? 'Ruta no disponible'
+        : transport?.label ??
+              (scene.to == null ? 'Recuerdo del viaje' : 'Solo destino');
     final dates = formatTripDates(scene.trip.startDate, scene.trip.endDate);
     final hasDistance = scene.from != null && scene.to != null;
     final stop = moment.stopIndex ?? 0;
@@ -2017,13 +2026,14 @@ class JourneyRenderer {
     };
 
     if (scene != null) {
-      if (scene.flight != null) {
-        _drawGlobeMap(canvas, mapRect, scene, moment.arrivalProgress, accent);
+      final view = moment.view;
+      if (view.flight != null) {
+        _drawGlobeMap(canvas, mapRect, view, moment.arrivalProgress, accent);
       } else {
         _drawFlatMap(
           canvas,
           mapRect,
-          scene,
+          view,
           moment.arrivalProgress,
           accent,
           attribution: false,

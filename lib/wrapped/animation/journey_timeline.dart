@@ -7,6 +7,8 @@ import '../travel_wrapped.dart';
 import '../stop_photos.dart';
 import 'journey_track.dart';
 import 'globe_flight.dart';
+import 'local_transport_planner.dart';
+import 'terrain_router.dart';
 import 'world_map.dart';
 
 export 'journey_track.dart' show wrapLongitude;
@@ -128,58 +130,105 @@ bool _hasReasonableLandRoute(
   return approximateKm <= straightDistanceKm * 2.8 + 180;
 }
 
-class JourneyScene {
-  JourneyScene({
-    required this.trip,
-    required this.tripNumber,
+/// Map geometry for a continuous run with one transport. A change of vehicle
+/// can also change the projection (for example, from a road to a globe).
+class JourneyMap {
+  JourneyMap({
+    required this.scene,
     required this.path,
-    this.from,
-    this.to,
-    this.transport,
-    this.originLabel = '',
-    this.destinationLabel = '',
-    this.arrivalLabel = '',
-    this.discardedStops = const [],
-    this.visitedDestinations = const [],
+    required this.transport,
+    this.firstStop = 0,
   });
 
-  final Trip trip;
-  final int tripNumber;
+  final JourneyScene scene;
   final TripPath path;
+  final Transport? transport;
+  final int firstStop;
+  bool get unavailable => path.points.isEmpty && scene.hasRoute;
   late final track = JourneyTrack(path, transport);
   late final GlobeFlight? flight =
       transport == Transport.plane && path.points.length > 1
       ? GlobeFlight(path)
       : null;
-  final GeoPoint? from;
-  final GeoPoint? to;
-  final Transport? transport;
-  final String originLabel;
-  final String destinationLabel;
-  final String arrivalLabel;
-  final List<GeoPoint> discardedStops;
 
-  /// Destinations visited up to this trip (used by the year heat map).
-  final List<GeoPoint> visitedDestinations;
-
-  double get distanceKm => path.distanceKm;
-
-  bool get needsReview => discardedStops.isNotEmpty;
-  bool get hasRoute => from != null && to != null;
-
+  String stopLabel(int index) => scene.stopLabel(firstStop + index);
   double stopProgress(int index) =>
       flight?.stopProgress(index) ?? track.stopProgress(index);
+}
 
-  String stopLabel(int? index) {
-    if (index == null) return 'Recuerdos del viaje';
-    if (index < 0 || path.stopIndices.length <= 1) return destinationLabel;
-    if (index == path.stopIndices.length - 1) return arrivalLabel;
-    final point = path.points[path.stopIndices.elementAt(index)];
-    if (trip.stops.isNotEmpty && trip.stops.first.distanceTo(point) < .05) {
-      return destinationLabel;
+class JourneyScene {
+  JourneyScene({
+    required this.route,
+    required this.tripNumber,
+    required this.transport,
+    required this.visitedDestinations,
+    required this.legs,
+    required this.legTransports,
+  });
+
+  final TripRoute route;
+  final int tripNumber;
+  final Transport? transport;
+  final List<Transport> legTransports;
+  final List<TripPath> legs;
+  final List<GeoPoint> visitedDestinations;
+
+  Trip get trip => route.trip;
+  TripPath get path => route.path;
+  GeoPoint? get from => route.origin;
+  GeoPoint? get to => route.destination;
+  String get originLabel => route.originLabel;
+  String get destinationLabel => route.destinationLabel;
+  String get arrivalLabel => route.arrivalLabel;
+  List<GeoPoint> get discardedStops => route.discardedStops;
+  double get distanceKm => legs.isEmpty
+      ? route.distanceKm
+      : legs.fold(0, (total, leg) => total + leg.distanceKm);
+  bool get needsReview => route.needsReview;
+  bool get hasRoute => from != null && to != null;
+
+  // Consecutive legs with the same vehicle share their trail and camera.
+  late final List<JourneyMap> _maps = _buildMaps();
+
+  List<JourneyMap> _buildMaps() {
+    if (legs.isEmpty) {
+      return [JourneyMap(scene: this, path: path, transport: transport)];
     }
-    return index == 0 ? 'Primera parada' : 'Parada $index';
+    final maps = <JourneyMap>[];
+    var start = 0;
+    while (start < legs.length) {
+      final mode = legTransports[start];
+      final points = legs[start].points.toList();
+      final stops = [0, points.length - 1];
+      var end = start + 1;
+      while (end < legs.length &&
+          legTransports[end] == mode &&
+          points.isNotEmpty &&
+          legs[end].points.isNotEmpty &&
+          points.last.distanceTo(legs[end].points.first) < .00001) {
+        points.addAll(legs[end].points.skip(1));
+        stops.add(points.length - 1);
+        end++;
+      }
+      final view = JourneyMap(
+        scene: this,
+        path: end == start + 1 ? legs[start] : TripPath(points, stops),
+        transport: mode,
+        firstStop: start,
+      );
+      maps.addAll(List.filled(end - start, view));
+      start = end;
+    }
+    return maps;
   }
+
+  JourneyMap mapForStop(int? stop) {
+    if (stop == null) return _maps.last;
+    return _maps[math.max(0, stop - 1)];
+  }
+
+  String stopLabel(int? index) =>
+      index == null ? 'Recuerdos del viaje' : route.stopLabel(index);
 }
 
 enum JourneyMomentKind { cover, timeline, route, destination, stats }
@@ -210,13 +259,17 @@ class JourneyMoment {
   /// Target stop of a route leg or the location of the photo sequence.
   final int? stopIndex;
 
-  double get arrivalProgress =>
-      stopIndex == null || stopIndex! < 0 ? 1 : scene!.stopProgress(stopIndex!);
+  JourneyMap get view => scene!.mapForStop(stopIndex);
+  Transport? get transport => scene == null ? null : view.transport;
+
+  double get arrivalProgress => stopIndex == null || stopIndex! < 0
+      ? 1
+      : view.stopProgress(stopIndex! - view.firstStop);
 
   double routeProgress(double progress) {
     final stop = stopIndex;
     if (stop == null || stop <= 0) return progress;
-    final start = scene!.stopProgress(stop - 1);
+    final start = view.stopProgress(stop - 1 - view.firstStop);
     return start + (arrivalProgress - start) * progress;
   }
 
@@ -246,6 +299,54 @@ class _MomentDraft {
 class JourneyTimeline {
   JourneyTimeline({required this.wrapped, required WorldMap map}) {
     _moments = List.unmodifiable(_buildMoments(wrapped, map));
+  }
+
+  /// Older Wrappeds stored approximate geometry. Rebuild only for playback,
+  /// keeping the original trips and their photo coordinates intact.
+  static Future<JourneyTimeline> prepare({
+    required TravelWrapped wrapped,
+    required WorldMap map,
+  }) async {
+    if (wrapped.hasNetworkRoutes) {
+      return JourneyTimeline(wrapped: wrapped, map: map);
+    }
+    final requests = <String, (TripPath, List<Transport>)>{};
+    for (final route in buildTripRoutes(wrapped)) {
+      if (route.path.stops.length < 2) continue;
+      requests[route.trip.id] = (route.path, _modes(wrapped, route, map));
+    }
+    if (requests.isEmpty) return JourneyTimeline(wrapped: wrapped, map: map);
+    final legs = await planLocalRoutes(requests, map: map);
+    return JourneyTimeline(
+      wrapped: TravelWrapped(
+        id: wrapped.id,
+        year: wrapped.year,
+        createdAt: wrapped.createdAt,
+        trips: wrapped.trips,
+        recordedPaths: wrapped.recordedPaths,
+        legTransports: wrapped.legTransports,
+        routedLegs: legs,
+        hasNetworkRoutes: true,
+      ),
+      map: map,
+    );
+  }
+
+  static List<Transport> _modes(
+    TravelWrapped wrapped,
+    TripRoute route,
+    WorldMap map,
+  ) {
+    final selected = wrapped.legTransports[route.trip.id];
+    final stops = route.path.stops;
+    if (selected != null && selected.length == stops.length - 1) {
+      return selected;
+    }
+    return [
+      for (var i = 1; i < stops.length; i++)
+        route.trip.transportOverride ??
+            classifyTransport(stops[i - 1], stops[i], map),
+    ];
   }
 
   static const coverDuration = Duration(seconds: 2);
@@ -315,6 +416,7 @@ class JourneyTimeline {
       ),
     ];
     final visited = <GeoPoint>[];
+    final router = TerrainRouter(map.coast);
 
     for (var index = 0; index < routes.length; index++) {
       final route = routes[index];
@@ -322,31 +424,18 @@ class JourneyTimeline {
       for (final i in route.path.stopIndices) {
         if (i > 0 || !route.hasOrigin) visited.add(route.path.points[i]);
       }
-      var transport = trip.transportOverride;
-      if (transport == null &&
-          route.origin != null &&
-          route.destination != null) {
-        // Legacy trips lack an explicit choice. Classify their first leg.
-        final nextStop = route.path.stopIndices.firstWhere(
-          (index) => index > 0,
-        );
-        transport = classifyTransport(
-          route.origin!,
-          route.path.points[nextStop],
-          map,
-        );
-      }
+      final modes = _modes(wrapped, route, map);
+      // Older Wrappeds have no saved geometry. Never draw an unsafe shortcut.
+      final saved = route.routedLegs;
+      final legs = saved != null && saved.length == modes.length
+          ? saved
+          : router.plan(route.path, modes);
       final scene = JourneyScene(
-        trip: trip,
+        route: route,
         tripNumber: index + 1,
-        path: route.path,
-        from: route.origin,
-        to: route.destination,
-        transport: transport,
-        originLabel: route.originLabel,
-        destinationLabel: route.destinationLabel,
-        arrivalLabel: route.arrivalLabel,
-        discardedStops: route.discardedStops,
+        transport: modes.firstOrNull ?? trip.transportOverride,
+        legTransports: modes,
+        legs: legs,
         visitedDestinations: List.unmodifiable(visited),
       );
       final groups = photosByStop(trip, route.path);

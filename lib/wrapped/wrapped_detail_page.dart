@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../ads/ad_banner.dart';
 import '../theme/tripply_motion.dart';
 import '../theme/tripply_theme.dart';
 import '../trips/trip.dart';
@@ -71,8 +72,11 @@ class _WrappedDetailPageState extends State<WrappedDetailPage> {
               constraints: const BoxConstraints(maxWidth: 640),
               child: ListView.builder(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 36),
-                itemCount: wrapped.trips.length + 1,
+                itemCount: wrapped.trips.length + 2,
                 itemBuilder: (context, index) {
+                  if (index == wrapped.trips.length + 1) {
+                    return const AdBanner(key: ValueKey('detail-ad-banner'));
+                  }
                   if (index != 0) {
                     final trip = wrapped.trips[index - 1];
                     return TripplyReveal(
@@ -80,7 +84,13 @@ class _WrappedDetailPageState extends State<WrappedDetailPage> {
                       delay: Duration(
                         milliseconds: 60 + ((index - 1).clamp(0, 5) * 45),
                       ),
-                      child: _WrappedTripCard(index: index, trip: trip),
+                      child: _WrappedTripCard(
+                        index: index,
+                        trip: trip,
+                        transports:
+                            wrapped.legTransports[trip.id] ??
+                            [?trip.transportOverride],
+                      ),
                     );
                   }
                   return TripplyReveal(
@@ -378,9 +388,14 @@ class _SectionHeader extends StatelessWidget {
 }
 
 class _WrappedTripCard extends StatelessWidget {
-  const _WrappedTripCard({required this.index, required this.trip});
+  const _WrappedTripCard({
+    required this.index,
+    required this.trip,
+    required this.transports,
+  });
   final int index;
   final Trip trip;
+  final List<TripTransport> transports;
 
   @override
   Widget build(BuildContext context) {
@@ -390,7 +405,6 @@ class _WrappedTripCard extends StatelessWidget {
     final start = localizations.formatCompactDate(trip.startDate);
     final end = localizations.formatCompactDate(trip.endDate);
     final dates = start == end ? start : '$start – $end';
-    final transport = trip.transportOverride;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -437,22 +451,33 @@ class _WrappedTripCard extends StatelessWidget {
                           fontSize: 17,
                         ),
                       ),
-                      if (transport != null) ...[
+                      if (transports.isNotEmpty) ...[
                         const SizedBox(height: 4),
-                        Row(
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Icon(
-                              transport.icon,
-                              size: 16,
-                              color: colors.primary,
-                            ),
-                            const SizedBox(width: 5),
-                            Text(
-                              transport.label,
-                              style: theme.textTheme.labelMedium?.copyWith(
+                            for (final (i, transport)
+                                in transports.indexed) ...[
+                              if (i > 0)
+                                Icon(
+                                  Icons.arrow_forward_rounded,
+                                  size: 14,
+                                  color: colors.primary,
+                                ),
+                              Icon(
+                                transport.icon,
+                                size: 16,
                                 color: colors.primary,
                               ),
-                            ),
+                              Text(
+                                transport.label,
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: colors.primary,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ],

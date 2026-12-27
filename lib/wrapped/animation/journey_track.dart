@@ -53,11 +53,10 @@ class JourneyTrack {
       longitude += wrapLongitude(points[i].longitude - points[i - 1].longitude);
       final next = Offset(longitude, -points[i].latitude);
       final delta = next - previous;
-      if (points.length == 2) {
-        // A single unrecorded leg keeps the stylized arc. Recorded points
-        // and intermediate stops must be traversed exactly in order.
+      if (points.length == 2 && transport == TripTransport.plane) {
+        // A curved shortcut could leave the validated land or sea corridor.
         final normal = Offset(delta.dy, -delta.dx);
-        final bend = transport == TripTransport.plane ? .42 : .22;
+        const bend = .42;
         final control =
             (previous + next) / 2 + normal * (delta.dx < 0 ? -bend : bend);
         path.quadraticBezierTo(control.dx, control.dy, next.dx, next.dy);

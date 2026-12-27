@@ -13,6 +13,20 @@ class TripPath {
   final List<GeoPoint> points;
   final Set<int> stopIndices;
 
+  late final List<GeoPoint> stops = List.unmodifiable(
+    stopIndices.map((index) => points[index]),
+  );
+
+  /// Keep the recorded samples between two stops, including the endpoints.
+  TripPath betweenStops(int start, int end) {
+    final first = stopIndices.elementAt(start);
+    final last = stopIndices.elementAt(end);
+    return TripPath(
+      points.sublist(first, last + 1),
+      stopIndices.skip(start).take(end - start + 1).map((i) => i - first),
+    );
+  }
+
   late final double distanceKm = _distance();
 
   double _distance() {

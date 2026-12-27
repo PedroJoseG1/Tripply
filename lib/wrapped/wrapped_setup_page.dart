@@ -2,29 +2,34 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../timeline/local_place_resolver.dart';
+import '../timeline/timeline_history.dart';
+import '../timeline/timeline_route.dart';
 import '../trips/photo_thumbnail.dart';
 import '../trips/trip.dart';
+import '../trips/trip_path.dart';
+import '../trips/trip_route_cleaner.dart';
 import '../trips/trip_transport_icon.dart';
+import 'animation/local_transport_planner.dart';
 import 'generic_style_preview.dart';
+import 'travel_wrapped.dart';
 import 'video/wrapped_video_style.dart';
 import 'wrapped_duration_estimate.dart';
 
 class WrappedSetupSelection {
   const WrappedSetupSelection({
-    required this.trips,
+    required this.wrapped,
     required this.styleId,
     required this.remember,
   });
 
-  final List<Trip> trips;
+  final TravelWrapped wrapped;
   final String styleId;
   final bool remember;
 }
 
 /// Review the trips, their transport and the video style before generation.
-/// It is completely local and synchronous: no gallery photos
-/// (beyond small cached list thumbnails), no map and no video renderer are
-/// loaded here. Nothing is persisted until the user confirms.
+/// Maps are read locally only after the user confirms the selected trips.
 class WrappedSetupPage extends StatefulWidget {
   const WrappedSetupPage({
     super.key,
@@ -33,6 +38,7 @@ class WrappedSetupPage extends StatefulWidget {
     required this.defaultStyleId,
     this.showStyle = true,
     this.initialRemember = false,
+    this.timeline,
   });
 
   final int year;
@@ -40,6 +46,7 @@ class WrappedSetupPage extends StatefulWidget {
   final String defaultStyleId;
   final bool showStyle;
   final bool initialRemember;
+  final TimelineHistory? timeline;
 
   @override
   State<WrappedSetupPage> createState() => _WrappedSetupPageState();
@@ -52,10 +59,13 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
     duration: const Duration(seconds: 5),
   );
   late Set<String> _selectedTripIds;
-  late final _transports = <String, TripTransport>{
-    for (final trip in widget.trips)
-      if (trip.transportOverride != null) trip.id: trip.transportOverride!,
-  };
+  final _transports = <(String, int), TripTransport>{};
+  TravelWrapped? _plan;
+  Map<String, TripRoute> _routes = {};
+  LocalPlaceResolver? _places;
+  final _placeNames = <String, String>{};
+  bool _loadingPlaces = false;
+  bool _planning = false;
   late String _selectedStyleId;
   late bool _remember;
   bool _reduceMotion = false;
@@ -67,6 +77,7 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _selectedTripIds = {for (final trip in widget.trips) trip.id};
+    _updateRoutes();
     _selectedStyleId = wrappedVideoStyleById(widget.defaultStyleId).id;
     _remember = widget.initialRemember;
   }
@@ -106,14 +117,64 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
       if (_selectedTripIds.contains(trip.id)) trip,
   ];
 
-  bool get _hasMissingTransport =>
-      _selectedTripIds.any((id) => !_transports.containsKey(id));
+  void _updateRoutes() {
+    if (_selectedTripIds.isEmpty) {
+      _plan = null;
+      _routes = {};
+      return;
+    }
+    final plan = snapshotTimelineRoutes(
+      TravelWrapped.create(year: widget.year, confirmedTrips: _selectedTrips),
+      widget.timeline,
+    );
+    _plan = plan;
+    _routes = {for (final route in buildTripRoutes(plan)) route.trip.id: route};
+    if (!_loadingPlaces && _routes.values.any((route) => route.legCount > 1)) {
+      _loadPlaces();
+    }
+  }
+
+  Future<void> _loadPlaces() async {
+    _loadingPlaces = true;
+    try {
+      final places = await LocalPlaceResolver.load();
+      if (mounted) setState(() => _places = places);
+    } catch (_) {
+      // The stop numbers remain available when the offline catalog is missing.
+    }
+  }
+
+  String _stopName(TripRoute route, int index) {
+    final label = route.stopLabel(index);
+    final places = _places;
+    if (places == null ||
+        (label != 'Última parada' &&
+            label != 'Primera parada' &&
+            label != 'Parada $index')) {
+      return label;
+    }
+    final point = route.path.stops[index];
+    final name = _placeNames.putIfAbsent(
+      point.label,
+      () => places.nameFor(point),
+    );
+    return name == point.label ? label : name;
+  }
+
+  TripTransport? _transportFor(Trip trip, int leg) =>
+      _transports[(trip.id, leg)] ?? trip.transportOverride;
+
+  bool get _hasMissingTransport => _routes.values.any(
+    (route) => Iterable.generate(
+      route.legCount,
+    ).any((leg) => _transportFor(route.trip, leg) == null),
+  );
 
   String get _summaryText {
     final count = _selectedTripIds.length;
     final style = wrappedVideoStyleById(_selectedStyleId);
     if (count == 0) return '0 destinos · Estilo ${style.name}';
-    final seconds = estimatedWrappedSeconds(_selectedTrips);
+    final seconds = estimatedWrappedSeconds(_selectedTrips, routes: _routes);
     return '$count ${count == 1 ? 'destino' : 'destinos'} · Estilo ${style.name} · unos $seconds segundos';
   }
 
@@ -124,17 +185,22 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
       } else {
         _selectedTripIds.remove(id);
       }
+      _updateRoutes();
     });
   }
 
   void _selectAllTrips() {
     setState(() {
       _selectedTripIds = {for (final trip in widget.trips) trip.id};
+      _updateRoutes();
     });
   }
 
   void _selectNoTrips() {
-    setState(() => _selectedTripIds = {});
+    setState(() {
+      _selectedTripIds = {};
+      _updateRoutes();
+    });
   }
 
   void _selectStyle(String styleId) {
@@ -143,18 +209,86 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
     setState(() => _selectedStyleId = normalized);
   }
 
-  void _confirm() {
-    if (_selectedTripIds.isEmpty || _hasMissingTransport) return;
+  Future<void> _confirm() async {
+    final plan = _plan;
+    if (plan == null || _hasMissingTransport || _planning) return;
+    final transports = <String, List<TripTransport>>{};
+    final requests = <String, (TripPath, List<TripTransport>)>{};
+    final trips = <Trip>[];
+    for (final route in _routes.values) {
+      final trip = route.trip;
+      final modes = [
+        for (var leg = 0; leg < route.legCount; leg++)
+          _transportFor(trip, leg)!,
+      ];
+      if (modes.length > 1) transports[trip.id] = modes;
+      if (route.path.stops.length > 1 &&
+          modes.any((mode) => mode != TripTransport.plane)) {
+        requests[trip.id] = (route.path, modes);
+      }
+      trips.add(
+        modes.length == 1
+            ? trip.withDetails(transportOverride: modes.single)
+            : trip,
+      );
+    }
+    Map<String, List<TripPath>> routedLegs = const {};
+    if (requests.isNotEmpty) {
+      setState(() => _planning = true);
+      try {
+        routedLegs = await planLocalRoutes(requests);
+      } catch (_) {
+        if (mounted) {
+          _routeError(
+            'No se pudieron calcular las rutas. Vuelve a intentarlo.',
+          );
+        }
+        return;
+      }
+      if (!mounted) return;
+      if (!identical(plan, _plan)) {
+        setState(() => _planning = false);
+        return;
+      }
+      for (final entry in routedLegs.entries) {
+        final failed = entry.value.indexWhere((leg) => leg.points.isEmpty);
+        if (failed < 0) continue;
+        final route = _routes[entry.key]!;
+        final mode = requests[entry.key]!.$2[failed];
+        final surface = mode == TripTransport.boat
+            ? 'por agua'
+            : 'por tierra';
+        _routeError(
+          '${route.trip.destination} · Tramo ${failed + 1}. '
+          'No hay una conexión $surface entre ${_stopName(route, failed)} y '
+          '${_stopName(route, failed + 1)} en el mapa local.',
+        );
+        return;
+      }
+    }
     Navigator.of(context).pop(
       WrappedSetupSelection(
-        trips: [
-          for (final trip in _selectedTrips)
-            trip.withDetails(transportOverride: _transports[trip.id]!),
-        ],
+        wrapped: TravelWrapped(
+          id: plan.id,
+          year: plan.year,
+          createdAt: plan.createdAt,
+          trips: trips,
+          recordedPaths: plan.recordedPaths,
+          routedLegs: routedLegs,
+          hasNetworkRoutes: true,
+          legTransports: transports,
+        ),
         styleId: _selectedStyleId,
         remember: widget.showStyle && _remember,
       ),
     );
+  }
+
+  void _routeError(String message) {
+    setState(() => _planning = false);
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _cancel() {
@@ -193,7 +327,7 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
               children: [
                 Text(
-                  'Revisa tus viajes y elige cómo viajaste a cada destino.',
+                  'Revisa tus viajes y elige el transporte de cada tramo.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.onSurfaceVariant,
                     height: 1.4,
@@ -249,9 +383,13 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
                       trip: trip,
                       selected: _selectedTripIds.contains(trip.id),
                       onChanged: (value) => _toggleTrip(trip.id, value),
-                      transport: _transports[trip.id],
-                      onTransportChanged: (value) =>
-                          setState(() => _transports[trip.id] = value),
+                      route: _routes[trip.id],
+                      stopName: _stopName,
+                      transportFor: (leg) => _transportFor(trip, leg),
+                      onTransportChanged: (leg, value) => setState(() {
+                        _transports[(trip.id, leg)] = value;
+                        if (_planning) _updateRoutes();
+                      }),
                     ),
                 if (widget.showStyle) ...[
                   const SizedBox(height: 14),
@@ -354,7 +492,7 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Text(
                     hasDestinations
-                        ? 'Elige el transporte de cada viaje seleccionado.'
+                        ? 'Elige el transporte de cada tramo seleccionado.'
                         : 'Elige al menos un destino para generar tu vídeo.',
                     key: const ValueKey('setup-destinations-empty'),
                     textAlign: TextAlign.center,
@@ -379,14 +517,17 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
               const SizedBox(height: 8),
               FilledButton.icon(
                 key: const ValueKey('style-generate-confirm'),
-                onPressed: hasDestinations && !_hasMissingTransport
+                onPressed:
+                    hasDestinations && !_hasMissingTransport && !_planning
                     ? _confirm
                     : null,
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(54),
                 ),
                 icon: const Icon(Icons.movie_creation_outlined),
-                label: const Text('Generar mi vídeo'),
+                label: Text(
+                  _planning ? 'Comprobando rutas…' : 'Generar mi vídeo',
+                ),
               ),
               const SizedBox(height: 6),
               OutlinedButton.icon(
@@ -411,15 +552,19 @@ class _DestinationTile extends StatelessWidget {
     required this.trip,
     required this.selected,
     required this.onChanged,
-    required this.transport,
+    required this.route,
+    required this.stopName,
+    required this.transportFor,
     required this.onTransportChanged,
   });
 
   final Trip trip;
   final bool selected;
   final ValueChanged<bool> onChanged;
-  final TripTransport? transport;
-  final ValueChanged<TripTransport> onTransportChanged;
+  final TripRoute? route;
+  final String Function(TripRoute, int) stopName;
+  final TripTransport? Function(int) transportFor;
+  final void Function(int, TripTransport) onTransportChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -434,6 +579,7 @@ class _DestinationTile extends StatelessWidget {
         trip.startDate.day == trip.endDate.day;
     final dates = sameDay ? start : '$start – $end';
     final coverId = trip.effectiveCoverPhotoId;
+    final route = this.route;
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
@@ -498,50 +644,67 @@ class _DestinationTile extends StatelessWidget {
                 ),
               ),
             ),
-            if (selected)
-              PopupMenuButton<TripTransport>(
-                key: ValueKey('destination-transport-${trip.id}'),
-                tooltip: 'Transporte a ${trip.destination}',
-                initialValue: transport,
-                onSelected: onTransportChanged,
-                itemBuilder: (context) => [
-                  for (final option in TripTransport.values)
-                    PopupMenuItem(
-                      value: option,
-                      child: Row(
-                        children: [
-                          Icon(option.icon),
-                          const SizedBox(width: 12),
-                          Text(option.label),
-                        ],
-                      ),
-                    ),
-                ],
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 12,
+            if (selected && route != null)
+              for (var leg = 0; leg < route.legCount; leg++)
+                PopupMenuButton<TripTransport>(
+                  key: ValueKey(
+                    route.legCount == 1
+                        ? 'destination-transport-${trip.id}'
+                        : 'destination-transport-${trip.id}-${leg + 1}',
                   ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        transport?.icon ?? Icons.route_outlined,
-                        color: colors.primary,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          transport?.label ?? 'Elegir transporte',
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: colors.primary,
-                          ),
+                  tooltip: route.legCount == 1
+                      ? 'Transporte a ${trip.destination}'
+                      : 'Transporte del tramo ${leg + 1}',
+                  initialValue: transportFor(leg),
+                  onSelected: (value) => onTransportChanged(leg, value),
+                  itemBuilder: (context) => [
+                    for (final option in TripTransport.values)
+                      PopupMenuItem(
+                        value: option,
+                        child: Row(
+                          children: [
+                            Icon(option.icon),
+                            const SizedBox(width: 12),
+                            Text(option.label),
+                          ],
                         ),
                       ),
-                      Icon(Icons.expand_more_rounded, color: colors.primary),
-                    ],
+                  ],
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          transportFor(leg)?.icon ?? Icons.route_outlined,
+                          color: colors.primary,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (route.legCount > 1)
+                                Text(
+                                  'Tramo ${leg + 1} · ${stopName(route, leg)} → ${stopName(route, leg + 1)}',
+                                  style: theme.textTheme.bodySmall,
+                                ),
+                              Text(
+                                transportFor(leg)?.label ?? 'Elegir transporte',
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: colors.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.expand_more_rounded, color: colors.primary),
+                      ],
+                    ),
                   ),
                 ),
-              ),
           ],
         ),
       ),

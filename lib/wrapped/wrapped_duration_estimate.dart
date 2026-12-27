@@ -2,11 +2,15 @@ import 'dart:math' as math;
 
 import '../trips/trip.dart';
 import '../trips/trip_path.dart';
+import '../trips/trip_route_cleaner.dart';
 import 'stop_photos.dart';
 
 /// Cheap duration estimate for the pre-generation screen. Mirrors the scene
 /// plan in JourneyTimeline without loading the map or touching any photo.
-Duration estimateWrappedDuration(Iterable<Trip> trips) {
+Duration estimateWrappedDuration(
+  Iterable<Trip> trips, {
+  Map<String, TripRoute> routes = const {},
+}) {
   final list = trips.toList(growable: false);
   if (list.isEmpty) return Duration.zero;
   final photoLimit = photoLimitFor(list.length);
@@ -17,7 +21,8 @@ Duration estimateWrappedDuration(Iterable<Trip> trips) {
   ];
   for (final trip in list) {
     final stops = trip.itinerary.isEmpty ? trip.stops : trip.itinerary;
-    final path = TripPath.stops([?trip.originPoint, ...stops]);
+    final path =
+        routes[trip.id]?.path ?? TripPath.stops([?trip.originPoint, ...stops]);
     final legCount = math.max(1, path.stopIndices.length - 1);
     for (var i = 0; i < legCount; i++) {
       drafts.add(_EstimatedDraft(baseMs: 2200, floorMs: 900));
@@ -65,8 +70,11 @@ Duration estimateWrappedDuration(Iterable<Trip> trips) {
 }
 
 /// Rounded summary used in the confirmation bar, e.g. "unos 35 segundos".
-int estimatedWrappedSeconds(Iterable<Trip> trips) {
-  final duration = estimateWrappedDuration(trips);
+int estimatedWrappedSeconds(
+  Iterable<Trip> trips, {
+  Map<String, TripRoute> routes = const {},
+}) {
+  final duration = estimateWrappedDuration(trips, routes: routes);
   if (duration <= Duration.zero) return 0;
   final rounded = ((duration.inMilliseconds / 1000) / 5).round() * 5;
   return math.max(5, rounded);

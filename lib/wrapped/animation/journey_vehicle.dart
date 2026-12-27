@@ -108,12 +108,16 @@ void drawJourneyVehicle(
   if (transport == TripTransport.boat && motion.speed > 0) {
     _drawWake(canvas, view, motion);
   }
-  canvas.drawOval(
-    const Rect.fromLTWH(-48, 9, 96, 25),
-    Paint()
-      ..color = const Color(0x99061120)
-      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
-  );
+  if (transport == TripTransport.train) {
+    _drawRails(canvas, view, distance / 1.35);
+  } else {
+    canvas.drawOval(
+      const Rect.fromLTWH(-48, 9, 96, 25),
+      Paint()
+        ..color = const Color(0x99061120)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+    );
+  }
 
   final visible = <({Path path, Color color, double depth})>[];
   for (final face in model.faces) {
@@ -180,6 +184,58 @@ void drawJourneyVehicle(
     canvas.restore();
   }
   canvas.restore();
+}
+
+/// Draw the short section of track underneath the train in its local plane.
+/// The sleepers move backwards by exactly the distance covered by the wheels.
+void _drawRails(Canvas canvas, _VehicleView view, double distance) {
+  const halfLength = 112.0;
+  const spacing = 9.0;
+  final paint = Paint()..strokeCap = StrokeCap.round;
+  Offset point(double x, double y) => view.project((x, y, -16)).point;
+
+  canvas.drawLine(
+    point(-halfLength, 0),
+    point(halfLength, 0),
+    paint
+      ..strokeWidth = 22
+      ..color = const Color(0x6607182C)
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+  );
+  paint.maskFilter = null;
+  for (
+    var x = -halfLength - distance % spacing;
+    x <= halfLength;
+    x += spacing
+  ) {
+    if (x < -halfLength) continue;
+    final opacity = ((halfLength - x.abs()) / 12).clamp(0.0, 1.0);
+    canvas.drawLine(
+      point(x, -12),
+      point(x, 12),
+      paint
+        ..strokeWidth = 3.2
+        ..color = const Color(0xFF57473F).withValues(alpha: opacity),
+    );
+  }
+  for (final side in const [-8.0, 8.0]) {
+    final start = point(-halfLength, side);
+    final end = point(halfLength, side);
+    canvas.drawLine(
+      start,
+      end,
+      paint
+        ..strokeWidth = 3
+        ..color = const Color(0xFF172638),
+    );
+    canvas.drawLine(
+      start,
+      end,
+      paint
+        ..strokeWidth = 1.5
+        ..color = const Color(0xFFBDCADA),
+    );
+  }
 }
 
 /// Let the hull rock independently of the waterline and keep the wheel

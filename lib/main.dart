@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'ads/admob_service.dart';
 import 'theme/tripply_theme.dart';
 import 'trips/gallery_service.dart';
 import 'trips/trip_home_page.dart';
@@ -13,6 +16,8 @@ import 'wrapped/wrapped_store.dart';
 import 'timeline/timeline_store.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  unawaited(AdMobService.initialize());
   runApp(const TripplyApp());
 }
 
