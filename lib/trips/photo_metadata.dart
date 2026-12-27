@@ -22,6 +22,9 @@ class PhotoMetadata {
   bool get isTrustedCamera =>
       sourceKind == PhotoSourceKind.camera && !fromTimeline;
 
+  PhotoPosition get position =>
+      PhotoPosition(id: id, date: takenAt, location: location);
+
   ConfirmedPhoto asTimelinePhoto() => ConfirmedPhoto(
     id: id,
     date: takenAt,

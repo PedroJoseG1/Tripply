@@ -191,7 +191,8 @@ List<Trip> detectAlbumTrips(
         rawStops.add(record.location);
       }
     }
-    final stops = cleanTripStops(rawStops).stops;
+    final cleaned = cleanTripStops(rawStops);
+    final stops = cleaned.stops;
     results.add(
       Trip(
         id: 'album-${album.id}',
@@ -200,10 +201,17 @@ List<Trip> detectAlbumTrips(
         endDate: dates.last,
         source: TripSource.gallery,
         stops: stops,
+        itinerary: rawStops
+            .where((point) => !cleaned.discarded.contains(point))
+            .toList(),
         photoIds: located
             .where((record) => !record.fromTimeline)
             .map((record) => record.id)
             .toList(),
+        photoPositions: [
+          for (final record in filtered)
+            if (record.isTrustedCamera) record.position,
+        ],
         confirmedPhotos: located
             .where((record) => record.fromTimeline)
             .map((record) => record.asTimelinePhoto())

@@ -106,7 +106,8 @@ class TripDetector {
         rawStops.add(photo.location);
       }
     }
-    final stops = cleanTripStops(rawStops, reference: home).stops;
+    final cleaned = cleanTripStops(rawStops, reference: home);
+    final stops = cleaned.stops;
     if (stops.isEmpty) return null;
 
     return Trip(
@@ -117,10 +118,17 @@ class TripDetector {
       source: TripSource.gallery,
       originPoint: home,
       stops: stops,
+      itinerary: rawStops
+          .where((point) => !cleaned.discarded.contains(point))
+          .toList(),
       photoIds: photos
           .where((photo) => !photo.fromTimeline)
           .map((photo) => photo.id)
           .toList(),
+      photoPositions: [
+        for (final photo in filtered)
+          if (photo.isTrustedCamera) photo.position,
+      ],
       confirmedPhotos: photos
           .where((photo) => photo.fromTimeline)
           .map((photo) => photo.asTimelinePhoto())

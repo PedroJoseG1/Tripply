@@ -14,9 +14,7 @@ class WrappedVideoPreferences {
 
   final String defaultStyleId;
 
-  /// When true, "Generar Wrapped" opens the setup screen (destinations and
-  /// style) every time. When false, all destinations and the habitual style
-  /// are used without asking.
+  /// The trip review always opens. This controls whether it shows the style picker.
   final bool askStyleOnGenerate;
 
   WrappedVideoStyle get defaultStyle => wrappedVideoStyleById(defaultStyleId);

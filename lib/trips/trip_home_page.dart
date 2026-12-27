@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 
 import 'detection_settings.dart';
@@ -9,6 +10,7 @@ import 'detection_settings_sheet.dart';
 import 'gallery_service.dart';
 import 'trip.dart';
 import 'trip_form.dart';
+import 'trip_route_cleaner.dart';
 import 'trip_quick_edit_sheet.dart';
 import 'trip_photos_screen.dart';
 import 'trip_store.dart';
@@ -32,6 +34,7 @@ import 'home/home_section_header.dart';
 import 'home/home_timeline_card.dart';
 import 'home/home_trip_card.dart';
 import '../timeline/timeline_history.dart';
+import '../timeline/timeline_route.dart';
 import '../timeline/timeline_store.dart';
 import '../timeline/timeline_photo_association.dart';
 import '../timeline/timeline_review_page.dart';
@@ -70,8 +73,7 @@ class _TripHomePageState extends State<TripHomePage> {
       widget.videoOptionsStore ?? WrappedVideoOptionsStore();
   final _detectionSettingsStore = DetectionSettingsStore();
   DetectionSettings _detectionSettings = const DetectionSettings();
-  WrappedVideoPreferences _videoPreferences =
-      const WrappedVideoPreferences();
+  WrappedVideoPreferences _videoPreferences = const WrappedVideoPreferences();
   Future<void>? _videoPreferencesLoad;
   bool _videoFlowOpen = false;
   bool _cancelRequested = false;
@@ -127,11 +129,12 @@ class _TripHomePageState extends State<TripHomePage> {
 
   Future<void> _generateWrapped() async {
     if (_busy || _videoFlowOpen) return;
-    final yearTrips = _trips.where((trip) => trip.occursInYear(_wrappedYear)).toList()
-      ..sort((first, second) {
-        final byStart = first.startDate.compareTo(second.startDate);
-        return byStart != 0 ? byStart : first.id.compareTo(second.id);
-      });
+    final yearTrips =
+        _trips.where((trip) => trip.occursInYear(_wrappedYear)).toList()
+          ..sort((first, second) {
+            final byStart = first.startDate.compareTo(second.startDate);
+            return byStart != 0 ? byStart : first.id.compareTo(second.id);
+          });
     if (yearTrips.isEmpty) return;
     _videoFlowOpen = true;
     try {
@@ -142,44 +145,35 @@ class _TripHomePageState extends State<TripHomePage> {
       if (loadedPreferences != _videoPreferences) {
         setState(() => _videoPreferences = loadedPreferences);
       }
-      final preferences = loadedPreferences;
-      List<Trip> selectedTrips;
-      String styleId;
-      if (preferences.askStyleOnGenerate) {
-        final selection = await Navigator.of(context)
-            .push<WrappedSetupSelection>(
-              MaterialPageRoute(
-                builder: (context) => WrappedSetupPage(
-                  year: _wrappedYear,
-                  trips: yearTrips,
-                  defaultStyleId: preferences.defaultStyleId,
-                ),
-              ),
-            );
-        if (!mounted || selection == null || selection.tripIds.isEmpty) return;
-        final selectedIds = selection.tripIds.toSet();
-        selectedTrips = yearTrips
-            .where((trip) => selectedIds.contains(trip.id))
-            .toList();
-        if (selectedTrips.isEmpty) return;
-        styleId = selection.styleId;
-        if (selection.remember) {
-          final next = preferences
-              .withDefaultStyle(styleId)
-              .withAskStyleOnGenerate(false);
-          setState(() => _videoPreferences = next);
-          unawaited(_videoPreferencesStore.save(next));
-        }
-      } else {
-        selectedTrips = yearTrips;
-        styleId = preferences.defaultStyleId;
-      }
-      final wrapped = TravelWrapped.create(
-        year: _wrappedYear,
-        confirmedTrips: selectedTrips,
+      final selection = await Navigator.of(context).push<WrappedSetupSelection>(
+        MaterialPageRoute(
+          builder: (context) => WrappedSetupPage(
+            year: _wrappedYear,
+            trips: yearTrips,
+            defaultStyleId: loadedPreferences.defaultStyleId,
+            showStyle: loadedPreferences.askStyleOnGenerate,
+          ),
+        ),
       );
+      if (!mounted || selection == null || selection.trips.isEmpty) return;
+      if (selection.remember) {
+        final next = loadedPreferences
+            .withDefaultStyle(selection.styleId)
+            .withAskStyleOnGenerate(false);
+        setState(() => _videoPreferences = next);
+        unawaited(_videoPreferencesStore.save(next));
+      }
+      final planned = snapshotTimelineRoutes(
+        TravelWrapped.create(
+          year: _wrappedYear,
+          confirmedTrips: selection.trips,
+        ),
+        _timeline,
+      );
+      final wrapped = await _withPhotoPositions(planned);
+      if (!mounted) return;
       final storedOptions = await _videoOptionsStore.load(wrapped.id);
-      final options = storedOptions.withStyle(styleId);
+      final options = storedOptions.withStyle(selection.styleId);
       await _videoOptionsStore.save(wrapped.id, options);
       if (!mounted) return;
       Navigator.of(context).push(
@@ -194,6 +188,46 @@ class _TripHomePageState extends State<TripHomePage> {
     } finally {
       _videoFlowOpen = false;
     }
+  }
+
+  Future<TravelWrapped> _withPhotoPositions(TravelWrapped wrapped) async {
+    final known = {
+      for (final record in _scanResult?.geotaggedRecords ?? [])
+        if (record.isTrustedCamera) record.id: record.position,
+    };
+    final trips = <Trip>[];
+    for (final route in buildTripRoutes(wrapped)) {
+      final trip = route.trip;
+      if (route.path.stopIndices.length <= 2 && trip.stops.length <= 1) {
+        trips.add(trip);
+        continue;
+      }
+      final positions = {
+        for (final photo in trip.photoPositions) photo.id: photo,
+      };
+      final confirmed = trip.confirmedPhotos.map((photo) => photo.id).toSet();
+      final missing = <String>[];
+      for (final id in trip.allPhotoIds) {
+        if (confirmed.contains(id) || positions.containsKey(id)) continue;
+        final position = known[id];
+        if (position == null) {
+          missing.add(id);
+        } else {
+          positions[id] = position;
+        }
+      }
+      for (final photo in await recoverPhotoPositions(missing)) {
+        positions[photo.id] = photo;
+      }
+      trips.add(trip.withDetails(photoPositions: positions.values.toList()));
+    }
+    return TravelWrapped(
+      id: wrapped.id,
+      year: wrapped.year,
+      createdAt: wrapped.createdAt,
+      trips: trips,
+      recordedPaths: wrapped.recordedPaths,
+    );
   }
 
   Future<void> _openWrappeds() async {
@@ -857,7 +891,7 @@ class _TripHomePageState extends State<TripHomePage> {
     final updated = trip.withConfirmedPhotos([
       ...trip.confirmedPhotos,
       ...chosen,
-    ], updatedStops: stops);
+    ], updatedStops: trip.stops.isEmpty ? stops : null);
     if (await _saveTrips(
           _trips.map((item) => item.id == trip.id ? updated : item).toList(),
         ) &&

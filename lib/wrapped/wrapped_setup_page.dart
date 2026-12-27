@@ -4,24 +4,25 @@ import 'package:flutter/material.dart';
 
 import '../trips/photo_thumbnail.dart';
 import '../trips/trip.dart';
+import '../trips/trip_transport_icon.dart';
 import 'generic_style_preview.dart';
 import 'video/wrapped_video_style.dart';
 import 'wrapped_duration_estimate.dart';
 
 class WrappedSetupSelection {
   const WrappedSetupSelection({
-    required this.tripIds,
+    required this.trips,
     required this.styleId,
     required this.remember,
   });
 
-  final List<String> tripIds;
+  final List<Trip> trips;
   final String styleId;
   final bool remember;
 }
 
-/// Single pre-generation screen: choose which trips/destinations to include and
-/// the video style. It is completely local and synchronous: no gallery photos
+/// Review the trips, their transport and the video style before generation.
+/// It is completely local and synchronous: no gallery photos
 /// (beyond small cached list thumbnails), no map and no video renderer are
 /// loaded here. Nothing is persisted until the user confirms.
 class WrappedSetupPage extends StatefulWidget {
@@ -30,12 +31,14 @@ class WrappedSetupPage extends StatefulWidget {
     required this.year,
     required this.trips,
     required this.defaultStyleId,
+    this.showStyle = true,
     this.initialRemember = false,
   });
 
   final int year;
   final List<Trip> trips;
   final String defaultStyleId;
+  final bool showStyle;
   final bool initialRemember;
 
   @override
@@ -49,6 +52,10 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
     duration: const Duration(seconds: 5),
   );
   late Set<String> _selectedTripIds;
+  late final _transports = <String, TripTransport>{
+    for (final trip in widget.trips)
+      if (trip.transportOverride != null) trip.id: trip.transportOverride!,
+  };
   late String _selectedStyleId;
   late bool _remember;
   bool _reduceMotion = false;
@@ -84,7 +91,7 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
   }
 
   void _syncPreviewAnimation() {
-    if (_reduceMotion || !_appActive) {
+    if (!widget.showStyle || _reduceMotion || !_appActive) {
       if (_previewController.isAnimating) _previewController.stop();
       _previewController.value = .35;
       return;
@@ -98,6 +105,9 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
     for (final trip in widget.trips)
       if (_selectedTripIds.contains(trip.id)) trip,
   ];
+
+  bool get _hasMissingTransport =>
+      _selectedTripIds.any((id) => !_transports.containsKey(id));
 
   String get _summaryText {
     final count = _selectedTripIds.length;
@@ -134,12 +144,15 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
   }
 
   void _confirm() {
-    if (_selectedTripIds.isEmpty) return;
+    if (_selectedTripIds.isEmpty || _hasMissingTransport) return;
     Navigator.of(context).pop(
       WrappedSetupSelection(
-        tripIds: [for (final trip in _selectedTrips) trip.id],
+        trips: [
+          for (final trip in _selectedTrips)
+            trip.withDetails(transportOverride: _transports[trip.id]!),
+        ],
         styleId: _selectedStyleId,
-        remember: _remember,
+        remember: widget.showStyle && _remember,
       ),
     );
   }
@@ -180,7 +193,7 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
               children: [
                 Text(
-                  'Elige los destinos y el estilo de tu vídeo. Nada se genera hasta que confirmes.',
+                  'Revisa tus viajes y elige cómo viajaste a cada destino.',
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.onSurfaceVariant,
                     height: 1.4,
@@ -236,74 +249,79 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
                       trip: trip,
                       selected: _selectedTripIds.contains(trip.id),
                       onChanged: (value) => _toggleTrip(trip.id, value),
+                      transport: _transports[trip.id],
+                      onTransportChanged: (value) =>
+                          setState(() => _transports[trip.id] = value),
                     ),
-                const SizedBox(height: 14),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    'Estilo',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Toca una plantilla para elegirla. Solo la seleccionada se mueve.',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    height: 1.35,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final gap = 8 * (wrappedVideoStyles.length - 1);
-                    final cardWidth =
-                        (constraints.maxWidth - gap) /
-                        wrappedVideoStyles.length;
-                    final innerWidth = math.max(40.0, cardWidth - 18);
-                    final previewHeight = math.min(
-                      150.0,
-                      math.max(90.0, innerWidth * 16 / 9),
-                    );
-                    return IntrinsicHeight(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (
-                            var i = 0;
-                            i < wrappedVideoStyles.length;
-                            i++
-                          ) ...[
-                            if (i > 0) const SizedBox(width: 8),
-                            Expanded(
-                              child: _StyleCard(
-                                key: ValueKey(
-                                  'style-card-${wrappedVideoStyles[i].id}',
-                                ),
-                                style: wrappedVideoStyles[i],
-                                selected:
-                                    _selectedStyleId ==
-                                    wrappedVideoStyles[i].id,
-                                isDefault:
-                                    wrappedVideoStyles[i].id ==
-                                    wrappedVideoStyleById(
-                                      widget.defaultStyleId,
-                                    ).id,
-                                reduceMotion: _reduceMotion,
-                                previewHeight: previewHeight,
-                                controller: _previewController,
-                                onTap: () =>
-                                    _selectStyle(wrappedVideoStyles[i].id),
-                              ),
-                            ),
-                          ],
-                        ],
+                if (widget.showStyle) ...[
+                  const SizedBox(height: 14),
+                  Semantics(
+                    header: true,
+                    child: Text(
+                      'Estilo',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Toca una plantilla para elegirla. Solo la seleccionada se mueve.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final gap = 8 * (wrappedVideoStyles.length - 1);
+                      final cardWidth =
+                          (constraints.maxWidth - gap) /
+                          wrappedVideoStyles.length;
+                      final innerWidth = math.max(40.0, cardWidth - 18);
+                      final previewHeight = math.min(
+                        150.0,
+                        math.max(90.0, innerWidth * 16 / 9),
+                      );
+                      return IntrinsicHeight(
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            for (
+                              var i = 0;
+                              i < wrappedVideoStyles.length;
+                              i++
+                            ) ...[
+                              if (i > 0) const SizedBox(width: 8),
+                              Expanded(
+                                child: _StyleCard(
+                                  key: ValueKey(
+                                    'style-card-${wrappedVideoStyles[i].id}',
+                                  ),
+                                  style: wrappedVideoStyles[i],
+                                  selected:
+                                      _selectedStyleId ==
+                                      wrappedVideoStyles[i].id,
+                                  isDefault:
+                                      wrappedVideoStyles[i].id ==
+                                      wrappedVideoStyleById(
+                                        widget.defaultStyleId,
+                                      ).id,
+                                  reduceMotion: _reduceMotion,
+                                  previewHeight: previewHeight,
+                                  controller: _previewController,
+                                  onTap: () =>
+                                      _selectStyle(wrappedVideoStyles[i].id),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
               ],
             ),
           ),
@@ -316,27 +334,28 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CheckboxListTile(
-                key: const ValueKey('remember-style-choice'),
-                contentPadding: EdgeInsets.zero,
-                visualDensity: VisualDensity.compact,
-                controlAffinity: ListTileControlAffinity.leading,
-                value: _remember,
-                onChanged: (value) =>
-                    setState(() => _remember = value ?? false),
-                title: const Text(
-                  'Recordar mi elección',
-                  style: TextStyle(fontWeight: FontWeight.w700),
+              if (widget.showStyle)
+                CheckboxListTile(
+                  key: const ValueKey('remember-style-choice'),
+                  contentPadding: EdgeInsets.zero,
+                  visualDensity: VisualDensity.compact,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: _remember,
+                  onChanged: (value) =>
+                      setState(() => _remember = value ?? false),
+                  title: const Text(
+                    'Recordar este estilo',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: const Text('Podrás cambiarlo en ajustes.'),
                 ),
-                subtitle: const Text(
-                  'La próxima vez no preguntaremos. Podrás cambiarlo en ajustes.',
-                ),
-              ),
-              if (!hasDestinations)
+              if (!hasDestinations || _hasMissingTransport)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Text(
-                    'Elige al menos un destino para generar tu vídeo.',
+                    hasDestinations
+                        ? 'Elige el transporte de cada viaje seleccionado.'
+                        : 'Elige al menos un destino para generar tu vídeo.',
                     key: const ValueKey('setup-destinations-empty'),
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -360,7 +379,9 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
               const SizedBox(height: 8),
               FilledButton.icon(
                 key: const ValueKey('style-generate-confirm'),
-                onPressed: hasDestinations ? _confirm : null,
+                onPressed: hasDestinations && !_hasMissingTransport
+                    ? _confirm
+                    : null,
                 style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(54),
                 ),
@@ -390,11 +411,15 @@ class _DestinationTile extends StatelessWidget {
     required this.trip,
     required this.selected,
     required this.onChanged,
+    required this.transport,
+    required this.onTransportChanged,
   });
 
   final Trip trip;
   final bool selected;
   final ValueChanged<bool> onChanged;
+  final TripTransport? transport;
+  final ValueChanged<TripTransport> onTransportChanged;
 
   @override
   Widget build(BuildContext context) {
@@ -421,52 +446,103 @@ class _DestinationTile extends StatelessWidget {
             width: selected ? 1.6 : 1,
           ),
         ),
-        child: SwitchListTile(
-          key: ValueKey('destination-toggle-${trip.id}'),
-          value: selected,
-          onChanged: onChanged,
-          contentPadding: const EdgeInsets.symmetric(
-            horizontal: 10,
-            vertical: 2,
-          ),
-          secondary: ExcludeSemantics(
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox.square(
-                dimension: 52,
-                child: coverId == null
-                    ? ColoredBox(
-                        color: colors.surfaceContainerHighest,
-                        child: Icon(
-                          Icons.landscape_rounded,
-                          color: colors.onSurfaceVariant,
-                          size: 24,
-                        ),
-                      )
-                    : PhotoThumbnail(
-                        id: coverId,
-                        size: 96,
-                        placeholderIcon: Icons.landscape_rounded,
-                      ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SwitchListTile(
+              key: ValueKey('destination-toggle-${trip.id}'),
+              value: selected,
+              onChanged: onChanged,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 2,
+              ),
+              secondary: ExcludeSemantics(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox.square(
+                    dimension: 52,
+                    child: coverId == null
+                        ? ColoredBox(
+                            color: colors.surfaceContainerHighest,
+                            child: Icon(
+                              Icons.landscape_rounded,
+                              color: colors.onSurfaceVariant,
+                              size: 24,
+                            ),
+                          )
+                        : PhotoThumbnail(
+                            id: coverId,
+                            size: 96,
+                            placeholderIcon: Icons.landscape_rounded,
+                          ),
+                  ),
+                ),
+              ),
+              title: Text(
+                trip.origin.trim().isEmpty
+                    ? trip.destination
+                    : '${trip.origin} → ${trip.destination}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              subtitle: Text(
+                dates,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ),
-          ),
-          title: Text(
-            trip.destination,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          subtitle: Text(
-            dates,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
-          ),
+            if (selected)
+              PopupMenuButton<TripTransport>(
+                key: ValueKey('destination-transport-${trip.id}'),
+                tooltip: 'Transporte a ${trip.destination}',
+                initialValue: transport,
+                onSelected: onTransportChanged,
+                itemBuilder: (context) => [
+                  for (final option in TripTransport.values)
+                    PopupMenuItem(
+                      value: option,
+                      child: Row(
+                        children: [
+                          Icon(option.icon),
+                          const SizedBox(width: 12),
+                          Text(option.label),
+                        ],
+                      ),
+                    ),
+                ],
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        transport?.icon ?? Icons.route_outlined,
+                        color: colors.primary,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          transport?.label ?? 'Elegir transporte',
+                          style: theme.textTheme.labelLarge?.copyWith(
+                            color: colors.primary,
+                          ),
+                        ),
+                      ),
+                      Icon(Icons.expand_more_rounded, color: colors.primary),
+                    ],
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

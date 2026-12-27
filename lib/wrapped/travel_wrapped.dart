@@ -1,4 +1,5 @@
 import '../trips/trip.dart';
+import '../trips/trip_path.dart';
 
 class TravelWrapped {
   TravelWrapped({
@@ -6,12 +7,15 @@ class TravelWrapped {
     required this.year,
     required this.createdAt,
     required Iterable<Trip> trips,
-  }) : trips = List.unmodifiable(trips);
+    Map<String, TripPath> recordedPaths = const {},
+  }) : trips = List.unmodifiable(trips),
+       recordedPaths = Map.unmodifiable(recordedPaths);
 
   final String id;
   final int year;
   final DateTime createdAt;
   final List<Trip> trips;
+  final Map<String, TripPath> recordedPaths;
 
   int get photoCount => trips.expand((trip) => trip.allPhotoIds).toSet().length;
 
@@ -46,12 +50,20 @@ class TravelWrapped {
     'year': year,
     'createdAt': createdAt.toIso8601String(),
     'trips': trips.map((trip) => trip.toJson()).toList(),
+    if (recordedPaths.isNotEmpty)
+      'recordedPaths': recordedPaths.map(
+        (id, path) => MapEntry(id, path.toJson()),
+      ),
   };
 
   factory TravelWrapped.fromJson(Map<String, dynamic> json) => TravelWrapped(
     id: json['id'] as String,
     year: json['year'] as int,
     createdAt: DateTime.parse(json['createdAt'] as String),
+    recordedPaths: (json['recordedPaths'] as Map<String, dynamic>? ?? {}).map(
+      (id, value) =>
+          MapEntry(id, TripPath.fromJson(value as Map<String, dynamic>)),
+    ),
     trips: (json['trips'] as List<dynamic>).map(
       (trip) => Trip.fromJson(trip as Map<String, dynamic>),
     ),

@@ -1,5 +1,6 @@
 import '../wrapped/travel_wrapped.dart';
 import 'trip.dart';
+import 'trip_path.dart';
 
 const routeClusterRadiusKm = 40.0;
 const routeIsolatedJumpKm = 1500.0;
@@ -238,8 +239,7 @@ CleanedTripStops cleanTripStops(
   );
 }
 
-/// Planned one-way route for a trip: validated origin (if known) and the
-/// cleaned destination. Used by both the video renderer and statistics.
+/// One itinerary shared by the animation, statistics and passport stamps.
 class TripRoute {
   const TripRoute({
     required this.trip,
@@ -248,6 +248,7 @@ class TripRoute {
     required this.destination,
     required this.destinationLabel,
     required this.discardedStops,
+    required this.path,
   });
 
   final Trip trip;
@@ -256,12 +257,18 @@ class TripRoute {
   final GeoPoint? destination;
   final String destinationLabel;
   final List<GeoPoint> discardedStops;
+  final TripPath path;
 
   bool get hasOrigin => origin != null;
 
-  double get distanceKm => origin == null || destination == null
-      ? 0
-      : origin!.distanceTo(destination!);
+  double get distanceKm => path.distanceKm;
+
+  String get arrivalLabel =>
+      destination != null &&
+          trip.stops.isNotEmpty &&
+          trip.stops.first.distanceTo(destination!) > .05
+      ? 'Última parada'
+      : destinationLabel;
 
   bool get needsReview => discardedStops.isNotEmpty;
 }
@@ -286,38 +293,54 @@ List<TripRoute> buildTripRoutes(TravelWrapped wrapped) {
       trip.stops,
       reference: validOrigin ?? previousDestination,
     );
-    final destination = cleaned.stops.isEmpty ? null : cleaned.stops.first;
+    final ordered = <GeoPoint>[];
+    for (final point in trip.itinerary.isEmpty ? trip.stops : trip.itinerary) {
+      if (!isPlausibleTripPoint(point) || cleaned.discarded.contains(point)) {
+        continue;
+      }
+      if (ordered.isEmpty || ordered.last.distanceTo(point) > .05) {
+        ordered.add(point);
+      }
+    }
+    final first = ordered.isEmpty ? null : ordered.first;
+    final destination = ordered.isEmpty ? null : ordered.last;
     GeoPoint? origin;
     var originLabel = '';
-    if (destination != null &&
+    if (first != null &&
         validOrigin != null &&
-        validOrigin.distanceTo(destination) >= 1) {
+        validOrigin.distanceTo(first) >= 1) {
       origin = validOrigin;
       final explicitName = trip.origin.trim();
       originLabel = explicitName.isNotEmpty ? explicitName : 'Casa';
-    } else if (destination != null &&
+    } else if (validOrigin == null &&
+        first != null &&
         previousDestination != null &&
-        previousDestination.distanceTo(destination) >= 1) {
+        previousDestination.distanceTo(first) >= 1) {
       origin = previousDestination;
       originLabel = previousDestinationLabel;
+    } else if (ordered.length > 1) {
+      origin = ordered.removeAt(0);
+      originLabel = 'Primera parada';
     }
 
     final destinationName = trip.destination.trim().isNotEmpty
         ? trip.destination.trim()
         : 'Destino';
-    routes.add(
-      TripRoute(
-        trip: trip,
-        origin: origin,
-        originLabel: origin == null ? '' : originLabel,
-        destination: destination,
-        destinationLabel: destinationName,
-        discardedStops: cleaned.discarded,
-      ),
+    final path =
+        wrapped.recordedPaths[trip.id] ?? TripPath.stops([?origin, ...ordered]);
+    final route = TripRoute(
+      trip: trip,
+      origin: origin,
+      originLabel: origin == null ? '' : originLabel,
+      destination: destination,
+      destinationLabel: destinationName,
+      discardedStops: cleaned.discarded,
+      path: path,
     );
+    routes.add(route);
     if (destination != null) {
       previousDestination = destination;
-      previousDestinationLabel = destinationName;
+      previousDestinationLabel = route.arrivalLabel;
     }
   }
   return routes;

@@ -71,7 +71,9 @@ class _TripFormState extends State<TripForm> {
       source: previous?.source ?? TripSource.manual,
       originPoint: previous?.originPoint,
       stops: previous?.stops ?? const [],
+      itinerary: previous?.itinerary ?? const [],
       photoIds: _photoIds,
+      photoPositions: previous?.photoPositions ?? const [],
       confirmedPhotos: previous?.confirmedPhotos ?? const [],
       albumName: previous?.albumName,
       albumPhotoIds: previous?.albumPhotoIds ?? const [],
@@ -126,13 +128,20 @@ class _TripFormState extends State<TripForm> {
         source: previous?.source ?? TripSource.manual,
         originPoint: originPoint,
         stops: stops,
+        itinerary: identical(stops, previous?.stops)
+            ? previous!.itinerary
+            : const [],
         photoIds: _photoIds,
+        photoPositions: previous?.photoPositions ?? const [],
         confirmedPhotos: previous?.confirmedPhotos ?? [],
         albumName: previous?.albumName,
         albumPhotoIds: previous?.albumPhotoIds ?? [],
         excludedPhotoIds: _excludedPhotoIds.toList(growable: false),
         coverPhotoId: _coverPhotoId,
         transportOverride: _transportOverride,
+        isTimelineDerived: previous?.isTimelineDerived ?? false,
+        isDayTrip: previous?.isDayTrip ?? false,
+        confidence: previous?.confidence,
       ),
     );
   }

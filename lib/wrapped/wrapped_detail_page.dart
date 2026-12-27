@@ -4,6 +4,7 @@ import '../theme/tripply_motion.dart';
 import '../theme/tripply_theme.dart';
 import '../trips/trip.dart';
 import '../trips/trip_photo_summary.dart';
+import '../trips/trip_transport_icon.dart';
 import 'travel_wrapped.dart';
 import 'video/wrapped_video_options_store.dart';
 import 'wrapped_store.dart';
@@ -389,6 +390,7 @@ class _WrappedTripCard extends StatelessWidget {
     final start = localizations.formatCompactDate(trip.startDate);
     final end = localizations.formatCompactDate(trip.endDate);
     final dates = start == end ? start : '$start – $end';
+    final transport = trip.transportOverride;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
@@ -435,6 +437,25 @@ class _WrappedTripCard extends StatelessWidget {
                           fontSize: 17,
                         ),
                       ),
+                      if (transport != null) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              transport.icon,
+                              size: 16,
+                              color: colors.primary,
+                            ),
+                            const SizedBox(width: 5),
+                            Text(
+                              transport.label,
+                              style: theme.textTheme.labelMedium?.copyWith(
+                                color: colors.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                       if (trip.origin.isNotEmpty) ...[
                         const SizedBox(height: 4),
                         Row(

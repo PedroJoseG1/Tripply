@@ -11,6 +11,27 @@ const _timelineMaxGap = Duration(days: 3);
 
 DateTime _day(DateTime date) => DateTime(date.year, date.month, date.day);
 
+/// Keep the visit sequence independent of the ranking used for the title.
+List<GeoPoint> _visitOrder(Iterable<GeoPoint> points, List<GeoPoint> stops) {
+  if (stops.length < 2) return const [];
+  final ordered = <GeoPoint>[];
+  for (final point in points) {
+    GeoPoint? nearest;
+    var distance = routeClusterRadiusKm * 2;
+    for (final stop in stops) {
+      final km = point.distanceTo(stop);
+      if (km < distance) {
+        nearest = stop;
+        distance = km;
+      }
+    }
+    if (nearest != null && (ordered.isEmpty || ordered.last != nearest)) {
+      ordered.add(nearest);
+    }
+  }
+  return ordered;
+}
+
 class _DestCluster {
   _DestCluster(this.anchor);
 
@@ -80,10 +101,7 @@ Trip? _buildPhotoTrip(List<PhotoMetadata> group, {required GeoPoint? home}) {
     });
   final main = ranked.first;
   final stops = <GeoPoint>[main.medoid];
-  final chronological = [
-    ...clusters,
-  ]..sort((a, b) => a.members.first.takenAt.compareTo(b.members.first.takenAt));
-  for (final cluster in chronological) {
+  for (final cluster in clusters) {
     if (identical(cluster, main)) continue;
     stops.add(cluster.medoid);
   }
@@ -116,7 +134,9 @@ Trip? _buildPhotoTrip(List<PhotoMetadata> group, {required GeoPoint? home}) {
     source: TripSource.gallery,
     originPoint: home,
     stops: bounds,
+    itinerary: _visitOrder(group.map((photo) => photo.location), bounds),
     photoIds: [for (final photo in group) photo.id],
+    photoPositions: [for (final photo in group) photo.position],
     isDayTrip: isDayTrip,
     confidence: confidence,
   );
@@ -268,9 +288,7 @@ List<Trip> buildTimelineTrips(
       });
     final main = ranked.first;
     final stops = <GeoPoint>[main.medoid];
-    final chronological = [...clusters]
-      ..sort((a, b) => a.records.first.start.compareTo(b.records.first.start));
-    for (final cluster in chronological) {
+    for (final cluster in clusters) {
       if (identical(cluster, main)) continue;
       stops.add(cluster.medoid);
     }
@@ -291,6 +309,10 @@ List<Trip> buildTimelineTrips(
         source: TripSource.gallery,
         originPoint: home,
         stops: rawStops,
+        itinerary: _visitOrder(
+          group.map((record) => record.location),
+          rawStops,
+        ),
         isDayTrip: isDayTrip,
         confidence: isDayTrip ? TripConfidence.medium : TripConfidence.high,
         isTimelineDerived: true,
@@ -351,7 +373,11 @@ List<Trip> mergePhotoAndTimelineTrips(
       source: photoTrip.source,
       originPoint: photoTrip.originPoint ?? timelineTrip.originPoint,
       stops: stops,
+      itinerary: timelineTrip.stops.isNotEmpty
+          ? timelineTrip.itinerary
+          : photoTrip.itinerary,
       photoIds: photoTrip.photoIds,
+      photoPositions: photoTrip.photoPositions,
       confirmedPhotos: photoTrip.confirmedPhotos,
       albumName: photoTrip.albumName,
       albumPhotoIds: photoTrip.albumPhotoIds,

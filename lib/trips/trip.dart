@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 enum TripSource { manual, gallery }
 
-enum TripTransport { car, plane, boat }
+enum TripTransport { car, bus, train, plane, boat }
 
 enum TripConfidence { high, medium, low }
 
@@ -17,6 +17,8 @@ extension TripConfidenceLabel on TripConfidence {
 extension TripTransportLabel on TripTransport {
   String get label => switch (this) {
     TripTransport.car => 'Coche',
+    TripTransport.bus => 'Bus',
+    TripTransport.train => 'Tren',
     TripTransport.plane => 'Avión',
     TripTransport.boat => 'Barco',
   };
@@ -72,7 +74,9 @@ class Trip {
     this.origin = '',
     this.originPoint,
     this.stops = const [],
+    this.itinerary = const [],
     this.photoIds = const [],
+    this.photoPositions = const [],
     this.confirmedPhotos = const [],
     this.albumName,
     this.albumPhotoIds = const [],
@@ -92,7 +96,14 @@ class Trip {
   final TripSource source;
   final GeoPoint? originPoint;
   final List<GeoPoint> stops;
+
+  /// Chronological visits when the main destination is ranked first in stops.
+  final List<GeoPoint> itinerary;
   final List<String> photoIds;
+
+  /// Capture metadata of included camera and album photos, independent of
+  /// inferred locations that require the user's confirmation.
+  final List<PhotoPosition> photoPositions;
   final List<ConfirmedPhoto> confirmedPhotos;
   final String? albumName;
   final List<String> albumPhotoIds;
@@ -175,6 +186,8 @@ class Trip {
     DateTime? startDate,
     DateTime? endDate,
     bool? isDayTrip,
+    TripTransport? transportOverride,
+    List<PhotoPosition>? photoPositions,
   }) => Trip(
     id: id,
     destination: destination ?? this.destination,
@@ -184,13 +197,15 @@ class Trip {
     source: source,
     originPoint: originPoint,
     stops: stops,
+    itinerary: itinerary,
     photoIds: photoIds,
+    photoPositions: photoPositions ?? this.photoPositions,
     confirmedPhotos: confirmedPhotos,
     albumName: albumName,
     albumPhotoIds: albumPhotoIds,
     excludedPhotoIds: excludedPhotoIds,
     coverPhotoId: coverPhotoId,
-    transportOverride: transportOverride,
+    transportOverride: transportOverride ?? this.transportOverride,
     isDayTrip: isDayTrip ?? this.isDayTrip,
     confidence: confidence,
     isTimelineDerived: isTimelineDerived,
@@ -204,7 +219,9 @@ class Trip {
     source: source,
     originPoint: originPoint,
     stops: stops,
+    itinerary: itinerary,
     photoIds: photoIds,
+    photoPositions: photoPositions,
     confirmedPhotos: confirmedPhotos,
     albumName: albumName,
     albumPhotoIds: albumPhotoIds,
@@ -228,7 +245,11 @@ class Trip {
     source: source,
     originPoint: originPoint,
     stops: updatedStops ?? stops,
+    itinerary: updatedStops == null || identical(updatedStops, stops)
+        ? itinerary
+        : const [],
     photoIds: photoIds,
+    photoPositions: photoPositions,
     confirmedPhotos: photos,
     albumName: albumName,
     albumPhotoIds: albumPhotoIds,
@@ -249,7 +270,9 @@ class Trip {
     source: source,
     originPoint: originPoint,
     stops: stops,
+    itinerary: itinerary,
     photoIds: photoIds,
+    photoPositions: photoPositions,
     confirmedPhotos: confirmedPhotos,
     albumName: name,
     albumPhotoIds: {...albumPhotoIds, ...ids}.toList(),
@@ -291,7 +314,11 @@ class Trip {
       source: source,
       originPoint: originPoint,
       stops: stops,
+      itinerary: itinerary,
       photoIds: List.unmodifiable(photoIds),
+      photoPositions: photoPositions
+          .where((photo) => sources.contains(photo.id))
+          .toList(),
       confirmedPhotos: confirmedPhotos,
       albumName: albumName,
       albumPhotoIds: albumPhotoIds,
@@ -313,7 +340,11 @@ class Trip {
     'source': source.name,
     'originPoint': originPoint?.toJson(),
     'stops': stops.map((point) => point.toJson()).toList(),
+    if (itinerary.isNotEmpty)
+      'itinerary': itinerary.map((point) => point.toJson()).toList(),
     'photoIds': photoIds,
+    if (photoPositions.isNotEmpty)
+      'photoPositions': photoPositions.map((photo) => photo.toJson()).toList(),
     'confirmedPhotos': confirmedPhotos.map((photo) => photo.toJson()).toList(),
     'albumName': albumName,
     'albumPhotoIds': albumPhotoIds,
@@ -338,7 +369,13 @@ class Trip {
     stops: (json['stops'] as List<dynamic>? ?? [])
         .map((point) => GeoPoint.fromJson(point as Map<String, dynamic>))
         .toList(),
+    itinerary: (json['itinerary'] as List<dynamic>? ?? [])
+        .map((point) => GeoPoint.fromJson(point as Map<String, dynamic>))
+        .toList(),
     photoIds: List<String>.from(json['photoIds'] as List? ?? []),
+    photoPositions: (json['photoPositions'] as List? ?? [])
+        .map((photo) => PhotoPosition.fromJson(photo as Map<String, dynamic>))
+        .toList(),
     confirmedPhotos: (json['confirmedPhotos'] as List? ?? [])
         .map((photo) => ConfirmedPhoto.fromJson(photo as Map<String, dynamic>))
         .toList(),
@@ -357,25 +394,42 @@ class Trip {
   );
 }
 
-class ConfirmedPhoto {
-  const ConfirmedPhoto({
+class PhotoPosition {
+  const PhotoPosition({
     required this.id,
     required this.date,
     required this.location,
-    this.source = ConfirmedPhotoSource.whatsapp,
   });
 
   final String id;
   final DateTime date;
   final GeoPoint location;
-  final ConfirmedPhotoSource source;
 
   Map<String, dynamic> toJson() => {
     'id': id,
     'date': date.toIso8601String(),
     'location': location.toJson(),
-    'source': source.name,
   };
+
+  factory PhotoPosition.fromJson(Map<String, dynamic> json) => PhotoPosition(
+    id: json['id'] as String,
+    date: DateTime.parse(json['date'] as String),
+    location: GeoPoint.fromJson(json['location'] as Map<String, dynamic>),
+  );
+}
+
+class ConfirmedPhoto extends PhotoPosition {
+  const ConfirmedPhoto({
+    required super.id,
+    required super.date,
+    required super.location,
+    this.source = ConfirmedPhotoSource.whatsapp,
+  });
+
+  final ConfirmedPhotoSource source;
+
+  @override
+  Map<String, dynamic> toJson() => {...super.toJson(), 'source': source.name};
 
   factory ConfirmedPhoto.fromJson(Map<String, dynamic> json) => ConfirmedPhoto(
     id: json['id'] as String,

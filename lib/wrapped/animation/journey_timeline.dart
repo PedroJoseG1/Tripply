@@ -1,23 +1,19 @@
 import 'dart:math' as math;
 
 import '../../trips/trip.dart';
+import '../../trips/trip_path.dart';
 import '../../trips/trip_route_cleaner.dart';
 import '../travel_wrapped.dart';
+import '../stop_photos.dart';
+import 'journey_track.dart';
+import 'globe_flight.dart';
 import 'world_map.dart';
 
-enum Transport { car, plane, boat }
+export 'journey_track.dart' show wrapLongitude;
 
-extension TransportLabel on Transport {
-  String get label => switch (this) {
-    Transport.car => 'Coche',
-    Transport.plane => 'Avión',
-    Transport.boat => 'Barco',
-  };
-}
+typedef Transport = TripTransport;
 
 const planeDistanceThresholdKm = 1500.0;
-
-double wrapLongitude(double longitude) => (longitude + 180) % 360 - 180;
 
 /// Approximate geographical path along the shorter longitude direction.
 GeoPoint interpolateLocation(GeoPoint from, GeoPoint to, double progress) =>
@@ -133,34 +129,57 @@ bool _hasReasonableLandRoute(
 }
 
 class JourneyScene {
-  const JourneyScene({
+  JourneyScene({
     required this.trip,
     required this.tripNumber,
+    required this.path,
     this.from,
     this.to,
     this.transport,
     this.originLabel = '',
     this.destinationLabel = '',
+    this.arrivalLabel = '',
     this.discardedStops = const [],
     this.visitedDestinations = const [],
   });
 
   final Trip trip;
   final int tripNumber;
+  final TripPath path;
+  late final track = JourneyTrack(path, transport);
+  late final GlobeFlight? flight =
+      transport == Transport.plane && path.points.length > 1
+      ? GlobeFlight(path)
+      : null;
   final GeoPoint? from;
   final GeoPoint? to;
   final Transport? transport;
   final String originLabel;
   final String destinationLabel;
+  final String arrivalLabel;
   final List<GeoPoint> discardedStops;
 
   /// Destinations visited up to this trip (used by the year heat map).
   final List<GeoPoint> visitedDestinations;
 
-  double get distanceKm =>
-      from == null || to == null ? 0 : from!.distanceTo(to!);
+  double get distanceKm => path.distanceKm;
 
   bool get needsReview => discardedStops.isNotEmpty;
+  bool get hasRoute => from != null && to != null;
+
+  double stopProgress(int index) =>
+      flight?.stopProgress(index) ?? track.stopProgress(index);
+
+  String stopLabel(int? index) {
+    if (index == null) return 'Recuerdos del viaje';
+    if (index < 0 || path.stopIndices.length <= 1) return destinationLabel;
+    if (index == path.stopIndices.length - 1) return arrivalLabel;
+    final point = path.points[path.stopIndices.elementAt(index)];
+    if (trip.stops.isNotEmpty && trip.stops.first.distanceTo(point) < .05) {
+      return destinationLabel;
+    }
+    return index == 0 ? 'Primera parada' : 'Parada $index';
+  }
 }
 
 enum JourneyMomentKind { cover, timeline, route, destination, stats }
@@ -175,6 +194,7 @@ class JourneyMoment {
     this.trip,
     this.tripNumber = 0,
     this.photoIds = const [],
+    this.stopIndex,
   });
 
   final JourneyMomentKind kind;
@@ -187,6 +207,19 @@ class JourneyMoment {
   /// Candidate photos for a destination moment (up to 4, cover first).
   final List<String> photoIds;
 
+  /// Target stop of a route leg or the location of the photo sequence.
+  final int? stopIndex;
+
+  double get arrivalProgress =>
+      stopIndex == null || stopIndex! < 0 ? 1 : scene!.stopProgress(stopIndex!);
+
+  double routeProgress(double progress) {
+    final stop = stopIndex;
+    if (stop == null || stop <= 0) return progress;
+    final start = scene!.stopProgress(stop - 1);
+    return start + (arrivalProgress - start) * progress;
+  }
+
   Duration get end => start + duration;
 }
 
@@ -198,6 +231,7 @@ class _MomentDraft {
     this.trip,
     this.tripNumber = 0,
     this.photoIds = const [],
+    this.stopIndex,
   });
 
   final JourneyMomentKind kind;
@@ -206,6 +240,7 @@ class _MomentDraft {
   final Trip? trip;
   final int tripNumber;
   final List<String> photoIds;
+  final int? stopIndex;
 }
 
 class JourneyTimeline {
@@ -215,7 +250,7 @@ class JourneyTimeline {
 
   static const coverDuration = Duration(seconds: 2);
   static const timelineDuration = Duration(milliseconds: 2200);
-  static const sceneDuration = Duration(milliseconds: 1500);
+  static const sceneDuration = Duration(milliseconds: 2200);
   static const destinationPhotoDuration = Duration(milliseconds: 2250);
   static const destinationFallbackDuration = Duration(milliseconds: 2600);
   static const statsDuration = Duration(milliseconds: 5500);
@@ -227,11 +262,13 @@ class JourneyTimeline {
 
   List<JourneyMoment> get moments => _moments;
 
-  /// One route scene per trip (cleaned one-way destination route).
-  late final List<JourneyScene> scenes = List.unmodifiable([
-    for (final moment in moments)
-      if (moment.kind == JourneyMomentKind.route) moment.scene!,
-  ]);
+  /// The same scene is reused by every leg of the trip.
+  late final List<JourneyScene> scenes = List.unmodifiable(
+    moments
+        .where((moment) => moment.kind == JourneyMomentKind.route)
+        .map((moment) => moment.scene!)
+        .toSet(),
+  );
 
   late final Duration duration = moments.isEmpty
       ? Duration.zero
@@ -268,14 +305,7 @@ class JourneyTimeline {
   ) {
     final routes = buildTripRoutes(wrapped);
     if (routes.isEmpty) throw ArgumentError('El Wrapped no contiene viajes.');
-    final tripCount = routes.length;
-    final photoLimit = tripCount <= 2
-        ? maxPhotosPerDestination
-        : tripCount <= 3
-        ? 3
-        : tripCount <= 6
-        ? 2
-        : 1;
+    final photoLimit = photoLimitFor(routes.length);
 
     final drafts = <_MomentDraft>[
       _MomentDraft(kind: JourneyMomentKind.cover, duration: coverDuration),
@@ -289,53 +319,76 @@ class JourneyTimeline {
     for (var index = 0; index < routes.length; index++) {
       final route = routes[index];
       final trip = route.trip;
-      if (route.destination != null) {
-        visited.add(route.destination!);
+      for (final i in route.path.stopIndices) {
+        if (i > 0 || !route.hasOrigin) visited.add(route.path.points[i]);
       }
-      Transport? transport;
-      if (route.origin != null && route.destination != null) {
-        transport = switch (trip.transportOverride) {
-          TripTransport.car => Transport.car,
-          TripTransport.plane => Transport.plane,
-          TripTransport.boat => Transport.boat,
-          null => classifyTransport(route.origin!, route.destination!, map),
-        };
+      var transport = trip.transportOverride;
+      if (transport == null &&
+          route.origin != null &&
+          route.destination != null) {
+        // Legacy trips lack an explicit choice. Classify their first leg.
+        final nextStop = route.path.stopIndices.firstWhere(
+          (index) => index > 0,
+        );
+        transport = classifyTransport(
+          route.origin!,
+          route.path.points[nextStop],
+          map,
+        );
       }
       final scene = JourneyScene(
         trip: trip,
         tripNumber: index + 1,
+        path: route.path,
         from: route.origin,
         to: route.destination,
         transport: transport,
         originLabel: route.originLabel,
         destinationLabel: route.destinationLabel,
+        arrivalLabel: route.arrivalLabel,
         discardedStops: route.discardedStops,
         visitedDestinations: List.unmodifiable(visited),
       );
-      drafts.add(
-        _MomentDraft(
-          kind: JourneyMomentKind.route,
-          duration: sceneDuration,
-          scene: scene,
-          trip: trip,
-          tripNumber: index + 1,
-        ),
-      );
-      final photoIds = trip.allPhotoIds
-          .take(photoLimit)
-          .toList(growable: false);
-      drafts.add(
-        _MomentDraft(
-          kind: JourneyMomentKind.destination,
-          duration: photoIds.isEmpty
-              ? destinationFallbackDuration
-              : destinationPhotoDuration * photoIds.length,
-          scene: scene,
-          trip: trip,
-          tripNumber: index + 1,
-          photoIds: photoIds,
-        ),
-      );
+      final groups = photosByStop(trip, route.path);
+      final last = route.path.stopIndices.length - 1;
+      void addPhotos(int? stop) {
+        final ids = (groups[stop] ?? const <String>[])
+            .take(photoLimit)
+            .toList();
+        if (ids.isEmpty &&
+            (stop != last || groups.values.any((ids) => ids.isNotEmpty))) {
+          return;
+        }
+        drafts.add(
+          _MomentDraft(
+            kind: JourneyMomentKind.destination,
+            duration: ids.isEmpty
+                ? destinationFallbackDuration
+                : destinationPhotoDuration * ids.length,
+            scene: scene,
+            trip: trip,
+            tripNumber: index + 1,
+            stopIndex: stop,
+            photoIds: ids,
+          ),
+        );
+      }
+
+      if (last > 0 && groups.containsKey(0)) addPhotos(0);
+      for (var stop = last > 0 ? 1 : last; stop <= last; stop++) {
+        drafts.add(
+          _MomentDraft(
+            kind: JourneyMomentKind.route,
+            duration: sceneDuration,
+            scene: scene,
+            trip: trip,
+            tripNumber: index + 1,
+            stopIndex: stop,
+          ),
+        );
+        addPhotos(stop);
+      }
+      if (groups.containsKey(null)) addPhotos(null);
     }
 
     drafts.add(
@@ -355,6 +408,7 @@ class JourneyTimeline {
           trip: draft.trip,
           tripNumber: draft.tripNumber,
           photoIds: draft.photoIds,
+          stopIndex: draft.stopIndex,
         ),
       );
       cursor += draft.duration;

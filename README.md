@@ -44,10 +44,16 @@ Como usuario, quiero elegir un año y generar un nuevo Wrapped con los viajes qu
 Como usuario, quiero ver los recorridos de mis viajes en un mapa animado y poder exportar el Wrapped como un vídeo para compartir en redes sociales.
 
 - Los viajes se representan en orden cronológico.
-- El sistema selecciona una animación de coche, avión o barco según las características del trayecto, incluida su distancia.
-- La detección del medio de transporte requiere definir reglas de estimación, especialmente para los trayectos marítimos.
+- Al pulsar «Generar Wrapped», se revisan los viajes y se elige un transporte por cada destino incluido. El mapa y el vídeo muestran el vehículo elegido (coche, bus, tren, avión o barco).
+- Si un viaje ya tiene un transporte guardado, aparece preseleccionado. Los cambios de esta revisión se guardan en el Wrapped.
 - La animación utiliza un mapa físico de Natural Earth incluido como recurso local (dominio público), con rutas aproximadas basadas en las coordenadas guardadas de origen y paradas.
-- El cálculo orientativo selecciona avión a partir de 1.000 km por tramo. Los tramos más cortos con un cruce relevante de agua se representan en barco y el resto en coche. Los viajes de ubicación única se muestran con un marcador.
+- El vehículo sigue las paradas en orden y se detiene brevemente en cada una. Si la Cronología local contiene puntos entre las paradas del viaje, se guarda ese trazado en el Wrapped. Los kilómetros se calculan sumando los tramos del recorrido.
+- La cámara sigue el vehículo 3D y lo mantiene en el centro del mapa. Al mostrar las fotos de una parada, el mapa conserva la posición de llegada y el siguiente tramo empieza en ese mismo punto.
+- El coche y el bus simulan la suspensión y el cambio de inclinación al acelerar, frenar y girar. El barco se balancea con el oleaje y deja una estela. El movimiento se suaviza al llegar a cada parada.
+- En los vuelos, el globo gira bajo el avión. La ruta sigue la superficie de la Tierra y los tramos tras el horizonte quedan ocultos.
+- Cuando faltan puntos de la Cronología, se unen las ubicaciones conocidas mediante un recorrido aproximado. Si solo se conoce el destino, se muestra un marcador.
+- Al llegar a una parada se muestran las fotos de ese lugar y el recorrido continúa desde allí. Se utilizan las coordenadas de la cámara y las ubicaciones confirmadas. Las fotos sin ubicación en un viaje con varias paradas aparecen como recuerdos del viaje al final del recorrido.
+- Para Wrappeds antiguos sin transporte elegido, el cálculo orientativo selecciona avión a partir de 1.500 km. Los trayectos más cortos con un cruce relevante de agua se representan en barco y el resto en coche. Los viajes de ubicación única se muestran con un marcador.
 - El vídeo se genera en el dispositivo en MP4 H.264 a 30 fps y se puede exportar en tres formatos: vertical 9:16 (720 × 1280), cuadrado 1:1 (1080 × 1080) y horizontal 16:9 (1280 × 720). Una vez exportado se guarda en el almacenamiento de Tripply, se puede guardar en la galería del dispositivo (carpeta «Tripply» en Películas/Vídeos) y se puede compartir directamente con Instagram o TikTok si están instalados, usando el selector del sistema como alternativa.
 - El vídeo incluye una portada inicial con título editable (por defecto «Mi <año>») y foto de portada elegible entre las del Wrapped, fotos de cada destino con transiciones suaves y nombre y fechas superpuestos, y una pantalla final de estadísticas (kilómetros, viajes, destinos y días de viaje).
 - Hay 3 temas visuales (Atardecer, Noche y Postal) con paleta y tipografía propias, y los ajustes de portada y tema se guardan por Wrapped en un archivo local del sandbox. La vista previa y el MP4 usan el mismo renderer.

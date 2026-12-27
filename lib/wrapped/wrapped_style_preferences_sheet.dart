@@ -67,13 +67,13 @@ class WrappedStylePreferencesSection extends StatelessWidget {
             onChanged: (value) =>
                 onChanged(preferences.withAskStyleOnGenerate(value)),
             title: const Text(
-              'Preguntar destinos y estilo al generar',
+              'Preguntar el estilo al generar',
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
             subtitle: Text(
               preferences.askStyleOnGenerate
-                  ? 'Cada vez que pulses «Generar Wrapped» elegirás destinos y estilo.'
-                  : 'Se usarán todos los destinos y «${defaultStyle.name}» sin preguntar. Actívalo para volver a elegir siempre.',
+                  ? 'Elige el estilo al revisar tus viajes y su transporte.'
+                  : 'Se usará «${defaultStyle.name}» al revisar tus viajes y su transporte.',
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
                 height: 1.35,
@@ -237,7 +237,7 @@ class _WrappedStylePreferencesSheetState
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Elige tu plantilla habitual y decide si quieres preparar destinos y estilo cada vez que generes un Wrapped.',
+                        'Elige tu plantilla habitual y decide si quieres cambiarla al generar cada Wrapped.',
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                           height: 1.35,

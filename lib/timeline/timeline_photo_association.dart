@@ -105,6 +105,10 @@ Trip? reviseTimelineSuggestion(
     originPoint: trip.originPoint,
     stops: stops,
     photoIds: trip.photoIds,
+    photoPositions: [
+      for (final photo in located)
+        if (photo.isTrustedCamera) photo.position,
+    ],
     confirmedPhotos: kept,
     albumName: trip.albumName,
     albumPhotoIds: albumIds,

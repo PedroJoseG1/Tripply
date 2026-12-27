@@ -1,11 +1,13 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tripply/trips/trip.dart';
 import 'package:tripply/wrapped/animation/journey_renderer.dart';
 import 'package:tripply/wrapped/animation/journey_timeline.dart';
+import 'package:tripply/wrapped/animation/journey_vehicle.dart';
 import 'package:tripply/wrapped/animation/world_map.dart';
 import 'package:tripply/wrapped/travel_wrapped.dart';
 import 'package:tripply/wrapped/video/wrapped_video_options.dart';
@@ -84,6 +86,104 @@ void main() {
     );
     return TravelWrapped.create(year: 2025, confirmedTrips: [trip]);
   }
+
+  test(
+    'Vehicle progress holds at departure and arrival and never reverses',
+    () {
+      expect(vehicleProgress(0), 0);
+      expect(vehicleProgress(.2), 0);
+      expect(vehicleProgress(.54), closeTo(.5, .001));
+      expect(vehicleProgress(.88), 1);
+      expect(vehicleProgress(1), 1);
+      for (var i = 1; i <= 100; i++) {
+        expect(
+          vehicleProgress(i / 100),
+          greaterThanOrEqualTo(vehicleProgress((i - 1) / 100)),
+        );
+      }
+    },
+  );
+
+  test('Vehicle motion settles at both ends of a leg', () {
+    for (final transport in TripTransport.values) {
+      for (final progress in [0.0, .2, .88, 1.0]) {
+        final motion = VehicleMotion.forLeg(
+          transport,
+          progress,
+          JourneyTimeline.sceneDuration,
+          turn: 1,
+        );
+        expect(motion.speed, 0);
+        expect(motion.lift, 0);
+        expect(motion.pitch, 0);
+        expect(motion.roll, 0);
+      }
+    }
+  });
+
+  test('Car and bus transfer weight on acceleration, braking and bends', () {
+    for (final transport in [TripTransport.car, TripTransport.bus]) {
+      VehicleMotion sample(double progress, {double turn = 0}) =>
+          VehicleMotion.forLeg(
+            transport,
+            progress,
+            JourneyTimeline.sceneDuration,
+            turn: turn,
+          );
+      expect(sample(.37).pitch, greaterThan(0));
+      expect(sample(.71).pitch, lessThan(0));
+      expect(sample(.54, turn: -1).roll, lessThan(0));
+      expect(sample(.54, turn: 1).roll, greaterThan(0));
+    }
+  });
+
+  test('The boat rises and falls gently and the wake fades before arrival', () {
+    final samples = [
+      for (var i = 20; i <= 88; i++)
+        VehicleMotion.forLeg(
+          TripTransport.boat,
+          i / 100,
+          JourneyTimeline.sceneDuration,
+        ),
+    ];
+    expect(samples.any((motion) => motion.lift > 0), isTrue);
+    expect(samples.any((motion) => motion.lift < 0), isTrue);
+    expect(samples.every((motion) => motion.roll.abs() <= .105), isTrue);
+    expect(samples.last.speed, 0);
+    expect(samples[34].speed, closeTo(1, .001));
+  });
+
+  testWidgets('Each selected vehicle paints a distinct route frame', (
+    tester,
+  ) async {
+    await tester.runAsync(() async {
+      final frames = <Uint8List>[];
+      for (final transport in TripTransport.values) {
+        final trip = createWrapped().trips.single.withDetails(
+          transportOverride: transport,
+        );
+        final timeline = JourneyTimeline(
+          wrapped: TravelWrapped.create(year: 2025, confirmedTrips: [trip]),
+          map: map,
+        );
+        final route = timeline.moments.singleWhere(
+          (moment) => moment.kind == JourneyMomentKind.route,
+        );
+        final renderer = JourneyRenderer(timeline: timeline, map: map);
+        try {
+          final time =
+              (route.start + route.duration ~/ 2).inMicroseconds /
+              timeline.duration.inMicroseconds;
+          final bytes = await _renderFrame(renderer, time);
+          expect(_hasVariation(bytes), isTrue);
+          expect(frames.any((other) => listEquals(other, bytes)), isFalse);
+          frames.add(bytes);
+        } finally {
+          renderer.dispose();
+        }
+      }
+    });
+  });
 
   testWidgets('Renderer paints every moment and theme', (tester) async {
     final timeline = JourneyTimeline(wrapped: createWrapped(), map: map);

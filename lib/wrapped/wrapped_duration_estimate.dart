@@ -1,34 +1,40 @@
 import 'dart:math' as math;
 
 import '../trips/trip.dart';
+import '../trips/trip_path.dart';
+import 'stop_photos.dart';
 
 /// Cheap duration estimate for the pre-generation screen. Mirrors the scene
 /// plan in JourneyTimeline without loading the map or touching any photo.
 Duration estimateWrappedDuration(Iterable<Trip> trips) {
   final list = trips.toList(growable: false);
   if (list.isEmpty) return Duration.zero;
-  final tripCount = list.length;
-  final photoLimit = tripCount <= 2
-      ? 4
-      : tripCount <= 3
-      ? 3
-      : tripCount <= 6
-      ? 2
-      : 1;
+  final photoLimit = photoLimitFor(list.length);
 
   final drafts = <_EstimatedDraft>[
     _EstimatedDraft(baseMs: 2000, floorMs: 1200),
     _EstimatedDraft(baseMs: 2200, floorMs: 1000),
   ];
   for (final trip in list) {
-    drafts.add(_EstimatedDraft(baseMs: 1500, floorMs: 900));
-    final photos = math.min(trip.allPhotoIds.length, photoLimit);
-    drafts.add(
-      _EstimatedDraft(
-        baseMs: photos == 0 ? 2600 : 2250 * photos,
-        floorMs: 1200,
-      ),
-    );
+    final stops = trip.itinerary.isEmpty ? trip.stops : trip.itinerary;
+    final path = TripPath.stops([?trip.originPoint, ...stops]);
+    final legCount = math.max(1, path.stopIndices.length - 1);
+    for (var i = 0; i < legCount; i++) {
+      drafts.add(_EstimatedDraft(baseMs: 2200, floorMs: 900));
+    }
+    final groups = photosByStop(trip, path);
+    if (groups.isEmpty) {
+      drafts.add(_EstimatedDraft(baseMs: 2600, floorMs: 1200));
+    }
+    for (final ids in groups.values) {
+      final photos = math.min(ids.length, photoLimit);
+      drafts.add(
+        _EstimatedDraft(
+          baseMs: photos == 0 ? 2600 : 2250 * photos,
+          floorMs: 1200,
+        ),
+      );
+    }
   }
   drafts.add(_EstimatedDraft(baseMs: 5500, floorMs: 2200));
 

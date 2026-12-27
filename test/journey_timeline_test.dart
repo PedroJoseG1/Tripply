@@ -2,6 +2,10 @@ import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tripply/trips/trip.dart';
+import 'package:tripply/trips/trip_path.dart';
+import 'package:tripply/wrapped/animation/globe_flight.dart';
+import 'package:tripply/wrapped/animation/journey_track.dart'
+    show JourneyCamera, JourneyTrack;
 import 'package:tripply/wrapped/animation/journey_renderer.dart';
 import 'package:tripply/wrapped/animation/journey_timeline.dart';
 import 'package:tripply/wrapped/animation/world_map.dart';
@@ -33,6 +37,36 @@ void main() {
   );
 
   test(
+    'Saved bus and train choices override automatic route classification',
+    () {
+      final wrapped = TravelWrapped.create(
+        year: 2025,
+        confirmedTrips: [
+          for (final transport in [TripTransport.bus, TripTransport.train])
+            Trip(
+              id: transport.name,
+              destination: 'París',
+              startDate: DateTime(2025, transport.index),
+              endDate: DateTime(2025, transport.index, 2),
+              source: TripSource.manual,
+              originPoint: madrid,
+              stops: const [marseille],
+              transportOverride: transport,
+            ),
+        ],
+      );
+      final timeline = JourneyTimeline(
+        wrapped: TravelWrapped.fromJson(wrapped.toJson()),
+        map: map,
+      );
+      expect(timeline.scenes.map((scene) => scene.transport), [
+        Transport.bus,
+        Transport.train,
+      ]);
+    },
+  );
+
+  test(
     'Interpolation takes the short route across the international date line',
     () {
       final middle = interpolateLocation(
@@ -43,6 +77,185 @@ void main() {
       expect(middle.longitude.abs(), closeTo(180, 0.0001));
     },
   );
+
+  test(
+    'Camera centers the vehicle and its map location across the date line',
+    () {
+      final track = JourneyTrack(
+        TripPath.stops(const [
+          GeoPoint(40, 179),
+          GeoPoint(41, -179),
+          GeoPoint(42, -175),
+        ]),
+        Transport.plane,
+      );
+      const area = ui.Rect.fromLTWH(28, 218, 664, 760);
+      for (final progress in [0.0, .1, track.stopProgress(1), .6, 1.0]) {
+        final camera = JourneyCamera.follow(track, progress, 100);
+        final position = camera.pose!.position;
+        final marker = camera.pathOffset(area) + position * camera.scale;
+        expect((marker - area.center).distance, lessThan(.0001));
+        final world = GeoPoint(-position.dy, wrapLongitude(position.dx));
+        expect(
+          (camera.project(world, area) - marker).distance,
+          lessThan(.0001),
+        );
+      }
+      final stop = JourneyCamera.follow(track, track.stopProgress(1), 100);
+      expect(stop.center.latitude, closeTo(41, .0001));
+      expect(stop.center.longitude, closeTo(-179, .0001));
+    },
+  );
+
+  test(
+    'The globe hides the far side and projects the aircraft at its center',
+    () {
+      final flight = GlobeFlight(
+        TripPath.stops(const [
+          GeoPoint(0, 0),
+          GeoPoint(0, 120),
+          GeoPoint(0, -120),
+          GeoPoint(0, 0),
+        ]),
+      );
+      final departure = flight.frameAt(0);
+      expect(departure.stops.first, ui.Offset.zero);
+      expect(departure.stops[1], isNull);
+      expect(departure.stops[2], isNull);
+      // Two separated visible arcs must not be joined through the hidden side.
+      expect(departure.planned.computeMetrics(), hasLength(2));
+      for (var i = 0; i <= 30; i++) {
+        final frame = flight.frameAt(i / 30);
+        expect(
+          frame.view.project(frame.view.center)!.distance,
+          lessThan(.00001),
+        );
+        for (final path in [frame.planned, frame.travelled]) {
+          for (final segment in path.computeMetrics()) {
+            for (var j = 0; j <= 10; j++) {
+              final tangent = segment.getTangentForOffset(
+                segment.length * j / 10,
+              )!;
+              expect(tangent.position.distance, lessThanOrEqualTo(1.00001));
+            }
+          }
+        }
+      }
+    },
+  );
+
+  test(
+    'Every flight stop arrives at the center, including across the date line',
+    () {
+      final flight = GlobeFlight(
+        TripPath.stops(const [
+          GeoPoint(55, 170),
+          GeoPoint(64, -175),
+          GeoPoint(51, -125),
+        ]),
+      );
+      for (var i = 0; i < 3; i++) {
+        final frame = flight.frameAt(flight.stopProgress(i));
+        expect(frame.stops[i]!.distance, lessThan(.00001));
+        expect(frame.direction.distance, closeTo(1, .00001));
+      }
+      final crossing = flight.frameAt(flight.stopProgress(1) / 2);
+      expect(crossing.view.center.x, lessThan(0));
+    },
+  );
+
+  test('The vehicle pauses at the intermediate stop on a return journey', () {
+    final track = JourneyTrack(
+      TripPath.stops(const [
+        GeoPoint(40, 179),
+        GeoPoint(40, -179),
+        GeoPoint(40, 179),
+      ]),
+      Transport.train,
+    );
+    expect(track.bounds.width, closeTo(2, .001));
+    expect(track.legProgress(1, 0), 0);
+    expect(track.legProgress(1, 1), .5);
+    expect(track.legProgress(2, 0), .5);
+    expect(track.legProgress(2, 1), 1);
+    final midway = track.metric!.getTangentForOffset(
+      track.metric!.length * .5,
+    )!;
+    expect(midway.position, track.stops[1]);
+  });
+
+  test('Photos interrupt the route at the matching stop and resume there', () {
+    final trip = Trip(
+      id: 'stops',
+      destination: 'Mallorca',
+      startDate: DateTime(2025, 5),
+      endDate: DateTime(2025, 5, 3),
+      source: TripSource.gallery,
+      originPoint: madrid,
+      stops: const [palma, barcelona],
+      itinerary: const [barcelona, palma],
+      photoIds: const ['bcn', 'bcn-hidden', 'palma', 'unknown'],
+      coverPhotoId: 'palma',
+      excludedPhotoIds: const ['bcn-hidden'],
+      photoPositions: [
+        PhotoPosition(id: 'bcn', date: DateTime(2025, 5), location: barcelona),
+        PhotoPosition(
+          id: 'bcn-hidden',
+          date: DateTime(2025, 5),
+          location: barcelona,
+        ),
+        PhotoPosition(id: 'palma', date: DateTime(2025, 5, 2), location: palma),
+      ],
+      confirmedPhotos: [
+        ConfirmedPhoto(
+          id: 'confirmed',
+          date: DateTime(2025, 5, 2),
+          location: barcelona,
+          source: ConfirmedPhotoSource.timeline,
+        ),
+      ],
+    );
+    final saved = TravelWrapped.create(year: 2025, confirmedTrips: [trip]);
+    final timeline = JourneyTimeline(
+      wrapped: TravelWrapped.fromJson(saved.toJson()),
+      map: map,
+    );
+    final moments = timeline.moments;
+    expect(timeline.scenes, hasLength(1));
+    expect(moments[2].kind, JourneyMomentKind.route);
+    expect(moments[3].kind, JourneyMomentKind.destination);
+    expect(moments[3].photoIds, ['bcn', 'confirmed']);
+    expect(moments[4].kind, JourneyMomentKind.route);
+    expect(moments[5].photoIds, ['palma']);
+    expect(moments[6].photoIds, ['unknown']);
+    expect(moments[6].stopIndex, isNull);
+    expect(moments[2].routeProgress(1), moments[3].arrivalProgress);
+    expect(moments[4].routeProgress(0), moments[3].arrivalProgress);
+    expect(moments[4].routeProgress(1), 1);
+  });
+
+  test('An empty intermediate stop does not show another place’s photos', () {
+    final trip = Trip(
+      id: 'no-photos-on-first-stop',
+      destination: 'Mallorca',
+      startDate: DateTime(2025, 5),
+      endDate: DateTime(2025, 5, 3),
+      source: TripSource.gallery,
+      originPoint: madrid,
+      stops: const [barcelona, palma],
+      photoIds: const ['palma'],
+      photoPositions: [
+        PhotoPosition(id: 'palma', date: DateTime(2025, 5, 3), location: palma),
+      ],
+    );
+    final timeline = JourneyTimeline(
+      wrapped: TravelWrapped.create(year: 2025, confirmedTrips: [trip]),
+      map: map,
+    );
+    expect(timeline.moments[2].kind, JourneyMomentKind.route);
+    expect(timeline.moments[3].kind, JourneyMomentKind.route);
+    expect(timeline.moments[4].photoIds, ['palma']);
+  });
 
   test(
     'Timeline preserves trip order, stops with unknown origins and missing coordinates',
@@ -88,17 +301,19 @@ void main() {
         null,
       ]);
       expect(timeline.scenes.first.from?.distanceTo(madrid), closeTo(0, .0001));
-      expect(timeline.scenes.first.to?.label, barcelona.label);
-      expect(timeline.scenes[1].from?.distanceTo(barcelona), closeTo(0, .0001));
+      expect(timeline.scenes.first.to?.label, palma.label);
+      expect(timeline.scenes.first.path.points[1].label, barcelona.label);
+      expect(timeline.scenes[1].from?.distanceTo(palma), closeTo(0, .0001));
       expect(timeline.scenes[1].to?.label, newYork.label);
       expect(timeline.scenes.last.to, isNull);
       // Heat-map destinations accumulate trip by trip.
-      expect(timeline.scenes[0].visitedDestinations, hasLength(1));
-      expect(timeline.scenes[1].visitedDestinations, hasLength(2));
-      expect(timeline.scenes[2].visitedDestinations, hasLength(2));
+      expect(timeline.scenes[0].visitedDestinations, hasLength(2));
+      expect(timeline.scenes[1].visitedDestinations, hasLength(3));
+      expect(timeline.scenes[2].visitedDestinations, hasLength(3));
       expect(timeline.moments.map((moment) => moment.kind), [
         JourneyMomentKind.cover,
         JourneyMomentKind.timeline,
+        JourneyMomentKind.route,
         JourneyMomentKind.route,
         JourneyMomentKind.destination,
         JourneyMomentKind.route,
@@ -111,11 +326,11 @@ void main() {
         timeline.duration,
         JourneyTimeline.coverDuration +
             JourneyTimeline.timelineDuration +
-            JourneyTimeline.sceneDuration * 3 +
+            JourneyTimeline.sceneDuration * 4 +
             JourneyTimeline.destinationFallbackDuration * 3 +
             JourneyTimeline.statsDuration,
       );
-      final missingRoute = timeline.moments[6];
+      final missingRoute = timeline.moments[7];
       expect(missingRoute.kind, JourneyMomentKind.route);
       expect(missingRoute.scene?.trip.id, 'missing');
       expect(missingRoute.scene?.to, isNull);
@@ -124,7 +339,7 @@ void main() {
       final normalized =
           middle.inMicroseconds / timeline.duration.inMicroseconds;
       final frame = timeline.at(normalized);
-      expect(frame.index, 6);
+      expect(frame.index, 7);
       expect(frame.moment.scene?.trip.id, 'missing');
       expect(frame.progress, closeTo(.5, .001));
       expect(timeline.at(0).index, 0);

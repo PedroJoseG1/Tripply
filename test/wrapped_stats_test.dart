@@ -39,8 +39,8 @@ void main() {
       ],
     );
     final stats = WrappedStats.fromWrapped(wrapped);
-    // One planned route per trip: validated origin -> cleaned destination.
-    final expectedKm = madrid.distanceTo(barcelona);
+    final expectedKm =
+        madrid.distanceTo(barcelona) + barcelona.distanceTo(palma);
     expect(stats.kilometers, expectedKm.round());
     expect(stats.trips, 2);
     expect(stats.destinations, 1);

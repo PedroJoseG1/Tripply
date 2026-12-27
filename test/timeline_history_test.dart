@@ -1,5 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tripply/timeline/timeline_history.dart';
+import 'package:tripply/timeline/timeline_route.dart';
+import 'package:tripply/trips/trip_route_cleaner.dart';
+import 'package:tripply/wrapped/travel_wrapped.dart';
 import 'package:tripply/timeline/timeline_photo_association.dart';
 import 'package:tripply/timeline/local_place_resolver.dart';
 import 'package:tripply/trips/trip.dart';
@@ -9,6 +12,71 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const madrid = GeoPoint(40.4168, -3.7038);
   const paris = GeoPoint(48.8566, 2.3522);
+
+  test(
+    'A Wrapped saves only the recorded section between the matched stops',
+    () {
+      final date = DateTime(2025, 6, 1);
+      const bend = GeoPoint(41, -3);
+      const stop = GeoPoint(42, -2);
+      const end = GeoPoint(43, -1);
+      final trip = Trip(
+        id: 'travel',
+        destination: 'Destino',
+        startDate: date,
+        endDate: date,
+        source: TripSource.manual,
+        originPoint: madrid,
+        stops: const [end],
+      );
+      final history = TimelineHistory([
+        for (final (index, point) in [
+          paris,
+          madrid,
+          bend,
+          stop,
+          end,
+          paris,
+        ].indexed)
+          TimelineRecord(
+            start: date.add(Duration(hours: index + 7)),
+            end: date.add(
+              Duration(hours: index + 7, minutes: index == 3 ? 15 : 0),
+            ),
+            location: point,
+          ),
+      ]);
+      final original = TravelWrapped.create(year: 2025, confirmedTrips: [trip]);
+      final saved = snapshotTimelineRoutes(original, history);
+      final route = buildTripRoutes(
+        TravelWrapped.fromJson(saved.toJson()),
+      ).single;
+      expect(route.path.points.map((point) => point.label), [
+        madrid.label,
+        bend.label,
+        stop.label,
+        end.label,
+      ]);
+      expect(route.path.stopIndices, {0, 2, 3});
+      expect(
+        route.distanceKm,
+        closeTo(
+          madrid.distanceTo(bend) +
+              bend.distanceTo(stop) +
+              stop.distanceTo(end),
+          .01,
+        ),
+      );
+      expect(original.recordedPaths, isEmpty);
+      final unrelated = TimelineHistory([
+        TimelineRecord(start: date, end: date, location: paris),
+      ]);
+      expect(
+        snapshotTimelineRoutes(original, unrelated).recordedPaths,
+        isEmpty,
+      );
+    },
+  );
 
   test(
     'Android device export supports visits, path points and raw signals',

@@ -104,6 +104,7 @@ List<Trip> _threeTrips() {
     Trip(
       id: 'roma',
       destination: 'Roma',
+      transportOverride: TripTransport.car,
       startDate: DateTime(year, 4, 10),
       endDate: DateTime(year, 4, 14),
       source: TripSource.manual,
@@ -112,6 +113,7 @@ List<Trip> _threeTrips() {
     Trip(
       id: 'paris',
       destination: 'París',
+      transportOverride: TripTransport.plane,
       startDate: DateTime(year, 6, 2),
       endDate: DateTime(year, 6, 6),
       source: TripSource.manual,
@@ -120,6 +122,7 @@ List<Trip> _threeTrips() {
     Trip(
       id: 'lisboa',
       destination: 'Lisboa',
+      transportOverride: TripTransport.boat,
       startDate: DateTime(year, 8, 15),
       endDate: DateTime(year, 8, 19),
       source: TripSource.manual,
@@ -189,6 +192,27 @@ Future<void> _toggleDestination(WidgetTester tester, String tripId) async {
   await tester.pump();
 }
 
+Future<void> _selectTransport(
+  WidgetTester tester,
+  String tripId,
+  TripTransport transport,
+) async {
+  final menu = find.byKey(ValueKey('destination-transport-$tripId'));
+  await tester.ensureVisible(menu);
+  await tester.pump();
+  await tester.tap(menu);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 350));
+  await tester.tap(
+    find.descendant(
+      of: find.byType(PopupMenuItem<TripTransport>),
+      matching: find.text(transport.label),
+    ),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 350));
+}
+
 void main() {
   setUp(
     () => TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
@@ -248,6 +272,8 @@ void main() {
     final env = await _pumpHome(tester);
     await _openSetup(tester);
     await _toggleDestination(tester, 'paris');
+    await _selectTransport(tester, 'roma', TripTransport.bus);
+    await _selectTransport(tester, 'lisboa', TripTransport.train);
 
     expect(
       find.textContaining('2 destinos · Estilo Cinematográfico'),
@@ -270,7 +296,38 @@ void main() {
       'roma',
       'lisboa',
     ]);
+    expect(
+      env.wrapped.saved.single.trips.map((trip) => trip.transportOverride),
+      [TripTransport.bus, TripTransport.train],
+    );
     expect(env.options.values.values.single.styleId, 'cinematic');
+  });
+
+  testWidgets('Only included trips require a transport choice', (tester) async {
+    final date = DateTime(DateTime.now().year, 3);
+    await _pumpHome(
+      tester,
+      trips: [
+        ..._threeTrips(),
+        Trip(
+          id: 'madrid',
+          destination: 'Madrid',
+          startDate: date,
+          endDate: date,
+          source: TripSource.manual,
+        ),
+      ],
+    );
+    await _openSetup(tester);
+    final generate = find.byKey(const ValueKey('style-generate-confirm'));
+    expect(tester.widget<FilledButton>(generate).onPressed, isNull);
+    await _toggleDestination(tester, 'madrid');
+    expect(tester.widget<FilledButton>(generate).onPressed, isNotNull);
+    await _toggleDestination(tester, 'madrid');
+    await _selectTransport(tester, 'madrid', TripTransport.train);
+    expect(tester.widget<FilledButton>(generate).onPressed, isNotNull);
+    await tester.tap(find.byKey(const ValueKey('style-generate-cancel')));
+    await tester.pumpAndSettle();
   });
 
   testWidgets('Excluding all destinations disables generation with a reason', (
@@ -355,7 +412,9 @@ void main() {
     expect(env.preferences.saveCount, 0);
   });
 
-  testWidgets('Remembering the choice skips setup next time', (tester) async {
+  testWidgets('Remembering a style still opens the transport review', (
+    tester,
+  ) async {
     final env = await _pumpHome(tester);
     await _openSetup(tester);
     await _selectStyle(tester, 'darkMap');
@@ -377,7 +436,14 @@ void main() {
     await tester.tap(generate);
     await tester.pumpAndSettle();
 
-    expect(find.byKey(const ValueKey('wrapped-setup-page')), findsNothing);
+    expect(find.byKey(const ValueKey('wrapped-setup-page')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('destination-transport-roma')),
+      findsOneWidget,
+    );
+    expect(find.byType(GenericStylePreview), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('style-generate-confirm')));
+    await tester.pumpAndSettle();
     expect(find.text('Tu año en viajes'), findsOneWidget);
     expect(env.preferences.saveCount, 1);
     expect(env.options.values, hasLength(2));
@@ -452,6 +518,10 @@ void main() {
     expect(later['polaroid'], .35);
     expect(later['darkMap'], .35);
 
+    await tester.ensureVisible(
+      find.byKey(const ValueKey('style-card-polaroid')),
+    );
+    await tester.pump();
     await tester.tap(find.byKey(const ValueKey('style-card-polaroid')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));

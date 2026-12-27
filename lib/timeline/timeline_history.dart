@@ -52,6 +52,23 @@ class TimelineHistory {
     (latest, record) => record.end.isAfter(latest) ? record.end : latest,
   );
 
+  /// Local calendar dates are inclusive, including a visit already in progress.
+  List<TimelineRecord> recordsForDates(DateTime start, DateTime end) {
+    final first = start.toLocal();
+    final last = end.toLocal();
+    final from = DateTime(first.year, first.month, first.day);
+    final until = DateTime(last.year, last.month, last.day + 1);
+    final result = _visitsOverlapping(
+      from,
+      until.subtract(const Duration(microseconds: 1)),
+    );
+    var index = _lowerBound(_points, from);
+    while (index < _points.length && _points[index].start.isBefore(until)) {
+      result.add(_points[index++]);
+    }
+    return result..sort((a, b) => a.start.compareTo(b.start));
+  }
+
   /// A visit provides a stronger match than a nearby timestamped position.
   /// Never extrapolate a route when the nearby observations disagree.
   GeoPoint? locationAt(DateTime time) {

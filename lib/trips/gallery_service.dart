@@ -16,6 +16,46 @@ import '../timeline/local_place_resolver.dart';
 
 enum GalleryAccess { denied, limited, full }
 
+/// Older trips and photos added by hand can lack saved GPS metadata. Read
+/// only the selected assets, without requesting additional permissions.
+Future<List<PhotoPosition>> recoverPhotoPositions(Iterable<String> ids) async {
+  final reader = OriginalPhotoMetadataReader();
+  final pending = ids.toList();
+  final positions = <PhotoPosition>[];
+  for (var offset = 0; offset < pending.length; offset += 8) {
+    final batch = pending.skip(offset).take(8);
+    final results = await Future.wait(
+      batch.map((id) async {
+        try {
+          final asset = await AssetEntity.fromId(id);
+          if (asset == null) return null;
+          final title = asset.title ?? await asset.titleAsync;
+          if (classifyPhotoSource(
+                title: title,
+                relativePath: asset.relativePath,
+              ) !=
+              PhotoSourceKind.camera) {
+            return null;
+          }
+          final metadata = await reader.read(asset);
+          final location = metadata.location;
+          if (location == null || !location.isValid) return null;
+          return PhotoPosition(
+            id: id,
+            date: metadata.capturedAt ?? asset.createDateTime,
+            location: location,
+          );
+        } catch (_) {
+          // The user may have deleted the photo or revoked access to it.
+          return null;
+        }
+      }),
+    );
+    positions.addAll(results.whereType<PhotoPosition>());
+  }
+  return positions;
+}
+
 class GalleryScanCancelled implements Exception {
   const GalleryScanCancelled();
 }

@@ -147,7 +147,13 @@ void main() {
     final route = buildTripRoutes(wrapped).single;
     expect(route.origin!.distanceTo(madrid), closeTo(0, .0001));
     expect(route.originLabel, 'Casa');
-    expect(route.destination!.distanceTo(albufeira), closeTo(0, .0001));
+    expect(route.path.points.map((point) => point.label), [
+      madrid.label,
+      albufeira.label,
+      sevilla.label,
+      cordoba.label,
+    ]);
+    expect(route.destination!.distanceTo(cordoba), closeTo(0, .0001));
     expect(route.destinationLabel, 'Albufeira');
     expect(route.discardedStops, hasLength(1));
     expect(
@@ -155,12 +161,14 @@ void main() {
       closeTo(0, .0001),
     );
     expect(route.needsReview, isTrue);
-    expect(route.distanceKm, closeTo(madrid.distanceTo(albufeira), .01));
-    expect(route.distanceKm, inInclusiveRange(200, 1000));
+    final expected =
+        madrid.distanceTo(albufeira) +
+        albufeira.distanceTo(sevilla) +
+        sevilla.distanceTo(cordoba);
+    expect(route.distanceKm, closeTo(expected, .01));
 
     final stats = WrappedStats.fromWrapped(wrapped);
     expect(stats.kilometers, route.distanceKm.round());
-    expect(stats.kilometers, inInclusiveRange(200, 1000));
 
     final timeline = JourneyTimeline(wrapped: wrapped, map: map);
     expect(timeline.scenes, hasLength(1));

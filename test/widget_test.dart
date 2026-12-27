@@ -426,6 +426,7 @@ void main() {
           Trip(
             id: 'confirmed',
             destination: 'París confirmado',
+            transportOverride: TripTransport.train,
             startDate: DateTime(year, 1, 1),
             endDate: DateTime(year, 1, 1),
             source: TripSource.manual,
