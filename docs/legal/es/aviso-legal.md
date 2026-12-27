@@ -14,13 +14,13 @@ Nuestro logo son dos rostros en blanco y negro dentro de un círculo. Puedes esc
 
 En cumplimiento del artículo 10 de la Ley 34/2002, de 11 de julio, de Servicios de la Sociedad de la Información y de Comercio Electrónico (LSSI-CE), se facilita la siguiente información sobre el titular de este sitio web y de la aplicación Tripply:
 
-- **Titular:** Pibardos Labs
+- **Titular:** Pibardos Labs, nombre con el que se identifican los dos desarrolladores independientes detrás de Tripply. Pibardos Labs no constituye una sociedad ni una persona jurídica distinta de sus integrantes.
 - **Correo electrónico de contacto:** pibardoslabs@gmail.com
-- **Actividad:** desarrollo y publicación de aplicaciones móviles y servicios digitales.
+- **Actividad:** desarrollo y publicación de la aplicación Tripply.
 - **Sitio web:** https://pedrojoseg1.github.io/Tripply/
 - **Aplicación:** Tripply (Android e iOS).
 
-> **Datos pendientes de completar antes del lanzamiento comercial:** la denominación social o nombre completo del titular, el NIF/CIF y el domicilio a efectos de comunicaciones o notificaciones no están todavía disponibles. Pibardos Labs deberá completar y publicar estos datos en este mismo apartado antes de iniciar la actividad comercial y antes de solicitar la publicación en Google Play o App Store.
+Para cualquier comunicación, consulta, reclamación o solicitud relacionada con este sitio web o con la aplicación, el canal de contacto es el correo electrónico indicado.
 
 ### Propiedad intelectual e industrial
 

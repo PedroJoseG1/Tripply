@@ -33,13 +33,15 @@ URLs absolutas que aparecen en los propios documentos.
 
 ## Pendiente antes de publicar (no olvidar)
 
-1. **Datos fiscales y domicilio del titular:** el aviso legal indica que están
-   pendientes. Para cumplir el artículo 10 de la LSSI-CE hay que añadir la
-   denominación o nombre completo, NIF/CIF y domicilio. Estos datos también son
-   necesarios para la verificación de *trader* de la UE (DSA) en Google Play y
-   App Store. Una vez disponibles, edita
-   `docs/legal/es/aviso-legal.md` y `docs/legal/en/legal-notice.md`, ejecuta el
-   generador y vuelve a publicar la web.
+1. **Titular:** Pibardos Labs no es una sociedad ni una persona jurídica: es
+   el nombre con el que se identifican los dos desarrolladores independientes
+   detrás de Tripply. Por eso el aviso legal no publica NIF/CIF ni domicilio y
+   se remite al correo de contacto. Si en el futuro se constituye una sociedad
+   o las tiendas solicitan datos adicionales de verificación de *trader* en la
+   UE (DSA), habrá que completarlos en los procesos de Google Play/App Store y
+   actualizar `docs/legal/es/aviso-legal.md` y
+   `docs/legal/en/legal-notice.md`; después, ejecuta el generador y vuelve a
+   publicar la web.
 2. **Revisión legal:** estos documentos son una base detallada y adaptada al
    funcionamiento real de la app, pero conviene que un asesor legal los revise
    antes de la publicación comercial, especialmente si Pibardos Labs se

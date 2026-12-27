@@ -16,7 +16,7 @@ Aplicación móvil en Flutter para convertir los recuerdos de viaje de un año e
 
 La app incluye el acceso a los textos legales en **Inicio → Legal y privacidad**. Las páginas legales del sitio se generan desde `docs/legal/` con `python tool/build_legal_pages.py`.
 
-> **Pendiente antes de publicar:** completar NIF/CIF y domicilio del titular en el aviso legal y en las tiendas, y revisar los textos con un asesor legal. Ver `docs/legal/README.md` y `docs/store/README.md`.
+> **Nota:** Pibardos Labs es el nombre de dos desarrolladores independientes, no una sociedad; por eso el aviso legal no incluye NIF/CIF ni domicilio. Si en el futuro se constituye una sociedad o las tiendas solicitan datos de verificación de *trader*, actualiza el aviso legal y los datos de las tiendas. Conviene revisar los textos con un asesor legal antes de publicar. Ver `docs/legal/README.md` y `docs/store/README.md`.
 
 ## Privacidad
 

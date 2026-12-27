@@ -14,13 +14,13 @@ Our logo is two black-and-white faces inside a circle. You can email us with que
 
 In compliance with Article 10 of Spanish Law 34/2002 of 11 July on Information Society Services and Electronic Commerce (LSSI-CE), the following information is provided about the owner of this website and the Tripply app:
 
-- **Owner:** Pibardos Labs
+- **Owner:** Pibardos Labs, the name used by the two independent developers behind Tripply. Pibardos Labs is not a company or a legal entity separate from its members.
 - **Contact email:** pibardoslabs@gmail.com
-- **Activity:** development and publication of mobile applications and digital services.
+- **Activity:** development and publication of the Tripply application.
 - **Website:** https://pedrojoseg1.github.io/Tripply/
 - **Application:** Tripply (Android and iOS).
 
-> **Details to be completed before commercial launch:** the owner's full legal name, tax identification number (NIF/CIF) and postal address for communications or notices are not yet available. Pibardos Labs must complete and publish this information in this same section before starting commercial activity and before applying for publication on Google Play or the App Store.
+For any communication, enquiry, complaint or request relating to this website or the application, the contact channel is the email address above.
 
 ### Intellectual and industrial property
 

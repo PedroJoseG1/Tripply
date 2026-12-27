@@ -37,17 +37,17 @@ La app incluye el acceso a estos enlaces en **Inicio → Legal y privacidad**.
 Estos puntos no se pueden resolver solo con código y hay que completarlos antes
 de enviar la app a revisión:
 
-1. **Datos fiscales y domicilio del titular:** denominación o nombre completo,
-   NIF/CIF y domicilio a efectos de comunicaciones. Son necesarios para el
-   aviso legal (LSSI-CE) y para la verificación de *trader* de la UE en ambas
-   tiendas. Mientras no estén, la web muestra un aviso de «pendiente de
-   completar».
-2. **Identificador definitivo de la app:** ahora mismo el proyecto usa
-   `com.example.tripply` en Android (`applicationId`/`namespace`) e iOS
-   (`PRODUCT_BUNDLE_IDENTIFIER`). Hay que sustituirlo por un identificador
-   propio de Pibardos Labs antes de publicar y antes de registrar la app en las
-   tiendas.
-3. **Firma de release:**
+1. **Titular:** Pibardos Labs es el nombre de dos desarrolladores
+   independientes, no una sociedad. El aviso legal ya los identifica así y da
+   el correo de contacto; no publica NIF/CIF ni domicilio. Cuando las tiendas
+   soliciten verificación de *trader* en la UE (DSA) o datos adicionales de la
+   cuenta, completarlos en los procesos de Google Play Console y App Store
+   Connect.
+2. **Identificador definitivo de la app:** ya configurado como
+   `com.pibardoslabs.com` en Android (`applicationId`/`namespace`) e iOS
+   (`PRODUCT_BUNDLE_IDENTIFIER` y `RunnerTests`). Mantenerlo igual al registrar
+   la app en ambas tiendas.
+3. **Firma de release (pendiente para más adelante):**
    - Android: `android/app/build.gradle.kts` usa todavía la firma de debug para
      release. Hay que configurar el keystore de release fuera del repositorio
      (ver `README.md` y `android/key.properties.example`).
@@ -84,9 +84,11 @@ de enviar la app a revisión:
 
 - [ ] Publicar la web con las páginas legales y comprobar que las URLs
       responden `200` sin iniciar sesión.
-- [ ] Completar NIF/CIF y domicilio en el aviso legal.
-- [ ] Sustituir `com.example.tripply` por el identificador definitivo.
-- [ ] Configurar firma de release Android e iOS.
+- [ ] Confirmar que el identificador `com.pibardoslabs.com` coincide en
+      Android, iOS y las fichas de las tiendas.
+- [ ] Completar en las tiendas los datos de verificación de la cuenta o de
+      *trader* que soliciten (sin NIF/CIF en la web mientras no haya sociedad).
+- [ ] Configurar firma de release Android e iOS cuando se decida publicar.
 - [ ] Verificar que el producto `tripply_remove_watermark` está activo en Play
       Console y App Store Connect con el mismo identificador.
 - [ ] Configurar los bloques de anuncios de producción de AdMob (banner y

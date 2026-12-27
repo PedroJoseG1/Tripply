@@ -103,11 +103,13 @@ Revisa que el manifiesto final solo pida lo necesario:
 
 - Generar **Android App Bundle (.aab)** para Play:
   `flutter build appbundle --release` (con firma de release configurada).
-- Sustituir antes `com.example.tripply` por el `applicationId` y `namespace`
-  definitivos de Pibardos Labs.
-- Configurar firma de release con un keystore guardado fuera del repositorio
-  (ver `README.md` y `android/key.properties.example`). No subir `.jks`,
-  `key.properties` ni contraseñas.
+- El `applicationId` y `namespace` ya están configurados como
+  `com.pibardoslabs.com`. Mantener ese identificador al registrar la app en
+  Play Console.
+- La firma de release queda pendiente para más adelante: cuando se configure,
+  usar un keystore guardado fuera del repositorio (ver `README.md` y
+  `android/key.properties.example`). No subir `.jks`, `key.properties` ni
+  contraseñas.
 - Nivel de API objetivo: las apps nuevas y actualizaciones deben apuntar al
   nivel exigido por Google Play (API 36 / Android 16 para 2026); confirmar el
   valor con `flutter build appbundle` y Play Console.
@@ -147,6 +149,7 @@ Revisa que el manifiesto final solo pida lo necesario:
   de 2027** (las cuentas nuevas deben hacerlo al crearse). La declaración
   afecta a toda la cuenta y a todas las apps.
 - Si Pibardos Labs actúa como trader, se mostrarán el nombre/denominación,
-  dirección, teléfono y correo en la ficha. Prepara esos datos junto con el
-  NIF/CIF y domicilio del aviso legal.
+  dirección, teléfono y correo en la ficha. Prepara esos datos en Play Console;
+  el aviso legal de la web no incluye NIF/CIF ni domicilio mientras Pibardos
+  Labs no sea una sociedad.
 - Mantén actualizada la información de contacto del desarrollador.

@@ -136,10 +136,12 @@ Notas importantes para responder:
 - **Trader status:** desde el 17 de febrero de 2025, las apps distribuidas en la
   UE deben tener verificada la condición de trader en App Store Connect. Si eres
   trader, Apple mostrará tu nombre, dirección, teléfono y correo. Prepara esos
-  datos y el NIF/CIF para el aviso legal.
-- **Desarrollador:** cuenta de Apple Developer Program de Pibardos Labs,
-  identificador de bundle definitivo (`com.example.tripply` es solo de
-  ejemplo), firma y perfiles de distribución configurados en Xcode.
+  datos en App Store Connect; el aviso legal de la web no incluye NIF/CIF ni
+  domicilio mientras Pibardos Labs no sea una sociedad.
+- **Desarrollador:** cuenta de Apple Developer Program de Pibardos Labs. El
+  bundle identifier ya está configurado como `com.pibardoslabs.com` (y
+  `com.pibardoslabs.com.RunnerTests` para los tests). La firma y los perfiles de
+  distribución se configurarán en Xcode más adelante.
 - **Revisión de la app:** adjunta notas claras y, si es posible, un vídeo o
   instrucciones para reproducir la generación de un Wrapped.
 - **Compatibilidad:** StoreKit 2 requiere iOS 15 o posterior para la compra;
@@ -150,8 +152,9 @@ Notas importantes para responder:
 ## 9. Antes de pulsar «Enviar a revisión»
 
 - [ ] Web publicada con las páginas legales y las URLs respondiendo `200`.
-- [ ] Aviso legal con NIF/CIF y domicilio completos.
-- [ ] `applicationId`/bundle ID definitivos y firma configurada.
+- [ ] Identificador `com.pibardoslabs.com` confirmado en Xcode y App Store
+      Connect.
+- [ ] Firma y perfiles de distribución configurados en Xcode cuando toque.
 - [ ] Producto `tripply_remove_watermark` creado y en revisión con la app.
 - [ ] Acuerdos de pago, banca e impuestos activos en App Store Connect.
 - [ ] App Privacy y Privacy Report revisados; ATT probado en dispositivo real.
