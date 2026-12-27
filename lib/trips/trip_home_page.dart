@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -17,8 +19,11 @@ import '../theme/tripply_empty_state.dart';
 import '../theme/tripply_motion.dart';
 import '../theme/tripply_theme.dart';
 import '../wrapped/travel_wrapped.dart';
+import '../wrapped/video/wrapped_video_options_store.dart';
+import '../wrapped/video/wrapped_video_preferences.dart';
 import '../wrapped/wrapped_detail_page.dart';
 import '../wrapped/wrapped_library_page.dart';
+import '../wrapped/wrapped_setup_page.dart';
 import '../wrapped/wrapped_store.dart';
 import 'home/gallery_scan_card.dart';
 import 'home/home_hero_card.dart';
@@ -38,12 +43,16 @@ class TripHomePage extends StatefulWidget {
     this.gallery,
     this.wrappedStore,
     this.timelineStore,
+    this.videoPreferencesStore,
+    this.videoOptionsStore,
   });
 
   final TripStore? store;
   final GalleryService? gallery;
   final WrappedStore? wrappedStore;
   final TimelineStore? timelineStore;
+  final WrappedVideoPreferencesStore? videoPreferencesStore;
+  final WrappedVideoOptionsStore? videoOptionsStore;
 
   @override
   State<TripHomePage> createState() => _TripHomePageState();
@@ -55,8 +64,16 @@ class _TripHomePageState extends State<TripHomePage> {
   late final _gallery = widget.gallery ?? GalleryService();
   late final _wrappedStore = widget.wrappedStore ?? WrappedStore();
   late final _timelineStore = widget.timelineStore ?? TimelineStore();
+  late final _videoPreferencesStore =
+      widget.videoPreferencesStore ?? WrappedVideoPreferencesStore();
+  late final _videoOptionsStore =
+      widget.videoOptionsStore ?? WrappedVideoOptionsStore();
   final _detectionSettingsStore = DetectionSettingsStore();
   DetectionSettings _detectionSettings = const DetectionSettings();
+  WrappedVideoPreferences _videoPreferences =
+      const WrappedVideoPreferences();
+  Future<void>? _videoPreferencesLoad;
+  bool _videoFlowOpen = false;
   bool _cancelRequested = false;
   TimelineHistory? _timeline;
   bool _timelineLoading = true;
@@ -98,25 +115,101 @@ class _TripHomePageState extends State<TripHomePage> {
     });
   }
 
-  void _generateWrapped() {
-    if (_busy || !_trips.any((trip) => trip.occursInYear(_wrappedYear))) return;
-    final wrapped = TravelWrapped.create(
-      year: _wrappedYear,
-      confirmedTrips: _trips,
-    );
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) =>
-            WrappedDetailPage(wrapped: wrapped, store: _wrappedStore),
-      ),
-    );
+  Future<void> _loadVideoPreferences() async {
+    try {
+      final loaded = await _videoPreferencesStore.load();
+      if (!mounted) return;
+      setState(() => _videoPreferences = loaded);
+    } catch (_) {
+      // Preferences are best-effort; defaults ask for a style every time.
+    }
   }
 
-  void _openWrappeds() => Navigator.of(context).push(
-    MaterialPageRoute(
-      builder: (context) => WrappedLibraryPage(store: _wrappedStore),
-    ),
-  );
+  Future<void> _generateWrapped() async {
+    if (_busy || _videoFlowOpen) return;
+    final yearTrips = _trips.where((trip) => trip.occursInYear(_wrappedYear)).toList()
+      ..sort((first, second) {
+        final byStart = first.startDate.compareTo(second.startDate);
+        return byStart != 0 ? byStart : first.id.compareTo(second.id);
+      });
+    if (yearTrips.isEmpty) return;
+    _videoFlowOpen = true;
+    try {
+      await _videoPreferencesLoad;
+      if (!mounted) return;
+      final loadedPreferences = await _videoPreferencesStore.load();
+      if (!mounted) return;
+      if (loadedPreferences != _videoPreferences) {
+        setState(() => _videoPreferences = loadedPreferences);
+      }
+      final preferences = loadedPreferences;
+      List<Trip> selectedTrips;
+      String styleId;
+      if (preferences.askStyleOnGenerate) {
+        final selection = await Navigator.of(context)
+            .push<WrappedSetupSelection>(
+              MaterialPageRoute(
+                builder: (context) => WrappedSetupPage(
+                  year: _wrappedYear,
+                  trips: yearTrips,
+                  defaultStyleId: preferences.defaultStyleId,
+                ),
+              ),
+            );
+        if (!mounted || selection == null || selection.tripIds.isEmpty) return;
+        final selectedIds = selection.tripIds.toSet();
+        selectedTrips = yearTrips
+            .where((trip) => selectedIds.contains(trip.id))
+            .toList();
+        if (selectedTrips.isEmpty) return;
+        styleId = selection.styleId;
+        if (selection.remember) {
+          final next = preferences
+              .withDefaultStyle(styleId)
+              .withAskStyleOnGenerate(false);
+          setState(() => _videoPreferences = next);
+          unawaited(_videoPreferencesStore.save(next));
+        }
+      } else {
+        selectedTrips = yearTrips;
+        styleId = preferences.defaultStyleId;
+      }
+      final wrapped = TravelWrapped.create(
+        year: _wrappedYear,
+        confirmedTrips: selectedTrips,
+      );
+      final storedOptions = await _videoOptionsStore.load(wrapped.id);
+      final options = storedOptions.withStyle(styleId);
+      await _videoOptionsStore.save(wrapped.id, options);
+      if (!mounted) return;
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => WrappedDetailPage(
+            wrapped: wrapped,
+            store: _wrappedStore,
+            videoOptionsStore: _videoOptionsStore,
+          ),
+        ),
+      );
+    } finally {
+      _videoFlowOpen = false;
+    }
+  }
+
+  Future<void> _openWrappeds() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => WrappedLibraryPage(
+          store: _wrappedStore,
+          preferencesStore: _videoPreferencesStore,
+          videoOptionsStore: _videoOptionsStore,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    _videoPreferencesLoad = _loadVideoPreferences();
+    await _videoPreferencesLoad;
+  }
 
   bool get _busy =>
       _loading ||
@@ -140,6 +233,7 @@ class _TripHomePageState extends State<TripHomePage> {
     _load();
     _loadTimeline();
     _loadDetectionSettings();
+    _videoPreferencesLoad = _loadVideoPreferences();
   }
 
   @override

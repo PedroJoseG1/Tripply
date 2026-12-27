@@ -34,9 +34,11 @@ class WrappedAnimationPage extends StatefulWidget {
     super.key,
     required this.wrapped,
     this.example = false,
+    this.videoOptionsStore,
   });
 
   final TravelWrapped wrapped;
+  final WrappedVideoOptionsStore? videoOptionsStore;
 
   /// Sample mode used from onboarding: plays silently and never saves data
   /// or exposes export/music options.
@@ -58,7 +60,8 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     });
   final _exporter = WrappedVideoExporter();
   final _musicStore = MusicSelectionStore();
-  final _videoOptionsStore = WrappedVideoOptionsStore();
+  late final WrappedVideoOptionsStore _videoOptionsStore =
+      widget.videoOptionsStore ?? WrappedVideoOptionsStore();
   final _search = ItunesMusicSearch();
   final MusicPreviewPlayer _preview = JustAudioPreviewPlayer();
   final _localDecoder = LocalMusicDecoder();

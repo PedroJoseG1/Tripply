@@ -4,12 +4,22 @@ import '../theme/tripply_empty_state.dart';
 import '../theme/tripply_motion.dart';
 import '../theme/tripply_theme.dart';
 import 'travel_wrapped.dart';
+import 'video/wrapped_video_options_store.dart';
+import 'video/wrapped_video_preferences.dart';
 import 'wrapped_detail_page.dart';
+import 'wrapped_style_preferences_sheet.dart';
 import 'wrapped_store.dart';
 
 class WrappedLibraryPage extends StatefulWidget {
-  const WrappedLibraryPage({super.key, required this.store});
+  const WrappedLibraryPage({
+    super.key,
+    required this.store,
+    this.preferencesStore,
+    this.videoOptionsStore,
+  });
   final WrappedStore store;
+  final WrappedVideoPreferencesStore? preferencesStore;
+  final WrappedVideoOptionsStore? videoOptionsStore;
 
   @override
   State<WrappedLibraryPage> createState() => _WrappedLibraryPageState();
@@ -17,6 +27,21 @@ class WrappedLibraryPage extends StatefulWidget {
 
 class _WrappedLibraryPageState extends State<WrappedLibraryPage> {
   late Future<List<TravelWrapped>> _wrappeds = widget.store.load();
+
+  Future<void> _openStylePreferences() async {
+    final store = widget.preferencesStore ?? WrappedVideoPreferencesStore();
+    final preferences = await store.load();
+    if (!mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => WrappedStylePreferencesSheet(
+        initialPreferences: preferences,
+        store: store,
+      ),
+    );
+  }
 
   Future<void> _confirmDelete(
     BuildContext context,
@@ -66,7 +91,17 @@ class _WrappedLibraryPageState extends State<WrappedLibraryPage> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Mis Wrappeds')),
+      appBar: AppBar(
+        title: const Text('Mis Wrappeds'),
+        actions: [
+          IconButton(
+            key: const ValueKey('wrapped-style-preferences'),
+            onPressed: _openStylePreferences,
+            tooltip: 'Estilo de los vídeos',
+            icon: const Icon(Icons.style_outlined),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: FutureBuilder<List<TravelWrapped>>(
           future: _wrappeds,
@@ -158,6 +193,7 @@ class _WrappedLibraryPageState extends State<WrappedLibraryPage> {
                                 wrapped: wrapped,
                                 store: widget.store,
                                 alreadySaved: true,
+                                videoOptionsStore: widget.videoOptionsStore,
                               ),
                             ),
                           ),

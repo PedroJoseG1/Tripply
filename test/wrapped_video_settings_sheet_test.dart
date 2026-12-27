@@ -5,8 +5,11 @@ import 'package:tripply/trips/trip.dart';
 import 'package:tripply/wrapped/animation/wrapped_video_settings_sheet.dart';
 import 'package:tripply/wrapped/travel_wrapped.dart';
 import 'package:tripply/wrapped/video/wrapped_video_options.dart';
+import 'package:tripply/wrapped/video/wrapped_video_preferences.dart';
 import 'package:tripply/wrapped/video/wrapped_video_style.dart';
 import 'package:tripply/wrapped/video/wrapped_video_theme.dart';
+
+import 'memory_wrapped_video_stores.dart';
 
 void main() {
   TravelWrapped wrapped() => TravelWrapped.create(
@@ -169,4 +172,50 @@ void main() {
     expect(find.text('Noche'), findsWidgets);
     expect(find.text('Postal'), findsWidgets);
   });
+
+  testWidgets(
+    'Video settings edit habitual style and ask-on-generate preference',
+    (tester) async {
+      final store = MemoryWrappedVideoPreferencesStore(
+        const WrappedVideoPreferences(defaultStyleId: 'cinematic'),
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: TripplyTheme.light,
+          home: Scaffold(
+            body: WrappedVideoSettingsSheet(
+              wrapped: wrapped(),
+              initialOptions: const WrappedVideoOptions(),
+              onChanged: (_) {},
+              preferencesStore: store,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final scrollable = find.byType(Scrollable).first;
+      final polaroid = find.byKey(const ValueKey('habitual-style-polaroid'));
+      await tester.scrollUntilVisible(polaroid, 220, scrollable: scrollable);
+      await tester.ensureVisible(polaroid);
+      await tester.pumpAndSettle();
+      await tester.tap(polaroid);
+      await tester.pumpAndSettle();
+      expect(store.preferences.defaultStyleId, 'polaroid');
+      expect(store.preferences.askStyleOnGenerate, isTrue);
+
+      final toggle = find.byKey(const ValueKey('ask-style-on-generate'));
+      await tester.ensureVisible(toggle);
+      await tester.pumpAndSettle();
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(store.preferences.askStyleOnGenerate, isFalse);
+      expect(store.preferences.defaultStyleId, 'polaroid');
+
+      await tester.ensureVisible(toggle);
+      await tester.pumpAndSettle();
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(store.preferences.askStyleOnGenerate, isTrue);
+    },
+  );
 }
