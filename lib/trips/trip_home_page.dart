@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'detection_settings.dart';
+import 'detection_settings_sheet.dart';
 import 'gallery_service.dart';
 import 'trip.dart';
 import 'trip_form.dart';
+import 'trip_quick_edit_sheet.dart';
 import 'trip_photos_screen.dart';
 import 'trip_store.dart';
 import 'whatsapp_correlation.dart';
@@ -14,8 +19,11 @@ import '../theme/tripply_empty_state.dart';
 import '../theme/tripply_motion.dart';
 import '../theme/tripply_theme.dart';
 import '../wrapped/travel_wrapped.dart';
+import '../wrapped/video/wrapped_video_options_store.dart';
+import '../wrapped/video/wrapped_video_preferences.dart';
 import '../wrapped/wrapped_detail_page.dart';
 import '../wrapped/wrapped_library_page.dart';
+import '../wrapped/wrapped_setup_page.dart';
 import '../wrapped/wrapped_store.dart';
 import 'home/gallery_scan_card.dart';
 import 'home/home_hero_card.dart';
@@ -35,12 +43,16 @@ class TripHomePage extends StatefulWidget {
     this.gallery,
     this.wrappedStore,
     this.timelineStore,
+    this.videoPreferencesStore,
+    this.videoOptionsStore,
   });
 
   final TripStore? store;
   final GalleryService? gallery;
   final WrappedStore? wrappedStore;
   final TimelineStore? timelineStore;
+  final WrappedVideoPreferencesStore? videoPreferencesStore;
+  final WrappedVideoOptionsStore? videoOptionsStore;
 
   @override
   State<TripHomePage> createState() => _TripHomePageState();
@@ -52,6 +64,17 @@ class _TripHomePageState extends State<TripHomePage> {
   late final _gallery = widget.gallery ?? GalleryService();
   late final _wrappedStore = widget.wrappedStore ?? WrappedStore();
   late final _timelineStore = widget.timelineStore ?? TimelineStore();
+  late final _videoPreferencesStore =
+      widget.videoPreferencesStore ?? WrappedVideoPreferencesStore();
+  late final _videoOptionsStore =
+      widget.videoOptionsStore ?? WrappedVideoOptionsStore();
+  final _detectionSettingsStore = DetectionSettingsStore();
+  DetectionSettings _detectionSettings = const DetectionSettings();
+  WrappedVideoPreferences _videoPreferences =
+      const WrappedVideoPreferences();
+  Future<void>? _videoPreferencesLoad;
+  bool _videoFlowOpen = false;
+  bool _cancelRequested = false;
   TimelineHistory? _timeline;
   bool _timelineLoading = true;
   bool _importingTimeline = false;
@@ -92,25 +115,101 @@ class _TripHomePageState extends State<TripHomePage> {
     });
   }
 
-  void _generateWrapped() {
-    if (_busy || !_trips.any((trip) => trip.occursInYear(_wrappedYear))) return;
-    final wrapped = TravelWrapped.create(
-      year: _wrappedYear,
-      confirmedTrips: _trips,
-    );
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) =>
-            WrappedDetailPage(wrapped: wrapped, store: _wrappedStore),
-      ),
-    );
+  Future<void> _loadVideoPreferences() async {
+    try {
+      final loaded = await _videoPreferencesStore.load();
+      if (!mounted) return;
+      setState(() => _videoPreferences = loaded);
+    } catch (_) {
+      // Preferences are best-effort; defaults ask for a style every time.
+    }
   }
 
-  void _openWrappeds() => Navigator.of(context).push(
-    MaterialPageRoute(
-      builder: (context) => WrappedLibraryPage(store: _wrappedStore),
-    ),
-  );
+  Future<void> _generateWrapped() async {
+    if (_busy || _videoFlowOpen) return;
+    final yearTrips = _trips.where((trip) => trip.occursInYear(_wrappedYear)).toList()
+      ..sort((first, second) {
+        final byStart = first.startDate.compareTo(second.startDate);
+        return byStart != 0 ? byStart : first.id.compareTo(second.id);
+      });
+    if (yearTrips.isEmpty) return;
+    _videoFlowOpen = true;
+    try {
+      await _videoPreferencesLoad;
+      if (!mounted) return;
+      final loadedPreferences = await _videoPreferencesStore.load();
+      if (!mounted) return;
+      if (loadedPreferences != _videoPreferences) {
+        setState(() => _videoPreferences = loadedPreferences);
+      }
+      final preferences = loadedPreferences;
+      List<Trip> selectedTrips;
+      String styleId;
+      if (preferences.askStyleOnGenerate) {
+        final selection = await Navigator.of(context)
+            .push<WrappedSetupSelection>(
+              MaterialPageRoute(
+                builder: (context) => WrappedSetupPage(
+                  year: _wrappedYear,
+                  trips: yearTrips,
+                  defaultStyleId: preferences.defaultStyleId,
+                ),
+              ),
+            );
+        if (!mounted || selection == null || selection.tripIds.isEmpty) return;
+        final selectedIds = selection.tripIds.toSet();
+        selectedTrips = yearTrips
+            .where((trip) => selectedIds.contains(trip.id))
+            .toList();
+        if (selectedTrips.isEmpty) return;
+        styleId = selection.styleId;
+        if (selection.remember) {
+          final next = preferences
+              .withDefaultStyle(styleId)
+              .withAskStyleOnGenerate(false);
+          setState(() => _videoPreferences = next);
+          unawaited(_videoPreferencesStore.save(next));
+        }
+      } else {
+        selectedTrips = yearTrips;
+        styleId = preferences.defaultStyleId;
+      }
+      final wrapped = TravelWrapped.create(
+        year: _wrappedYear,
+        confirmedTrips: selectedTrips,
+      );
+      final storedOptions = await _videoOptionsStore.load(wrapped.id);
+      final options = storedOptions.withStyle(styleId);
+      await _videoOptionsStore.save(wrapped.id, options);
+      if (!mounted) return;
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (context) => WrappedDetailPage(
+            wrapped: wrapped,
+            store: _wrappedStore,
+            videoOptionsStore: _videoOptionsStore,
+          ),
+        ),
+      );
+    } finally {
+      _videoFlowOpen = false;
+    }
+  }
+
+  Future<void> _openWrappeds() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => WrappedLibraryPage(
+          store: _wrappedStore,
+          preferencesStore: _videoPreferencesStore,
+          videoOptionsStore: _videoOptionsStore,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    _videoPreferencesLoad = _loadVideoPreferences();
+    await _videoPreferencesLoad;
+  }
 
   bool get _busy =>
       _loading ||
@@ -133,6 +232,8 @@ class _TripHomePageState extends State<TripHomePage> {
     }
     _load();
     _loadTimeline();
+    _loadDetectionSettings();
+    _videoPreferencesLoad = _loadVideoPreferences();
   }
 
   @override
@@ -304,6 +405,47 @@ class _TripHomePageState extends State<TripHomePage> {
     }
   }
 
+  Future<void> _loadDetectionSettings() async {
+    final settings = await _detectionSettingsStore.load();
+    if (!mounted) return;
+    setState(() => _detectionSettings = settings);
+    _gallery.configureDetection(settings);
+  }
+
+  Future<void> _persistDetectionSettings(DetectionSettings next) async {
+    if (mounted) setState(() => _detectionSettings = next);
+    _gallery.configureDetection(next);
+    await _detectionSettingsStore.save(next);
+  }
+
+  Future<void> _openDetectionSettings() async {
+    if (_busy) return;
+    final result = await showModalBottomSheet<DetectionSettings>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => DetectionSettingsSheet(
+        initial: _detectionSettings,
+        detectedHome: _scanResult?.homePoint,
+        detectedHomeLabel: _scanResult?.homeLabel,
+      ),
+    );
+    if (!mounted || result == null) return;
+    await _persistDetectionSettings(result);
+    if (!mounted) return;
+    if (_scanResult != null && _scanResult!.access != GalleryAccess.denied) {
+      await _scan();
+    } else {
+      _message('Ubicación habitual guardada.');
+    }
+  }
+
+  void _cancelScan() {
+    if (!_scanning || _cancelRequested) return;
+    setState(() => _cancelRequested = true);
+    _gallery.cancelScan();
+  }
+
   Future<void> _load() async {
     setState(() {
       _loading = true;
@@ -323,9 +465,11 @@ class _TripHomePageState extends State<TripHomePage> {
 
   Future<void> _scan() async {
     if (_busy) return;
+    _gallery.configureDetection(_detectionSettings);
+    _cancelRequested = false;
     setState(() {
       _scanning = true;
-      _progress = const GalleryProgress('Solicitando acceso a la galería…', 0);
+      _progress = const GalleryProgress('Solicitando acceso a la galería.', 0);
     });
     try {
       final result = await _gallery.scan(
@@ -344,26 +488,57 @@ class _TripHomePageState extends State<TripHomePage> {
           )
           .map((photo) => photo.id)
           .toSet();
+      final candidates = result.trips
+          .where(
+            (trip) =>
+                !savedTripIds.contains(trip.id) &&
+                !trip.allPhotoIds.any(importedIds.contains) &&
+                !(trip.timelinePhotoCount > 0 &&
+                    trip.allPhotoIds.every(existingTimelineIds.contains)) &&
+                !_detectionSettings.isRejected(trip),
+          )
+          .toList();
+      final autoSave = candidates
+          .where((trip) => trip.confidence == TripConfidence.high)
+          .toList();
+      final pending = candidates
+          .where((trip) => trip.confidence != TripConfidence.high)
+          .toList();
+      var savedTrips = _trips;
+      var autoSaved = 0;
+      if (autoSave.isNotEmpty) {
+        final next = [..._trips, ...autoSave];
+        try {
+          await _store.save(next);
+          savedTrips = next;
+          autoSaved = autoSave.length;
+        } catch (_) {
+          pending.addAll(autoSave);
+        }
+      }
+      if (!mounted) return;
       setState(() {
         _scanResult = result;
         if (_wrappedYear < _earliestYear) {
           _wrappedYear = DateTime.now().year;
           _yearChosen = false;
         }
-        _suggestions = result.trips
-            .where(
-              (trip) =>
-                  !savedTripIds.contains(trip.id) &&
-                  !trip.allPhotoIds.any(importedIds.contains) &&
-                  !(trip.timelinePhotoCount > 0 &&
-                      trip.allPhotoIds.every(existingTimelineIds.contains)),
-            )
-            .toList();
-        _revealSuggestions = _suggestions.isNotEmpty;
+        _trips = savedTrips;
+        _suggestions = pending;
+        _revealSuggestions = pending.isNotEmpty;
       });
       if (result.access != GalleryAccess.denied && !_yearChosen) {
         await _chooseYear();
       }
+      if (autoSaved > 0 && mounted) {
+        _message(
+          autoSaved == 1
+              ? '1 viaje con confianza alta se ha guardado automáticamente.'
+              : '$autoSaved viajes con confianza alta se han guardado automáticamente.',
+        );
+      }
+    } on GalleryScanCancelled {
+      if (mounted) _message('Análisis cancelado.');
     } catch (_) {
       if (mounted) {
         _message(
@@ -371,7 +546,141 @@ class _TripHomePageState extends State<TripHomePage> {
         );
       }
     } finally {
-      if (mounted) setState(() => _scanning = false);
+      if (mounted) {
+        setState(() {
+          _scanning = false;
+          _cancelRequested = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _acceptSuggestion(Trip trip) async {
+    if (_busy) return;
+    final nextSettings = _detectionSettings.accept(trip);
+    setState(() => _suggestions.removeWhere((item) => item.id == trip.id));
+    if (await _saveTrips([..._trips, trip]) && mounted) {
+      await _persistDetectionSettings(nextSettings);
+      if (mounted) _message('Viaje guardado.');
+    }
+  }
+
+  Future<void> _acceptAndReviewWhatsApp(Trip trip) async {
+    if (_busy) return;
+    final photos = _whatsappFor(trip);
+    if (photos.isEmpty) {
+      await _acceptSuggestion(trip);
+      return;
+    }
+    final result = await Navigator.of(context).push<List<ConfirmedPhoto>>(
+      MaterialPageRoute(
+        builder: (context) => WhatsAppReview(
+          trip: trip,
+          photos: photos,
+          records: _scanResult?.geotaggedRecords ?? [],
+        ),
+      ),
+    );
+    if (!mounted || result == null) return;
+    final updated = result.isEmpty
+        ? trip
+        : trip.withConfirmedPhotos([...trip.confirmedPhotos, ...result]);
+    setState(() => _suggestions.removeWhere((item) => item.id == trip.id));
+    if (await _saveTrips([..._trips, updated]) && mounted) {
+      await _persistDetectionSettings(_detectionSettings.accept(trip));
+      if (mounted) _message('Viaje guardado.');
+    }
+  }
+
+  Future<void> _rejectSuggestion(Trip trip) async {
+    if (_busy) return;
+    final nextSettings = _detectionSettings.reject(trip);
+    setState(() => _suggestions.removeWhere((item) => item.id == trip.id));
+    await _persistDetectionSettings(nextSettings);
+    if (mounted) _message('No se volverá a proponer este viaje.');
+  }
+
+  Future<void> _quickEditTrip(Trip trip, {bool suggestion = false}) async {
+    if (_busy) return;
+    final result = await showTripQuickEditSheet(context, trip: trip);
+    if (!mounted || result == null) return;
+    if (result.delete) {
+      if (suggestion) {
+        await _rejectSuggestion(trip);
+      } else if (await _saveTrips(
+            _trips.where((item) => item.id != trip.id).toList(),
+          ) &&
+          mounted) {
+        _message('Viaje eliminado.');
+      }
+      return;
+    }
+    final updated = result.trip!;
+    final nextSettings = _detectionSettings.accept(trip).accept(updated);
+    if (suggestion) {
+      setState(() => _suggestions.removeWhere((item) => item.id == trip.id));
+      if (await _saveTrips([..._trips, updated]) && mounted) {
+        await _persistDetectionSettings(nextSettings);
+        if (mounted) _message('Viaje guardado.');
+      }
+    } else if (await _saveTrips([
+          for (final item in _trips) item.id == updated.id ? updated : item,
+        ]) &&
+        mounted) {
+      await _persistDetectionSettings(nextSettings);
+      if (mounted) _message('Viaje corregido.');
+    }
+  }
+
+  String _questionDates(Trip trip) {
+    const months = [
+      'enero',
+      'febrero',
+      'marzo',
+      'abril',
+      'mayo',
+      'junio',
+      'julio',
+      'agosto',
+      'septiembre',
+      'octubre',
+      'noviembre',
+      'diciembre',
+    ];
+    final start = trip.startDate;
+    final end = trip.endDate;
+    if (start.year == end.year &&
+        start.month == end.month &&
+        start.day == end.day) {
+      return 'el ${start.day} de ${months[start.month - 1]}';
+    }
+    if (start.year == end.year && start.month == end.month) {
+      return 'del ${start.day} al ${end.day} de ${months[start.month - 1]}';
+    }
+    return 'del ${start.day} de ${months[start.month - 1]} al ${end.day} de ${months[end.month - 1]}';
+  }
+
+  Future<void> _reviewTimelineForProposal(Trip trip) async {
+    final photos = _timelineFor(trip);
+    if (photos.isEmpty) return;
+    final chosen = await Navigator.of(context).push<List<ConfirmedPhoto>>(
+      MaterialPageRoute(
+        builder: (context) => TimelineReviewPage(
+          destination: trip.destination,
+          photos: photos,
+          allowEmpty: true,
+        ),
+      ),
+    );
+    if (!mounted || chosen == null || chosen.isEmpty) return;
+    final updated = trip.withConfirmedPhotos([
+      ...trip.confirmedPhotos,
+      ...chosen,
+    ]);
+    setState(() => _suggestions.removeWhere((item) => item.id == trip.id));
+    if (await _saveTrips([..._trips, updated]) && mounted) {
+      await _persistDetectionSettings(_detectionSettings.accept(trip));
+      if (mounted) _message('${chosen.length} fotos añadidas al viaje.');
     }
   }
 
@@ -504,30 +813,28 @@ class _TripHomePageState extends State<TripHomePage> {
     }
   }
 
-  List<ConfirmedPhoto> _timelineFor(Trip trip) =>
-      timelinePhotosForTrip(trip, _trips, _scanResult?.timelineMatches ?? []);
+  List<ConfirmedPhoto> _timelineFor(Trip trip) => timelinePhotosForTrip(trip, [
+    ..._trips,
+    ..._suggestions,
+  ], _scanResult?.timelineMatches ?? []);
 
-  Future<void> _reviewTimelineSuggestion(Trip trip) async {
-    final photos = trip.confirmedPhotos
-        .where((photo) => photo.source == ConfirmedPhotoSource.timeline)
-        .toList();
-    final chosen = await Navigator.of(context).push<List<ConfirmedPhoto>>(
-      MaterialPageRoute(
-        builder: (context) => TimelineReviewPage(
-          destination: trip.destination,
-          photos: photos,
-          allowEmpty: trip.photoIds.isNotEmpty,
+  Widget _tripBadge(String text, Color background, Color foreground) =>
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(999),
         ),
-      ),
-    );
-    if (!mounted || chosen == null) return;
-    final revised = reviseTimelineSuggestion(
-      trip,
-      chosen,
-      _scanResult?.geotaggedRecords ?? [],
-    );
-    if (revised != null) await _edit(trip: revised, suggestion: true);
-  }
+        child: Text(
+          text,
+          style: TextStyle(
+            color: foreground,
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            letterSpacing: .2,
+          ),
+        ),
+      );
 
   Future<void> _reviewTimelineSaved(Trip trip) async {
     final chosen = await Navigator.of(context).push<List<ConfirmedPhoto>>(
@@ -671,6 +978,11 @@ class _TripHomePageState extends State<TripHomePage> {
           ],
         ),
         actions: [
+          IconButton(
+            onPressed: _busy ? null : _openDetectionSettings,
+            tooltip: 'Ubicación habitual',
+            icon: const Icon(Icons.home_work_outlined),
+          ),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: TextButton.icon(
@@ -731,6 +1043,7 @@ class _TripHomePageState extends State<TripHomePage> {
                           wrappedYear: _wrappedYear,
                         ),
                   onScan: _scan,
+                  onCancel: _scanning ? _cancelScan : null,
                   onOpenSettings: () async {
                     try {
                       await _gallery.openSettings();
@@ -799,66 +1112,114 @@ class _TripHomePageState extends State<TripHomePage> {
                             delay: Duration(
                               milliseconds: 170 + (i.clamp(0, 5) * 45),
                             ),
-                            child: HomeTripCard(
-                              trip: trip,
-                              actions: [
-                                if (_whatsappFor(trip).isNotEmpty)
-                                  Padding(
-                                    padding: const EdgeInsets.only(right: 8),
-                                    child: Text(
-                                      '${_whatsappFor(trip).length} fotos de WhatsApp para revisar al guardar',
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(
-                                            color: colors.onSurfaceVariant,
-                                          ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    4,
+                                    0,
+                                    4,
+                                    6,
+                                  ),
+                                  child: Wrap(
+                                    spacing: 6,
+                                    runSpacing: 4,
+                                    children: [
+                                      _tripBadge(
+                                        'Confianza ${(trip.confidence ?? TripConfidence.medium).label.toLowerCase()}',
+                                        colors.secondaryContainer,
+                                        colors.onSecondaryContainer,
+                                      ),
+                                      if (trip.isDayTrip)
+                                        _tripBadge(
+                                          'Escapada',
+                                          colors.tertiaryContainer,
+                                          colors.onTertiaryContainer,
+                                        ),
+                                      if (trip.isTimelineDerived)
+                                        _tripBadge(
+                                          'Cronología',
+                                          colors.primaryContainer,
+                                          colors.onPrimaryContainer,
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    4,
+                                    0,
+                                    4,
+                                    8,
+                                  ),
+                                  child: Text(
+                                    '¿Fuiste a ${trip.destination} ${_questionDates(trip)}?',
+                                    style: theme.textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.25,
                                     ),
                                   ),
-                                TextButton(
-                                  onPressed: _busy
-                                      ? null
-                                      : () => setState(
-                                          () => _suggestions.remove(trip),
+                                ),
+                                HomeTripCard(
+                                  trip: trip,
+                                  actions: [
+                                    if (_timelineFor(trip).isNotEmpty)
+                                      TextButton(
+                                        onPressed: _busy
+                                            ? null
+                                            : () => _reviewTimelineForProposal(
+                                                trip,
+                                              ),
+                                        child: Text(
+                                          'Añadir fotos sugeridas (${_timelineFor(trip).length})',
                                         ),
-                                  child: const Text('Descartar'),
-                                ),
-                                IconButton(
-                                  onPressed: _busy
-                                      ? null
-                                      : () =>
-                                            _editPhotos(trip, suggestion: true),
-                                  tooltip: 'Elegir fotos y portada',
-                                  icon: const Icon(
-                                    Icons.photo_library_outlined,
-                                  ),
-                                ),
-                                if (trip.timelinePhotoCount == 0)
-                                  TextButton(
-                                    onPressed: _busy
-                                        ? null
-                                        : () => _edit(
-                                            trip: trip,
-                                            suggestion: true,
-                                          ),
-                                    child: const Text('Editar'),
-                                  ),
-                                FilledButton.tonal(
-                                  onPressed: _busy
-                                      ? null
-                                      : () => trip.timelinePhotoCount > 0
-                                            ? _reviewTimelineSuggestion(trip)
-                                            : trip.albumName != null
-                                            ? _edit(
-                                                trip: trip,
-                                                suggestion: true,
-                                              )
-                                            : _import([trip]),
-                                  child: Text(
-                                    trip.timelinePhotoCount > 0
-                                        ? 'Revisar Cronología'
-                                        : trip.albumName != null
-                                        ? 'Revisar álbum'
-                                        : 'Guardar',
-                                  ),
+                                      ),
+                                    if (_whatsappFor(trip).isNotEmpty)
+                                      TextButton(
+                                        onPressed: _busy
+                                            ? null
+                                            : () => _acceptAndReviewWhatsApp(
+                                                trip,
+                                              ),
+                                        child: Text(
+                                          'WhatsApp (${_whatsappFor(trip).length})',
+                                        ),
+                                      ),
+                                    IconButton(
+                                      onPressed: _busy
+                                          ? null
+                                          : () => _editPhotos(
+                                              trip,
+                                              suggestion: true,
+                                            ),
+                                      tooltip: 'Elegir fotos y portada',
+                                      icon: const Icon(
+                                        Icons.photo_library_outlined,
+                                      ),
+                                    ),
+                                    TextButton(
+                                      onPressed: _busy
+                                          ? null
+                                          : () => _rejectSuggestion(trip),
+                                      child: const Text('No'),
+                                    ),
+                                    TextButton(
+                                      onPressed: _busy
+                                          ? null
+                                          : () => _quickEditTrip(
+                                              trip,
+                                              suggestion: true,
+                                            ),
+                                      child: const Text('Editar'),
+                                    ),
+                                    FilledButton.tonal(
+                                      onPressed: _busy
+                                          ? null
+                                          : () => _acceptSuggestion(trip),
+                                      child: const Text('Sí'),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ),
@@ -962,7 +1323,7 @@ class _TripHomePageState extends State<TripHomePage> {
                               IconButton(
                                 onPressed: _busy
                                     ? null
-                                    : () => _edit(trip: trip),
+                                    : () => _quickEditTrip(trip),
                                 tooltip: 'Editar viaje',
                                 icon: const Icon(Icons.edit_outlined),
                               ),

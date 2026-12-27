@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -8,8 +9,10 @@ import '../../trips/photo_thumbnail.dart';
 import '../travel_wrapped.dart';
 import '../video/wrapped_video_format.dart';
 import '../video/wrapped_video_options.dart';
+import '../video/wrapped_video_preferences.dart';
 import '../video/wrapped_video_style.dart';
 import '../video/wrapped_video_theme.dart';
+import '../wrapped_style_preferences_sheet.dart';
 
 /// Bottom sheet to edit cover title, cover photo and visual theme with live
 /// updates in the animation preview.
@@ -19,11 +22,13 @@ class WrappedVideoSettingsSheet extends StatefulWidget {
     required this.wrapped,
     required this.initialOptions,
     required this.onChanged,
+    this.preferencesStore,
   });
 
   final TravelWrapped wrapped;
   final WrappedVideoOptions initialOptions;
   final ValueChanged<WrappedVideoOptions> onChanged;
+  final WrappedVideoPreferencesStore? preferencesStore;
 
   @override
   State<WrappedVideoSettingsSheet> createState() =>
@@ -34,6 +39,10 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
   late final TextEditingController _titleController;
   late WrappedVideoOptions _options;
   late final List<String> _photoIds;
+  late final WrappedVideoPreferencesStore _preferencesStore =
+      widget.preferencesStore ?? WrappedVideoPreferencesStore();
+  WrappedVideoPreferences _preferences = const WrappedVideoPreferences();
+  bool _preferencesLoaded = false;
 
   @override
   void initState() {
@@ -43,6 +52,22 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
     _titleController = TextEditingController(
       text: _options.titleOrDefault(widget.wrapped.year),
     );
+    unawaited(_loadPreferences());
+  }
+
+  Future<void> _loadPreferences() async {
+    final loaded = await _preferencesStore.load();
+    if (!mounted) return;
+    setState(() {
+      _preferences = loaded;
+      _preferencesLoaded = true;
+    });
+  }
+
+  void _updatePreferences(WrappedVideoPreferences next) {
+    if (next == _preferences) return;
+    setState(() => _preferences = next);
+    unawaited(_preferencesStore.save(next));
   }
 
   @override
@@ -373,6 +398,24 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
                       ],
                     ],
                   ),
+                  const SizedBox(height: 20),
+                  const _SectionTitle(text: 'AL GENERAR UN NUEVO WRAPPED'),
+                  const SizedBox(height: 10),
+                  if (_preferencesLoaded)
+                    WrappedStylePreferencesSection(
+                      preferences: _preferences,
+                      onChanged: _updatePreferences,
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Text(
+                        'Cargando preferencias…',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),

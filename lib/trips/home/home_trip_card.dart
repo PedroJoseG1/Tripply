@@ -20,6 +20,8 @@ class HomeTripCard extends StatelessWidget {
     final dates = date == end ? date : '$date – $end';
     final source = [
       if (trip.source == TripSource.manual) 'Viaje manual',
+      if (trip.isDayTrip) 'Escapada de un día',
+      if (trip.isTimelineDerived) 'Fechas y lugares de Cronología',
       if (trip.source == TripSource.gallery || trip.allPhotoIds.isNotEmpty)
         '${trip.allPhotoIds.length} fotos · ${trip.stops.length} ubicaciones',
       if (trip.albumName != null) 'Álbum: ${trip.albumName}',

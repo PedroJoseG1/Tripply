@@ -1,29 +1,11 @@
+import 'photo_metadata.dart';
 import 'trip.dart';
 import 'trip_route_cleaner.dart';
 
-class PhotoMetadata {
-  const PhotoMetadata({
-    required this.id,
-    required this.takenAt,
-    required this.location,
-    this.fromTimeline = false,
-  });
+export 'photo_metadata.dart';
 
-  final String id;
-  final DateTime takenAt;
-  final GeoPoint location;
-  final bool fromTimeline;
-
-  ConfirmedPhoto asTimelinePhoto() => ConfirmedPhoto(
-    id: id,
-    date: takenAt,
-    location: location,
-    source: ConfirmedPhotoSource.timeline,
-  );
-}
-
-DateTime _day(DateTime date) => DateTime.utc(date.year, date.month, date.day);
-
+/// Legacy photo-only detector kept for API compatibility. New scans go through
+/// [detectTrips] with source filtering, home inference and Timeline support.
 class TripDetector {
   const TripDetector();
 
@@ -146,6 +128,8 @@ class TripDetector {
     );
   }
 }
+
+DateTime _day(DateTime date) => DateTime.utc(date.year, date.month, date.day);
 
 class _LocationCluster {
   _LocationCluster(this.point);

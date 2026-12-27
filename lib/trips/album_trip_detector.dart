@@ -210,6 +210,7 @@ List<Trip> detectAlbumTrips(
             .toList(),
         albumName: album.name,
         albumPhotoIds: ids.toList(),
+        confidence: TripConfidence.medium,
       ),
     );
   }

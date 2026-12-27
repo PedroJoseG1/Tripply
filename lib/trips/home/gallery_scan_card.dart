@@ -15,6 +15,7 @@ class GalleryScanCard extends StatelessWidget {
     required this.summary,
     required this.onScan,
     required this.onOpenSettings,
+    this.onCancel,
   });
 
   final bool busy;
@@ -25,6 +26,7 @@ class GalleryScanCard extends StatelessWidget {
   final String? summary;
   final VoidCallback? onScan;
   final VoidCallback? onOpenSettings;
+  final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -135,6 +137,14 @@ class GalleryScanCard extends StatelessWidget {
                                 ),
                               ],
                             ),
+                            if (onCancel != null)
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  onPressed: onCancel,
+                                  child: const Text('Cancelar análisis'),
+                                ),
+                              ),
                           ],
                         ),
                       )

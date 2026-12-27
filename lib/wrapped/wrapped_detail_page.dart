@@ -5,6 +5,7 @@ import '../theme/tripply_theme.dart';
 import '../trips/trip.dart';
 import '../trips/trip_photo_summary.dart';
 import 'travel_wrapped.dart';
+import 'video/wrapped_video_options_store.dart';
 import 'wrapped_store.dart';
 import 'animation/passport_stamps_page.dart';
 import 'animation/wrapped_animation_page.dart';
@@ -15,11 +16,13 @@ class WrappedDetailPage extends StatefulWidget {
     required this.wrapped,
     required this.store,
     this.alreadySaved = false,
+    this.videoOptionsStore,
   });
 
   final TravelWrapped wrapped;
   final WrappedStore store;
   final bool alreadySaved;
+  final WrappedVideoOptionsStore? videoOptionsStore;
 
   @override
   State<WrappedDetailPage> createState() => _WrappedDetailPageState();
@@ -231,6 +234,8 @@ class _WrappedDetailPageState extends State<WrappedDetailPage> {
                                                 builder: (context) =>
                                                     WrappedAnimationPage(
                                                       wrapped: wrapped,
+                                                      videoOptionsStore: widget
+                                                          .videoOptionsStore,
                                                     ),
                                               ),
                                             ),

@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tripply/main.dart';
 import 'package:tripply/onboarding/onboarding_store.dart';
+import 'package:tripply/trips/detection_settings.dart';
 import 'package:tripply/trips/gallery_service.dart';
 import 'package:tripply/trips/trip.dart';
 import 'package:tripply/trips/trip_store.dart';
@@ -15,6 +16,8 @@ import 'package:tripply/wrapped/wrapped_store.dart';
 import 'package:tripply/timeline/timeline_history.dart';
 import 'package:tripply/timeline/timeline_store.dart';
 import 'package:tripply/trips/trip_detector.dart';
+
+import 'memory_wrapped_video_stores.dart';
 
 class MemoryTripStore implements TripStore {
   List<Trip> trips = [];
@@ -97,6 +100,12 @@ class FakeGallery implements GalleryService {
 
   @override
   Future<void> openSettings() async {}
+
+  @override
+  void configureDetection(DetectionSettings settings) {}
+
+  @override
+  void cancelScan() {}
 }
 
 class ProgressGallery implements GalleryService {
@@ -114,6 +123,12 @@ class ProgressGallery implements GalleryService {
 
   @override
   Future<void> openSettings() async {}
+
+  @override
+  void configureDetection(DetectionSettings settings) {}
+
+  @override
+  void cancelScan() {}
 }
 
 Future<void> selectWrappedYear(WidgetTester tester, int year) async {
@@ -257,10 +272,15 @@ void main() {
         location: point,
         fromTimeline: true,
       );
-      final suggestion = const TripDetector()
-          .detect([match])
-          .single
-          .withDestination('Madrid');
+      final suggestion = Trip(
+        id: 'suggestion-madrid',
+        destination: 'Madrid',
+        startDate: date,
+        endDate: date.add(const Duration(hours: 2)),
+        source: TripSource.gallery,
+        stops: const [point],
+        confidence: TripConfidence.medium,
+      );
       final gallery = FakeGallery(
         GalleryScan(
           access: GalleryAccess.full,
@@ -289,20 +309,16 @@ void main() {
       expect(gallery.receivedTimeline, same(history));
       await tester.tap(find.text('Año actual ($year)'));
       await tester.pumpAndSettle();
-      final review = find.text('Revisar Cronología');
+      final review = find.text('Añadir fotos sugeridas (1)');
       await tester.scrollUntilVisible(review, 150);
       await tester.ensureVisible(review);
       await tester.pumpAndSettle();
       expect(trips.trips, isEmpty);
       await tester.tap(review);
       await tester.pumpAndSettle();
+      expect(find.text('Revisar Cronología'), findsOneWidget);
+      expect(trips.trips, isEmpty);
       await tester.tap(find.text('Confirmar 1 foto'));
-      await tester.pumpAndSettle();
-      final save = find.text('Guardar viaje');
-      await tester.pump(const Duration(seconds: 5));
-      await tester.ensureVisible(save);
-      await tester.pumpAndSettle();
-      await tester.tap(save);
       await tester.pumpAndSettle();
       expect(trips.trips.single.timelinePhotoCount, 1);
       expect(trips.trips.single.photoIds, isEmpty);
@@ -423,6 +439,8 @@ void main() {
           ),
         ];
       final store = MemoryWrappedStore();
+      final videoPreferences = MemoryWrappedVideoPreferencesStore();
+      final videoOptions = MemoryWrappedVideoOptionsStore();
       final suggestion = Trip(
         id: 'suggestion',
         destination: 'Viaje sin confirmar',
@@ -436,6 +454,8 @@ void main() {
           store: trips,
           onboardingStore: MemoryOnboardingStore(),
           wrappedStore: store,
+          videoPreferencesStore: videoPreferences,
+          videoOptionsStore: videoOptions,
           gallery: FakeGallery(
             GalleryScan(
               access: GalleryAccess.full,
@@ -456,6 +476,10 @@ void main() {
       await tester.ensureVisible(generate);
       await tester.pumpAndSettle();
       await tester.tap(generate);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.text('Prepara tu Wrapped'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('style-generate-confirm')));
       await tester.pumpAndSettle();
       expect(find.text('Tu año en viajes'), findsOneWidget);
       expect(find.text('París confirmado'), findsOneWidget);

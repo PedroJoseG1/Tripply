@@ -7,6 +7,8 @@ import 'trips/trip_home_page.dart';
 import 'trips/trip_store.dart';
 import 'onboarding/onboarding_gate.dart';
 import 'onboarding/onboarding_store.dart';
+import 'wrapped/video/wrapped_video_options_store.dart';
+import 'wrapped/video/wrapped_video_preferences.dart';
 import 'wrapped/wrapped_store.dart';
 import 'timeline/timeline_store.dart';
 
@@ -22,6 +24,8 @@ class TripplyApp extends StatelessWidget {
     this.onboardingStore,
     this.wrappedStore,
     this.timelineStore,
+    this.videoPreferencesStore,
+    this.videoOptionsStore,
   });
 
   final TripStore? store;
@@ -29,6 +33,8 @@ class TripplyApp extends StatelessWidget {
   final OnboardingStore? onboardingStore;
   final WrappedStore? wrappedStore;
   final TimelineStore? timelineStore;
+  final WrappedVideoPreferencesStore? videoPreferencesStore;
+  final WrappedVideoOptionsStore? videoOptionsStore;
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +54,8 @@ class TripplyApp extends StatelessWidget {
           gallery: gallery,
           wrappedStore: wrappedStore,
           timelineStore: timelineStore,
+          videoPreferencesStore: videoPreferencesStore,
+          videoOptionsStore: videoOptionsStore,
         ),
       ),
     );

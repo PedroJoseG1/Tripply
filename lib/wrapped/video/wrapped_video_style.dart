@@ -29,8 +29,7 @@ const wrappedVideoStyles = <WrappedVideoStyle>[
   WrappedVideoStyle(
     id: 'cinematic',
     name: 'Cinematográfico',
-    description:
-        'Fotos a pantalla completa con Ken Burns, vuelo de cámara y fundidos suaves.',
+    description: 'Fotos a pantalla completa y mapa oscuro.',
     layout: WrappedVideoPhotoLayout.fullscreen,
     recommendedThemeId: 'atardecer',
     recommendedMapStyleId: 'ember',
@@ -39,8 +38,7 @@ const wrappedVideoStyles = <WrappedVideoStyle>[
   WrappedVideoStyle(
     id: 'polaroid',
     name: 'Polaroid',
-    description:
-        'Polaroids apiladas con rotación, mapa claro y aire de álbum de viaje.',
+    description: 'Fotos como pegadas en un corcho.',
     layout: WrappedVideoPhotoLayout.polaroid,
     recommendedThemeId: 'postal',
     recommendedMapStyleId: 'light',
@@ -49,8 +47,7 @@ const wrappedVideoStyles = <WrappedVideoStyle>[
   WrappedVideoStyle(
     id: 'darkMap',
     name: 'Mapa oscuro',
-    description:
-        'Pantalla partida: mapa nocturno brillante arriba y foto abajo.',
+    description: 'El recorrido es el protagonista.',
     layout: WrappedVideoPhotoLayout.splitMapPhoto,
     recommendedThemeId: 'noche',
     recommendedMapStyleId: 'dark',
