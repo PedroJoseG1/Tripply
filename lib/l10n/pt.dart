@@ -624,4 +624,23 @@ const ptMessages = <String, String>{
   "Crear con marca de agua": "Criar com marca de água",
   "El anuncio se cerró antes de obtener la recompensa. Puedes volver a intentarlo.":
       "O anúncio foi fechado antes de receber a recompensa. Pode tentar novamente.",
+  "Legal y privacidad": "Legal e privacidade",
+  "Sobre Tripply": "Sobre o Tripply",
+  "Sobre Pibardos Labs": "Sobre a Pibardos Labs",
+  "Tripply es una app de Pibardos Labs para convertir tus recuerdos de viaje en vídeos Wrapped.":
+      "O Tripply é uma app da Pibardos Labs para transformar as suas memórias de viagem em vídeos Wrapped.",
+  "Tus fotos, viajes y vídeos se procesan en tu dispositivo. No necesitas cuenta ni enviamos tus recuerdos a servidores propios.":
+      "As suas fotos, viagens e vídeos são processados no seu dispositivo. Não precisa de conta e não enviamos as suas memórias para servidores próprios.",
+  "Pibardos Labs es el estudio independiente que crea Tripply. Puedes escribirnos para dudas, sugerencias o incidencias.":
+      "A Pibardos Labs é o estúdio independente que cria o Tripply. Pode escrever-nos para dúvidas, sugestões ou problemas.",
+  "Contacto": "Contacto",
+  "Escríbenos por correo electrónico": "Escreva-nos por e-mail",
+  "Sitio web": "Site",
+  "Política de privacidad": "Política de privacidade",
+  "Términos de uso": "Termos de utilização",
+  "Aviso legal y soporte": "Aviso legal e suporte",
+  "Licencias de código abierto": "Licenças de código aberto",
+  "Versión {0}": "Versão {0}",
+  "No se pudo abrir el enlace.": "Não foi possível abrir a ligação.",
+  "Más opciones": "Mais opções",
 };

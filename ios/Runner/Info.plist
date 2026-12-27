@@ -239,6 +239,8 @@
 	</array>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Tripply puede usar este identificador para mostrarte anuncios personalizados.</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
 		<string>instagram</string>

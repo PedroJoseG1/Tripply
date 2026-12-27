@@ -680,4 +680,23 @@ const enMessages = <String, String>{
   "Crear con marca de agua": "Create with watermark",
   "El anuncio se cerró antes de obtener la recompensa. Puedes volver a intentarlo.":
       "The ad closed before you earned the reward. You can try again.",
+  "Legal y privacidad": "Legal & privacy",
+  "Sobre Tripply": "About Tripply",
+  "Sobre Pibardos Labs": "About Pibardos Labs",
+  "Tripply es una app de Pibardos Labs para convertir tus recuerdos de viaje en vídeos Wrapped.":
+      "Tripply is an app by Pibardos Labs that turns your travel memories into Wrapped videos.",
+  "Tus fotos, viajes y vídeos se procesan en tu dispositivo. No necesitas cuenta ni enviamos tus recuerdos a servidores propios.":
+      "Your photos, trips and videos are processed on your device. No account is needed and we do not send your memories to our own servers.",
+  "Pibardos Labs es el estudio independiente que crea Tripply. Puedes escribirnos para dudas, sugerencias o incidencias.":
+      "Pibardos Labs is the independent studio behind Tripply. Email us with questions, suggestions or issues.",
+  "Contacto": "Contact",
+  "Escríbenos por correo electrónico": "Email us",
+  "Sitio web": "Website",
+  "Política de privacidad": "Privacy Policy",
+  "Términos de uso": "Terms of Use",
+  "Aviso legal y soporte": "Legal notice & support",
+  "Licencias de código abierto": "Open-source licenses",
+  "Versión {0}": "Version {0}",
+  "No se pudo abrir el enlace.": "Could not open the link.",
+  "Más opciones": "More options",
 };

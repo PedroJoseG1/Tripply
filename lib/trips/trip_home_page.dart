@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../ads/ad_banner.dart';
 import '../ads/admob_service.dart';
+import '../legal/legal_page.dart';
 import 'detection_settings.dart';
 import 'detection_settings_sheet.dart';
 import 'gallery_service.dart';
@@ -242,6 +243,12 @@ class _TripHomePageState extends State<TripHomePage> {
     if (!mounted) return;
     _videoPreferencesLoad = _loadVideoPreferences();
     await _videoPreferencesLoad;
+  }
+
+  Future<void> _openLegal() async {
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const LegalPage()));
   }
 
   bool get _busy =>
@@ -1047,10 +1054,36 @@ class _TripHomePageState extends State<TripHomePage> {
           ],
         ),
         actions: [
-          IconButton(
-            onPressed: _busy ? null : _openDetectionSettings,
-            tooltip: tr('Ubicación habitual'),
-            icon: const Icon(Icons.home_work_outlined),
+          PopupMenuButton<String>(
+            key: const ValueKey('home-more-menu'),
+            tooltip: tr('Más opciones'),
+            icon: const Icon(Icons.more_vert_rounded),
+            onSelected: (value) {
+              if (value == 'detection') {
+                if (!_busy) _openDetectionSettings();
+              } else if (value == 'legal') {
+                _openLegal();
+              }
+            },
+            itemBuilder: (context) => [
+              PopupMenuItem<String>(
+                value: 'detection',
+                enabled: !_busy,
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.home_work_outlined),
+                  title: Text(tr('Ubicación habitual')),
+                ),
+              ),
+              PopupMenuItem<String>(
+                value: 'legal',
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.privacy_tip_outlined),
+                  title: Text(tr('Legal y privacidad')),
+                ),
+              ),
+            ],
           ),
           Padding(
             padding: const EdgeInsets.only(right: 12),

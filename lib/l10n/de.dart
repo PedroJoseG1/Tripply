@@ -687,4 +687,23 @@ const deMessages = <String, String>{
   "Crear con marca de agua": "Mit Wasserzeichen erstellen",
   "El anuncio se cerró antes de obtener la recompensa. Puedes volver a intentarlo.":
       "Die Anzeige wurde geschlossen, bevor du die Belohnung erhalten hast. Du kannst es erneut versuchen.",
+  "Legal y privacidad": "Rechtliches und Datenschutz",
+  "Sobre Tripply": "Über Tripply",
+  "Sobre Pibardos Labs": "Über Pibardos Labs",
+  "Tripply es una app de Pibardos Labs para convertir tus recuerdos de viaje en vídeos Wrapped.":
+      "Tripply ist eine App von Pibardos Labs, die deine Reiseerinnerungen in Wrapped-Videos verwandelt.",
+  "Tus fotos, viajes y vídeos se procesan en tu dispositivo. No necesitas cuenta ni enviamos tus recuerdos a servidores propios.":
+      "Deine Fotos, Reisen und Videos werden auf deinem Gerät verarbeitet. Du brauchst kein Konto und wir senden deine Erinnerungen nicht an eigene Server.",
+  "Pibardos Labs es el estudio independiente que crea Tripply. Puedes escribirnos para dudas, sugerencias o incidencias.":
+      "Pibardos Labs ist das unabhängige Studio hinter Tripply. Schreib uns bei Fragen, Anregungen oder Problemen.",
+  "Contacto": "Kontakt",
+  "Escríbenos por correo electrónico": "Schreib uns per E-Mail",
+  "Sitio web": "Website",
+  "Política de privacidad": "Datenschutzerklärung",
+  "Términos de uso": "Nutzungsbedingungen",
+  "Aviso legal y soporte": "Impressum und Support",
+  "Licencias de código abierto": "Open-Source-Lizenzen",
+  "Versión {0}": "Version {0}",
+  "No se pudo abrir el enlace.": "Der Link konnte nicht geöffnet werden.",
+  "Más opciones": "Weitere Optionen",
 };
