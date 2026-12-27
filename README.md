@@ -2,6 +2,22 @@
 
 Aplicación móvil en Flutter para convertir los recuerdos de viaje de un año en vídeos animados a partir de las fotografías de la galería.
 
+## Acerca de Pibardos Labs
+
+**Tripply** es una aplicación de **Pibardos Labs**, el estudio independiente detrás del proyecto. Puedes contactarnos en **pibardoslabs@gmail.com**.
+
+- **Web:** https://pedrojoseg1.github.io/Tripply/
+- **Política de privacidad:** https://pedrojoseg1.github.io/Tripply/legal/privacidad.html ([English](https://pedrojoseg1.github.io/Tripply/legal/privacy.html))
+- **Términos de uso:** https://pedrojoseg1.github.io/Tripply/legal/terminos.html ([English](https://pedrojoseg1.github.io/Tripply/legal/terms.html))
+- **Aviso legal, sobre nosotros y soporte:** https://pedrojoseg1.github.io/Tripply/legal/aviso-legal.html ([English](https://pedrojoseg1.github.io/Tripply/legal/legal-notice.html))
+- **Textos legales (fuente Markdown y cómo regenerarlos):** [`docs/legal/`](docs/legal/README.md)
+- **Publicación en Google Play y App Store (checklists, Data safety y App Privacy):** [`docs/store/`](docs/store/README.md)
+- **Licencia del código:** propietaria, todos los derechos reservados — [`LICENSE`](LICENSE); avisos de componentes y servicios de terceros en [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+La app incluye el acceso a los textos legales en **Inicio → Legal y privacidad**. Las páginas legales del sitio se generan desde `docs/legal/` con `python tool/build_legal_pages.py`.
+
+> **Pendiente antes de publicar:** completar NIF/CIF y domicilio del titular en el aviso legal y en las tiendas, y revisar los textos con un asesor legal. Ver `docs/legal/README.md` y `docs/store/README.md`.
+
 ## Privacidad
 
 Las fotografías, la detección de viajes y el almacenamiento de los viajes se gestionan localmente en el dispositivo. Tripply no utiliza servidores propios para recibir fotografías ni historiales de viajes. Para identificar destinos, el geocodificador del sistema operativo puede consultar servicios externos con nombres de lugares o coordenadas. Al buscar música de fondo, la app consulta la iTunes Search API y reproduce los previews desde los servidores de Apple; las canciones elegidas en el dispositivo se guardan solo en el sandbox de la app. La app puede mostrar anuncios mediante el SDK de Google AdMob, que puede recopilar identificadores del dispositivo y datos de uso según la configuración de privacidad de cada plataforma.

@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="es" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Términos de uso — Tripply</title>
+    <meta name="description" content="Términos de uso de Tripply: licencia, contenido del usuario, anuncios, compra única para quitar la marca de agua y contacto." />
+    <meta name="author" content="Pibardos Labs" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fff8f3" />
+    <script>
+      (function () {
+        var theme = "light";
+        try {
+          var saved = localStorage.getItem("tripply-theme");
+          if (saved === "dark" || saved === "light") {
+            theme = saved;
+          } else if (
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+          ) {
+            theme = "dark";
+          }
+        } catch (error) {}
+        document.documentElement.dataset.theme = theme;
+        var colorMeta = document.querySelector('meta[name="theme-color"]');
+        if (colorMeta) {
+          colorMeta.setAttribute(
+            "content",
+            theme === "dark" ? "#15100d" : "#fff8f3"
+          );
+        }
+      })();
+    </script>
+    <link rel="icon" type="image/png" href="../assets/img/app-icon.png" />
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Saltar al contenido</a>
+
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../index.html#inicio" aria-label="Tripply, Inicio">
+          <img
+            src="../assets/img/app-icon.png"
+            alt=""
+            width="40"
+            height="40"
+          />
+          <span>Tripply</span>
+        </a>
+        <nav class="nav" aria-label="Navegación principal">
+          <a class="nav-link" href="../index.html#funciones">Funciones</a>
+          <a class="nav-link" href="../index.html#como-funciona">Cómo funciona</a>
+          <button
+            class="theme-toggle"
+            id="theme-toggle"
+            type="button"
+            aria-label="Cambiar a modo oscuro"
+            aria-pressed="false"
+            title="Cambiar a modo oscuro"
+          >
+            <svg
+              class="icon-moon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20.6 14.6A8.6 8.6 0 0 1 9.4 3.4 8.6 8.6 0 1 0 20.6 14.6Z" />
+            </svg>
+            <svg
+              class="icon-sun"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2" />
+              <path d="M12 20v2" />
+              <path d="m4.9 4.9 1.4 1.4" />
+              <path d="m17.7 17.7 1.4 1.4" />
+              <path d="M2 12h2" />
+              <path d="M20 12h2" />
+              <path d="m4.9 19.1 1.4-1.4" />
+              <path d="m17.7 6.3 1.4-1.4" />
+            </svg>
+          </button>
+          <a class="nav-cta" href="../index.html#descargar">Descargar</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="contenido" class="legal-page">
+      <nav class="legal-breadcrumb" aria-label="Breadcrumb">
+        <a href="../index.html">Inicio</a> / <span>Términos de uso</span>
+      </nav>
+      <article class="legal-content">
+<h1>Términos de uso</h1>
+<p><strong>Última actualización:</strong> 27 de diciembre de 2026</p>
+<p><a href="https://pedrojoseg1.github.io/Tripply/legal/terms.html">English version</a></p>
+<h2>1. Aceptación y alcance</h2>
+<p>Estos Términos de uso regulan el acceso y uso de la aplicación móvil <strong>Tripply</strong> para Android e iOS y del sitio web <strong>https://pedrojoseg1.github.io/Tripply/</strong>, titularidad de <strong>Pibardos Labs</strong> (correo de contacto: <strong>pibardoslabs@gmail.com</strong>).</p>
+<p>Al descargar, instalar o utilizar Tripply aceptas estos Términos. Si no estás de acuerdo, no utilices la app ni el sitio web. El uso de la app también está sujeto a las condiciones de la tienda desde la que la hayas descargado (Google Play o App Store), que prevalecerán en lo relativo a la distribución, pagos y reembolsos.</p>
+<h2>2. Descripción del servicio</h2>
+<p>Tripply permite:</p>
+<ul>
+<li>detectar viajes a partir de las fechas y ubicaciones de tus fotos o crearlos manualmente;</li>
+<li>importar archivos de Cronología de Google Maps para asociarlos a tus recuerdos;</li>
+<li>crear y guardar Wrappeds anuales con recorridos animados, fotos y estadísticas;</li>
+<li>exportar vídeos en distintos formatos para guardarlos o compartirlos;</li>
+<li>añadir música de fondo desde previews de la iTunes Search API o desde archivos de tu dispositivo;</li>
+<li>comprar de forma opcional una vez la eliminación de la marca de agua.</li>
+</ul>
+<p>La app procesa tus fotos, viajes y vídeos en tu dispositivo. No ofrecemos almacenamiento en la nube ni cuentas de usuario.</p>
+<h2>3. Licencia de uso y propiedad intelectual</h2>
+<p>Te concedemos una licencia <strong>personal, limitada, no exclusiva, no transferible y revocable</strong> para instalar y usar Tripply en tus dispositivos, conforme a estos Términos y a las normas de la tienda de aplicaciones aplicable. No puedes copiar, modificar, distribuir, vender, alquilar, descompilar o intentar extraer el código fuente de la app, salvo en la medida en que la ley lo permita expresamente.</p>
+<p>La app, su diseño, textos, gráficos, logotipos, marcas, código fuente y demás contenidos titularidad de Pibardos Labs (salvo los componentes de terceros) son propiedad de Pibardos Labs o de sus licenciantes y están protegidos por la legislación de propiedad intelectual e industrial. «Tripply» y los signos asociados no pueden utilizarse sin autorización.</p>
+<h2>4. Tus fotos, viajes y vídeos</h2>
+<p>Las fotografías, los vídeos, los archivos de Cronología, las canciones y los datos que aportas siguen siendo tuyos. Como el tratamiento se realiza en tu dispositivo, no nos concedes ninguna licencia sobre tus fotos o vídeos para almacenarlos en nuestros servidores ni para utilizarlos con fines comerciales.</p>
+<p>Eres responsable de tener los derechos necesarios sobre las fotos, el audio y el resto de contenidos que utilices con la app. No uses Tripply para vulnerar derechos de terceros, la intimidad de otras personas ni la legislación aplicable.</p>
+<h2>5. Mapas, rutas y estimaciones</h2>
+<p>Los mapas y el catálogo de lugares incluidos en la app proceden de Natural Earth (dominio público) y se procesan localmente. Las rutas, distancias, horas de desplazamiento y estadísticas que muestra o exporta Tripply son <strong>estimaciones orientativas</strong> basadas en la información disponible y pueden no coincidir con el recorrido real. No utilices la app como herramienta de navegación ni como fuente para decisiones de seguridad o planificación de viajes.</p>
+<h2>6. Música y servicios de terceros</h2>
+<p>La búsqueda de música utiliza la iTunes Search API de Apple. Los previews de 30 segundos se reproducen en streaming desde Apple y no se descargan ni se incorporan a tus vídeos. Si eliges una canción comercial, el vídeo se exporta sin ella y la app te orienta para añadirla en la red social correspondiente. Si eliges un archivo local, se incluirá en tu vídeo bajo tu responsabilidad respecto a los derechos de autor. El uso de servicios de Apple, Google, Instagram, TikTok, WhatsApp u otros se rige por sus propias condiciones y políticas de privacidad.</p>
+<h2>7. Anuncios y compras integradas</h2>
+<h3>7.1. Anuncios</h3>
+<p>Tripply puede mostrar anuncios de Google AdMob, incluidos banners y anuncios recompensados. Algunas funciones gratuitas (como crear o volver a exportar un Wrapped) pueden requerir ver un anuncio recompensado o generar el vídeo con marca de agua. El consentimiento y las opciones de privacidad de los anuncios se gestionan conforme a la Política de privacidad.</p>
+<h3>7.2. Compra para quitar la marca de agua</h3>
+<p>La app ofrece una compra única no consumible (<code>tripply_remove_watermark</code>) que elimina la marca de agua de los vídeos y permite crear tus Wrappeds sin ver el anuncio recompensado asociado a esa función. Los anuncios de banner pueden seguir mostrándose.</p>
+<ul>
+<li>El precio se muestra en la moneda y con los impuestos que correspondan según la tienda (Google Play o App Store), antes de confirmar la compra.</li>
+<li>El pago, la facturación y los recibos los gestiona la tienda. Nosotros no recibimos tus datos de pago.</li>
+<li>La compra queda vinculada a tu cuenta de la tienda y puede restaurarse en otros dispositivos con la misma cuenta usando la opción de restaurar compras.</li>
+<li>Los reembolsos se solicitan y gestionan conforme a las políticas de Google Play o de Apple y a los derechos que te reconozca la legislación de consumo aplicable.</li>
+<li>Si resides en la Unión Europea y comienzas a usar el contenido digital de inmediato, aceptas que el derecho de desistimiento se extinga una vez iniciada la ejecución, sin perjuicio de tus derechos legales por falta de conformidad y de las políticas de reembolso de la tienda.</li>
+</ul>
+<h2>8. Uso aceptable</h2>
+<p>Te comprometes a no:</p>
+<ul>
+<li>usar la app con fines ilícitos, fraudulentos o lesivos para terceros;</li>
+<li>introducir virus, automatizar ataques o intentar eludir controles de seguridad o de pago;</li>
+<li>eliminar o alterar avisos de propiedad intelectual o de marca de agua salvo mediante la compra legítima;</li>
+<li>usar fotos o contenidos de terceros sin su consentimiento o sin la licencia necesaria;</li>
+<li>sobrecargar o interferir en los servicios de terceros utilizados por la app (Apple, Google, GitHub u otros).</li>
+</ul>
+<p>Podemos suspender o limitar el acceso a la app o a determinadas funciones si detectamos un uso contrario a estos Términos o a la ley.</p>
+<h2>9. Disponibilidad, cambios y actualizaciones</h2>
+<p>Tripply se ofrece «tal cual» y según disponibilidad. Podemos actualizar, modificar, suspender o retirar funciones o la app completa por motivos técnicos, comerciales o legales, sin que ello genere derecho a compensación salvo que la ley disponga lo contrario. Algunas funciones dependen de servicios de terceros (geocodificación, iTunes, anuncios, tiendas, galería del sistema, Instagram, TikTok) y pueden no estar disponibles o cambiar sin previo aviso. Las actualizaciones pueden ser necesarias para mantener la seguridad o la compatibilidad.</p>
+<h2>10. Garantías y limitación de responsabilidad</h2>
+<p>En la medida permitida por la ley, Tripply se proporciona sin garantías de ningún tipo, expresas o implícitas, incluidas las de idoneidad para un fin concreto, comerciabilidad o ausencia de errores. No garantizamos que la detección de viajes, los mapas, las rutas, las estadísticas o los vídeos exportados sean exactos o estén libres de interrupciones.</p>
+<p>En la medida permitida por la ley, Pibardos Labs no responderá de daños indirectos, incidentales, especiales o consecuentes, pérdida de datos, pérdida de beneficios o daños derivados de servicios de terceros, del uso indebido de la app o de la pérdida de archivos por parte del usuario. Nada en estos Términos excluye o limita nuestra responsabilidad por dolo, culpa grave, muerte o daños personales, ni los derechos que te correspondan como consumidor conforme a la legislación aplicable.</p>
+<h2>11. Protección de datos</h2>
+<p>El tratamiento de datos personales se describe en la <a href="https://pedrojoseg1.github.io/Tripply/legal/privacidad.html">Política de privacidad</a>, que forma parte de estos Términos.</p>
+<h2>12. Modificaciones</h2>
+<p>Podemos actualizar estos Términos para reflejar cambios en la app, en la ley o en los servicios de terceros. Publicaremos la versión vigente en esta página con la fecha de actualización. Si el cambio es sustancial, lo comunicaremos en la app o en la web. El uso continuado de Tripply tras la entrada en vigor de los nuevos Términos implica su aceptación.</p>
+<h2>13. Nulidad parcial y ley aplicable</h2>
+<p>Si alguna cláusula de estos Términos resultara nula o inaplicable, las demás seguirán vigentes. Estos Términos se rigen por la legislación española. Si actúas como consumidor, podrás acudir a los juzgados y tribunales de tu domicilio o a los que resulten competentes conforme a la normativa de consumo; si no, a los juzgados y tribunales competentes en España. También puedes usar la plataforma de resolución de litigios en línea de la Comisión Europea (https://ec.europa.eu/consumers/odr) cuando resulte aplicable.</p>
+<h2>14. Contacto</h2>
+<p>Para cualquier consulta sobre estos Términos, escríbenos a <strong>pibardoslabs@gmail.com</strong>. También puedes consultar el <a href="https://pedrojoseg1.github.io/Tripply/legal/aviso-legal.html">Aviso legal y contacto</a>.</p>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="brand footer-brand">
+          <img
+            src="../assets/img/app-icon.png"
+            alt=""
+            width="32"
+            height="32"
+          />
+          <span>Tripply</span>
+        </div>
+        <p>
+          Hecho para viajeros que quieren recordar cada destino.
+          <span class="footer-studio">
+            <img
+              class="studio-avatar"
+              src="../assets/img/pibardos-labs.png"
+              alt=""
+              width="24"
+              height="24"
+            />
+            © 2026 Pibardos Labs
+          </span>
+        </p>
+        <nav class="footer-links" aria-label="Aviso legal">
+          <a class="footer-link" href="privacidad.html">Privacidad</a>
+          <a class="footer-link" href="terminos.html">Términos</a>
+          <a class="footer-link" href="aviso-legal.html">Aviso legal</a>
+          <a class="footer-link" href="mailto:pibardoslabs@gmail.com">Contacto</a>
+          <a
+            class="footer-link"
+            href="https://github.com/PedroJoseG1/Tripply"
+            target="_blank"
+            rel="noopener"
+          >
+            GitHub
+          </a>
+        </nav>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var toggle = document.getElementById("theme-toggle");
+        var colorMeta = document.querySelector('meta[name="theme-color"]');
+        var systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+        var storageKey = "tripply-theme";
+
+        function readSavedTheme() {
+          try {
+            var value = localStorage.getItem(storageKey);
+            return value === "dark" || value === "light" ? value : null;
+          } catch (error) {
+            return null;
+          }
+        }
+
+        function applyTheme(theme) {
+          root.dataset.theme = theme;
+          if (colorMeta) {
+            colorMeta.setAttribute(
+              "content",
+              theme === "dark" ? "#15100d" : "#fff8f3"
+            );
+          }
+          if (toggle) {
+            var isDark = theme === "dark";
+            var label = isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro";
+            toggle.setAttribute("aria-label", label);
+            toggle.setAttribute("title", label);
+            toggle.setAttribute("aria-pressed", String(isDark));
+          }
+        }
+
+        applyTheme(root.dataset.theme === "dark" ? "dark" : "light");
+
+        if (toggle) {
+          toggle.addEventListener("click", function () {
+            var next = root.dataset.theme === "dark" ? "light" : "dark";
+            applyTheme(next);
+            try {
+              localStorage.setItem(storageKey, next);
+            } catch (error) {}
+          });
+        }
+
+        if (systemDark && typeof systemDark.addEventListener === "function") {
+          systemDark.addEventListener("change", function (event) {
+            if (!readSavedTheme()) {
+              applyTheme(event.matches ? "dark" : "light");
+            }
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>

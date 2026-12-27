@@ -1,0 +1,141 @@
+# Política de privacidad
+
+**Última actualización:** 27 de diciembre de 2026
+
+[English version](https://pedrojoseg1.github.io/Tripply/legal/privacy.html)
+
+## 1. Responsable y alcance
+
+Esta política explica cómo se tratan los datos personales cuando utilizas la aplicación móvil **Tripply** (Android e iOS) y el sitio web **https://pedrojoseg1.github.io/Tripply/**.
+
+El responsable es **Pibardos Labs**. Puedes contactar con nosotros en cualquier momento en **pibardoslabs@gmail.com**.
+
+Tripply está pensada para usuarios a partir de **14 años**. No está dirigida a menores de esa edad y no recopilamos deliberadamente sus datos.
+
+## 2. Resumen rápido
+
+- **No necesitas crear una cuenta.** Tripply no tiene registro, inicio de sesión ni perfiles de usuario.
+- **Tus fotos, viajes y vídeos se procesan en tu dispositivo.** No los subimos a servidores propios ni los vendemos.
+- **No tenemos servidores propios** que almacenen tus fotografías, tus viajes o tus Wrappeds.
+- **La app muestra anuncios de Google AdMob** y ofrece una **compra única** para quitar la marca de agua. Estos servicios implican el tratamiento de ciertos datos por parte de Google o de Apple, que se explican más abajo.
+- Algunas funciones consultan servicios del sistema operativo o de terceros (geocodificación, búsqueda de música y tiendas de aplicaciones). Esas consultas se describen en el apartado 3.
+
+## 3. Datos que se tratan
+
+### 3.1. Fotos, vídeos y metadatos de la galería
+
+Si concedes permiso de acceso a tu galería, Tripply lee en tu dispositivo las fotografías y los vídeos a los que autorizas el acceso, junto con sus metadatos (fecha, ubicación GPS si existe, álbumes y otra información asociada). Los usamos solo para:
+
+- detectar posibles viajes y proponerte destinos;
+- mostrar miniaturas y elegir fotos de portada;
+- generar tu Wrapped y el vídeo animado;
+- guardar el vídeo en tu galería cuando tú lo pidas.
+
+Todo este tratamiento se realiza **en tu dispositivo**. No enviamos tus fotos ni tus viajes a Pibardos Labs ni a servidores propios. Si no concedes acceso a la galería, puedes usar la app introduciendo viajes manualmente.
+
+### 3.2. Viajes, Wrappeds, ajustes y datos guardados en el dispositivo
+
+Tripply guarda en el almacenamiento local de la app los viajes, los Wrappeds, las preferencias de estilo y vídeo, los ajustes de detección, el estado del tutorial y las selecciones de música y formato. También puedes importar un archivo de **Cronología de Google Maps**; ese archivo y su análisis se guardan localmente y no se envían a nuestros servidores.
+
+Estos datos permanecen en tu dispositivo hasta que los eliminas dentro de la app, borras los datos de la aplicación o la desinstalas.
+
+### 3.3. Ubicación y nombres de lugares
+
+Tripply **no solicita permiso para acceder a la ubicación del dispositivo**. La ubicación de las fotos procede de los metadatos de las propias imágenes y del archivo de Cronología que importes.
+
+Para mostrar nombres de ciudades o países, la app puede usar el **geocodificador del sistema operativo** (servicios de Apple en iOS o de Google en Android, según el dispositivo y la versión del sistema). En ese caso, las coordenadas o los textos de búsqueda pueden enviarse al proveedor del servicio para resolver el nombre del lugar. Si el geocodificador no está disponible o no hay conexión, la app usa un catálogo local de lugares incluido en la aplicación.
+
+### 3.4. Búsqueda de música y audio
+
+En la función de música de fondo:
+
+- Si buscas una canción, el texto de búsqueda se envía a la **iTunes Search API de Apple** para obtener resultados. Apple puede recibir tu dirección IP y los datos técnicos de la petición conforme a su política de privacidad. Los fragmentos de 30 segundos se reproducen en streaming desde los servidores de Apple y no se descargan ni se incrustan en tu vídeo.
+- Si eliges un archivo de audio de tu dispositivo, se copia únicamente al espacio de la app y se usa para generar la pista de audio del vídeo localmente. No lo enviamos a ningún servidor.
+
+### 3.5. Anuncios (Google AdMob)
+
+Tripply muestra anuncios gestionados por **Google AdMob** (banners y anuncios recompensados). El SDK de Google Mobile Ads puede recopilar y compartir con Google los siguientes datos:
+
+- **Identificadores del dispositivo y de publicidad**, como el ID de publicidad de Android (AAID), el identificador de publicidad de Apple (IDFA) cuando hayas dado tu consentimiento, el App Set ID u otros identificadores de la app;
+- **dirección IP**, que puede usarse para estimar la ubicación aproximada;
+- **interacciones con la app y los anuncios**, como aperturas, toques, impresiones y visualizaciones;
+- **datos de diagnóstico y rendimiento**, como registros de errores, tiempos de inicio, bloqueos o consumo de energía.
+
+Estos datos se usan para mostrar anuncios, medir su rendimiento, realizar análisis y prevenir el fraude y el tráfico inválido, conforme a las políticas de Google.
+
+La app utiliza el **SDK de consentimiento de Google (UMP)** para actualizar el estado de consentimiento al iniciar y mostrar el formulario correspondiente cuando la normativa lo exige. Cuando el formulario es obligatorio, la app solo solicita anuncios si el SDK lo permite y ofrece un acceso a las **opciones de privacidad** en la pantalla de inicio. En iOS, la app solicita permiso para rastrear mediante el marco **App Tracking Transparency (ATT)** después del formulario de consentimiento; puedes aceptarlo o rechazarlo y cambiar tu decisión en los ajustes del sistema. Si lo rechazas, la app no usará el IDFA para publicidad personalizada. Puedes consultar cómo usa Google los datos de los sitios y apps asociados en **https://policies.google.com/technologies/partner-sites** y la política de privacidad de Google en **https://policies.google.com/privacy**. Google actúa como proveedor independiente respecto de los datos que recopilan sus servicios publicitarios.
+
+Puedes restablecer o eliminar tu ID de publicidad en los ajustes de tu dispositivo (Android: Ajustes → Google → Anuncios; iOS: Ajustes → Privacidad y seguridad → Apple Advertising y Seguimiento).
+
+### 3.6. Compras integradas
+
+Tripply ofrece una **compra única no consumible** para quitar la marca de agua de los vídeos. El pago se procesa íntegramente a través de **Google Play** o de la **App Store de Apple**, según la tienda desde la que hayas instalado la app. No recibimos ni almacenamos los datos de tu tarjeta, cuenta bancaria o método de pago. La app consulta a la tienda si tienes derecho a la compra (y la restaura cuando lo pides), y guarda únicamente en tu dispositivo la preferencia de mostrar u ocultar la marca de agua. Las tiendas tratan los datos de pago y de la cuenta conforme a sus propias políticas de privacidad.
+
+### 3.7. Comunicaciones con nosotros
+
+Si nos escribes por correo electrónico a **pibardoslabs@gmail.com**, recibiremos tu dirección de correo, el contenido de tu mensaje y los archivos o capturas que decidas adjuntar. Los usamos únicamente para atender tu consulta, resolver incidencias o mejorar la app. No te pedimos que nos envíes fotos personales ni datos sensibles; si lo haces, los eliminaremos cuando ya no sean necesarios.
+
+### 3.8. Sitio web
+
+La web de Tripply es un sitio estático alojado en **GitHub Pages** (GitHub, Inc.). No tenemos formularios de registro, analítica propia ni cookies publicitarias o de seguimiento en la web. Guardamos en el almacenamiento local del navegador únicamente tu preferencia de **modo claro u oscuro** (`tripply-theme`) para recordarla en futuras visitas. El proveedor de alojamiento puede registrar datos técnicos (como la dirección IP y los registros de acceso) conforme a su propia política de privacidad.
+
+### 3.9. Datos que no solicitamos
+
+No solicitamos tu nombre, DNI, fecha de nacimiento, dirección postal, contactos, micrófono, cámara, salud ni datos biométricos. No creamos perfiles publicitarios propios ni vendemos datos personales.
+
+## 4. Finalidades y bases jurídicas
+
+Tratamos los datos conforme al Reglamento General de Protección de Datos (RGPD) y a la normativa aplicable:
+
+- **Prestar el servicio de Tripply** (detectar viajes, generar Wrappeds y vídeos, guardar tus preferencias): ejecución de la relación contractual y aplicación de las medidas precontractuales que solicitas; el acceso a fotos se basa en tu consentimiento otorgado a través de los permisos del sistema.
+- **Publicidad, medición y prevención del fraude**: consentimiento cuando la normativa lo exige (formulario UMP y, en su caso, ATT) e interés legítimo en la seguridad y el funcionamiento de los servicios cuando no se requiere consentimiento. Los datos son tratados por Google conforme a sus propias condiciones.
+- **Compras integradas**: ejecución del contrato y cumplimiento de obligaciones legales de las tiendas.
+- **Atención de consultas y soporte**: consentimiento al contactarnos e interés legítimo en resolver incidencias.
+- **Cumplimiento de obligaciones legales**: cuando resulte exigible por ley o por requerimiento de una autoridad competente.
+
+## 5. Destinatarios y transferencias internacionales
+
+Compartimos datos únicamente con los proveedores necesarios para el funcionamiento de la app y de la web:
+
+- **Google** (AdMob, Google Play y, en su caso, geocodificación del sistema Android): publicidad, medición, prevención del fraude, pagos y nombres de lugares.
+- **Apple** (App Store, StoreKit, iTunes Search API y geocodificación del sistema iOS): pagos, búsqueda y reproducción de música, y nombres de lugares.
+- **GitHub, Inc.**: alojamiento del sitio web y del repositorio.
+- **Aplicaciones de terceros que tú elijas** (Instagram, TikTok, WhatsApp u otras): solo cuando compartes un vídeo mediante el selector del sistema o la app correspondiente. El tratamiento posterior se rige por la política de esa aplicación.
+- **Autoridades públicas**: cuando exista una obligación legal.
+
+Algunos de estos proveedores están situados fuera del Espacio Económico Europeo (por ejemplo, en Estados Unidos). En esos casos, las transferencias se amparan en decisiones de adecuación, el Marco de Privacidad de Datos UE-EE. UU. cuando el proveedor está certificado, o en cláusulas contractuales tipo u otras garantías previstas en el RGPD.
+
+## 6. Conservación y eliminación de datos
+
+- **Datos locales de la app** (fotos analizadas, viajes, Wrappeds, Cronología, ajustes, audio local): se conservan en tu dispositivo hasta que los eliminas. Puedes borrar viajes y Wrappeds desde la propia app, eliminar la Cronología importada o borrar todos los datos desinstalando la app o limpiando su almacenamiento en los ajustes del sistema. Los vídeos guardados en tu galería o compartidos con otras apps se rigen por tu propio almacenamiento y por las políticas de esas apps.
+- **Datos de publicidad**: se conservan por Google conforme a sus políticas. Puedes gestionar tus preferencias desde las opciones de privacidad de la app cuando estén disponibles y desde los ajustes de tu dispositivo.
+- **Compras**: los registros de compra los conservan Google Play o Apple según sus políticas; la preferencia local de marca de agua permanece en tu dispositivo hasta que borres los datos de la app.
+- **Correos de soporte**: se conservan durante el tiempo necesario para atender tu solicitud y, después, durante los plazos exigidos por la ley o hasta que solicites su supresión si no existe obligación de conservarlos.
+
+Como Tripply no tiene cuentas ni servidores propios, no es posible borrar remotamente datos que nunca salieron de tu dispositivo. Si tienes dudas sobre tus datos o sobre una compra, escríbenos y te ayudaremos.
+
+## 7. Seguridad
+
+Aplicamos medidas técnicas y organizativas razonables para proteger la información: el procesamiento de fotos y viajes se realiza en el dispositivo, las comunicaciones con servicios externos usan HTTPS y limitamos los permisos al mínimo necesario. Ningún sistema es completamente seguro; te recomendamos mantener tu dispositivo actualizado y protegido con bloqueo de pantalla.
+
+## 8. Tus derechos
+
+Si resides en el Espacio Económico Europeo, Reino Unido o Suiza, puedes ejercer los derechos de acceso, rectificación, supresión, limitación, portabilidad y oposición al tratamiento, así como retirar tu consentimiento en cualquier momento sin que afecte a la licitud del tratamiento previo. Para ejercerlos, escríbenos a **pibardoslabs@gmail.com** indicando el derecho que quieres ejercer. También puedes presentar una reclamación ante la **Agencia Española de Protección de Datos** (https://www.aepd.es) o ante la autoridad de control de tu país de residencia. Si resides en otras jurisdicciones, como California, también puedes ejercer los derechos que te reconozca tu legislación local escribiendo al mismo correo. No tomamos decisiones automatizadas que produzcan efectos jurídicos sobre ti.
+
+## 9. Menores de edad
+
+Tripply no está dirigida a menores de 14 años. Si eres menor de esa edad, no utilices la app ni nos envíes datos personales. Si crees que un menor nos ha facilitado datos por correo electrónico, contáctanos y los eliminaremos.
+
+## 10. Cookies y tecnologías similares
+
+La web no utiliza cookies de análisis, publicidad o seguimiento. Solo usa almacenamiento local técnico para recordar el tema claro u oscuro. La app no utiliza cookies; sus preferencias se guardan localmente y los SDK de terceros (como AdMob) pueden usar identificadores y tecnologías propias según se describe en el apartado 3.5.
+
+## 11. Cambios en esta política
+
+Podemos actualizar esta política para reflejar cambios en la app, en los servicios de terceros o en la normativa aplicable. Publicaremos la versión actualizada en esta página con la fecha de «Última actualización». Si el cambio es relevante, lo indicaremos también en la app o en la web. Te recomendamos revisar esta página periódicamente.
+
+## 12. Contacto
+
+Si tienes cualquier pregunta sobre esta política o sobre el tratamiento de tus datos, escríbenos a **pibardoslabs@gmail.com**.
+
+También puedes consultar nuestros [Términos de uso](https://pedrojoseg1.github.io/Tripply/legal/terminos.html) y nuestro [Aviso legal y contacto](https://pedrojoseg1.github.io/Tripply/legal/aviso-legal.html).
