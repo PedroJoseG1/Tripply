@@ -947,6 +947,15 @@ h1 {
   text-align: center;
 }
 
+.footer-studio {
+  display: block;
+  margin-top: 2px;
+  color: var(--cocoa);
+  font-size: 0.78rem;
+  font-weight: 600;
+  opacity: 0.78;
+}
+
 .footer-link {
   color: var(--ember);
   font-weight: 700;
