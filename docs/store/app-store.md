@@ -139,8 +139,8 @@ Notas importantes para responder:
   datos en App Store Connect; el aviso legal de la web no incluye NIF/CIF ni
   domicilio mientras Pibardos Labs no sea una sociedad.
 - **Desarrollador:** cuenta de Apple Developer Program de Pibardos Labs. El
-  bundle identifier ya está configurado como `com.pibardoslabs.com` (y
-  `com.pibardoslabs.com.RunnerTests` para los tests). La firma y los perfiles de
+  bundle identifier ya está configurado como `com.pibardoslabs.tripply` (y
+  `com.pibardoslabs.tripply.RunnerTests` para los tests). La firma y los perfiles de
   distribución se configurarán en Xcode más adelante.
 - **Revisión de la app:** adjunta notas claras y, si es posible, un vídeo o
   instrucciones para reproducir la generación de un Wrapped.
@@ -152,7 +152,7 @@ Notas importantes para responder:
 ## 9. Antes de pulsar «Enviar a revisión»
 
 - [ ] Web publicada con las páginas legales y las URLs respondiendo `200`.
-- [ ] Identificador `com.pibardoslabs.com` confirmado en Xcode y App Store
+- [ ] Identificador `com.pibardoslabs.tripply` confirmado en Xcode y App Store
       Connect.
 - [ ] Firma y perfiles de distribución configurados en Xcode cuando toque.
 - [ ] Producto `tripply_remove_watermark` creado y en revisión con la app.

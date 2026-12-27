@@ -1,4 +1,4 @@
-package com.pibardoslabs.com
+package com.pibardoslabs.tripply
 
 import android.Manifest
 import android.content.ActivityNotFoundException

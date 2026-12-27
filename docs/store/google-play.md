@@ -104,7 +104,7 @@ Revisa que el manifiesto final solo pida lo necesario:
 - Generar **Android App Bundle (.aab)** para Play:
   `flutter build appbundle --release` (con firma de release configurada).
 - El `applicationId` y `namespace` ya están configurados como
-  `com.pibardoslabs.com`. Mantener ese identificador al registrar la app en
+  `com.pibardoslabs.tripply`. Mantener ese identificador al registrar la app en
   Play Console.
 - La firma de release queda pendiente para más adelante: cuando se configure,
   usar un keystore guardado fuera del repositorio (ver `README.md` y

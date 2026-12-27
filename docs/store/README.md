@@ -44,7 +44,7 @@ de enviar la app a revisión:
    cuenta, completarlos en los procesos de Google Play Console y App Store
    Connect.
 2. **Identificador definitivo de la app:** ya configurado como
-   `com.pibardoslabs.com` en Android (`applicationId`/`namespace`) e iOS
+   `com.pibardoslabs.tripply` en Android (`applicationId`/`namespace`) e iOS
    (`PRODUCT_BUNDLE_IDENTIFIER` y `RunnerTests`). Mantenerlo igual al registrar
    la app en ambas tiendas.
 3. **Firma de release (pendiente para más adelante):**
@@ -84,7 +84,7 @@ de enviar la app a revisión:
 
 - [ ] Publicar la web con las páginas legales y comprobar que las URLs
       responden `200` sin iniciar sesión.
-- [ ] Confirmar que el identificador `com.pibardoslabs.com` coincide en
+- [ ] Confirmar que el identificador `com.pibardoslabs.tripply` coincide en
       Android, iOS y las fichas de las tiendas.
 - [ ] Completar en las tiendas los datos de verificación de la cuenta o de
       *trader* que soliciten (sin NIF/CIF en la web mientras no haya sociedad).
