@@ -318,6 +318,26 @@ h1 {
   color: var(--cocoa);
   font-size: 0.82rem;
   font-weight: 600;
+  line-height: 1.5;
+}
+
+.hero-note .studio-avatar {
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  margin-right: 6px;
+  vertical-align: -7px;
+}
+
+.studio-avatar {
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 2px 6px rgba(52, 24, 10, 0.1);
+  object-fit: cover;
 }
 
 .hero-points {
@@ -948,12 +968,21 @@ h1 {
 }
 
 .footer-studio {
-  display: block;
-  margin-top: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 4px;
   color: var(--cocoa);
   font-size: 0.78rem;
   font-weight: 600;
-  opacity: 0.78;
+}
+
+.footer-studio .studio-avatar {
+  width: 24px;
+  height: 24px;
+  border-color: rgba(234, 216, 204, 0.9);
+  box-shadow: none;
 }
 
 .footer-link {
