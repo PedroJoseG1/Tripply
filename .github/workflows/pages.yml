@@ -1,16 +1,7 @@
 name: Web y APK (GitHub Pages)
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'site/**'
-      - 'lib/**'
-      - 'assets/**'
-      - 'android/**'
-      - 'pubspec.yaml'
-      - 'pubspec.lock'
-      - '.github/workflows/pages.yml'
+  # Solo manual: compila la APK y publica la web cuando se pide expresamente.
   workflow_dispatch:
 
 permissions:

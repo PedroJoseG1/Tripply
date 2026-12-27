@@ -865,6 +865,15 @@ h1 {
   background: rgba(255, 248, 243, 0.14);
 }
 
+.btn-disabled,
+.btn-disabled:hover {
+  border-style: dashed;
+  background: rgba(255, 248, 243, 0.04);
+  cursor: not-allowed;
+  opacity: 0.62;
+  transform: none;
+}
+
 .download-footnote {
   margin: 14px 0 0;
   color: rgba(255, 248, 243, 0.68);
