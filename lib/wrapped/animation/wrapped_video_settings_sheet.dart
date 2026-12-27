@@ -7,12 +7,14 @@ import 'package:flutter/services.dart';
 import '../../theme/tripply_theme.dart';
 import '../../trips/photo_thumbnail.dart';
 import '../travel_wrapped.dart';
+import '../video/watermark_purchase.dart';
 import '../video/wrapped_video_format.dart';
 import '../video/wrapped_video_options.dart';
 import '../video/wrapped_video_preferences.dart';
 import '../video/wrapped_video_style.dart';
 import '../video/wrapped_video_theme.dart';
 import '../wrapped_style_preferences_sheet.dart';
+import '../../l10n/tripply_strings.dart';
 
 /// Bottom sheet to edit cover title, cover photo and visual theme with live
 /// updates in the animation preview.
@@ -128,14 +130,16 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Personalizar vídeo',
+                          tr('Personalizar vídeo'),
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Estilo, portada, tema y formato. Se aplica igual en la vista previa y en el MP4.',
+                          tr(
+                            'Estilo, portada, tema y formato. Se aplica igual en la vista previa y en el MP4.',
+                          ),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.onSurfaceVariant,
                             height: 1.35,
@@ -146,7 +150,7 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    tooltip: 'Cerrar',
+                    tooltip: tr('Cerrar'),
                     icon: const Icon(Icons.close_rounded),
                   ),
                 ],
@@ -156,7 +160,7 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 children: [
-                  const _SectionTitle(text: 'PORTADA'),
+                  _SectionTitle(text: tr('PORTADA')),
                   const SizedBox(height: 8),
                   TextField(
                     key: const ValueKey('video-title-field'),
@@ -172,9 +176,11 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
                       _update(_options.withTitle(value));
                     },
                     decoration: InputDecoration(
-                      labelText: 'Título de la portada',
-                      helperText:
-                          'Por defecto: Mi ${widget.wrapped.year}. Si lo dejas vacío se usará ese título.',
+                      labelText: tr('Título de la portada'),
+                      helperText: tr(
+                        'Por defecto: Mi {0}. Si lo dejas vacío se usará ese título.',
+                        [widget.wrapped.year],
+                      ),
                       helperMaxLines: 2,
                       counterText: '',
                       prefixIcon: const Icon(Icons.title_rounded),
@@ -182,7 +188,7 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    'Foto de portada',
+                    tr('Foto de portada'),
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -206,7 +212,9 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
-                              'Este Wrapped no tiene fotos disponibles; se usará una portada con el tema elegido.',
+                              tr(
+                                'Este Wrapped no tiene fotos disponibles; se usará una portada con el tema elegido.',
+                              ),
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: colors.onSurfaceVariant,
                                 height: 1.4,
@@ -228,7 +236,7 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
                             return _CoverTile(
                               key: const ValueKey('cover-photo-auto'),
                               selected: _options.coverPhotoId == null,
-                              label: 'Automática',
+                              label: tr('Automática'),
                               onTap: () =>
                                   _update(_options.withCoverPhoto(null)),
                               preview: Container(
@@ -249,7 +257,7 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
                           return _CoverTile(
                             key: ValueKey('cover-photo-$photoId'),
                             selected: selected,
-                            label: 'Foto ${index.clamp(1, 99)}',
+                            label: tr('Foto {0}', [index.clamp(1, 99)]),
                             onTap: () =>
                                 _update(_options.withCoverPhoto(photoId)),
                             preview: PhotoThumbnail(id: photoId, size: 220),
@@ -258,7 +266,7 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
                       ),
                     ),
                   const SizedBox(height: 20),
-                  const _SectionTitle(text: 'TEMA VISUAL'),
+                  _SectionTitle(text: tr('TEMA VISUAL')),
                   const SizedBox(height: 10),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -331,7 +339,7 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const _SectionTitle(text: 'FORMATO'),
+                  _SectionTitle(text: tr('FORMATO')),
                   const SizedBox(height: 10),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -355,7 +363,11 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  const _SectionTitle(text: 'ESTILO DE VÍDEO'),
+                  _SectionTitle(text: tr('MARCA DE AGUA')),
+                  const SizedBox(height: 10),
+                  const WatermarkSettings(),
+                  const SizedBox(height: 20),
+                  _SectionTitle(text: tr('ESTILO DE VÍDEO')),
                   const SizedBox(height: 10),
                   for (var i = 0; i < wrappedVideoStyles.length; i++) ...[
                     if (i > 0) const SizedBox(height: 8),
@@ -368,7 +380,7 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
                     ),
                   ],
                   const SizedBox(height: 20),
-                  const _SectionTitle(text: 'ESTILO DE MAPA'),
+                  _SectionTitle(text: tr('ESTILO DE MAPA')),
                   const SizedBox(height: 10),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -399,7 +411,7 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
                     ],
                   ),
                   const SizedBox(height: 20),
-                  const _SectionTitle(text: 'AL GENERAR UN NUEVO WRAPPED'),
+                  _SectionTitle(text: tr('AL GENERAR UN NUEVO WRAPPED')),
                   const SizedBox(height: 10),
                   if (_preferencesLoaded)
                     WrappedStylePreferencesSection(
@@ -410,7 +422,7 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Text(
-                        'Cargando preferencias…',
+                        tr('Cargando preferencias…'),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -422,6 +434,85 @@ class _WrappedVideoSettingsSheetState extends State<WrappedVideoSettingsSheet> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class WatermarkSettings extends StatelessWidget {
+  const WatermarkSettings({super.key, this.forExport = false});
+
+  final bool forExport;
+
+  @override
+  Widget build(BuildContext context) {
+    final purchase = WatermarkPurchase.instance;
+    final theme = Theme.of(context);
+    return ListenableBuilder(
+      listenable: purchase,
+      builder: (context, _) {
+        final price = purchase.price;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (purchase.owned)
+              SwitchListTile(
+                key: const ValueKey('watermark-visible'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(tr('Mostrar Made With Tripply')),
+                subtitle: Text(tr('Se aplica a todos tus vídeos.')),
+                value: purchase.showWatermark,
+                onChanged: purchase.setVisible,
+              )
+            else ...[
+              Text(
+                price ?? '1,99 €',
+                key: const ValueKey('watermark-price'),
+                textAlign: TextAlign.center,
+                style: theme.textTheme.headlineLarge?.copyWith(
+                  color: theme.colorScheme.primary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                forExport
+                    ? tr(
+                        'Pago único para crear todos tus Wrapped sin marca de agua y sin ver este anuncio.',
+                      )
+                    : tr(
+                        'Pago único para quitar la marca de agua de todos tus vídeos.',
+                      ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 18),
+              FilledButton.icon(
+                key: const ValueKey('watermark-buy'),
+                onPressed: purchase.busy || purchase.pending || price == null
+                    ? null
+                    : purchase.buy,
+                icon: const Icon(Icons.auto_fix_high_outlined),
+                label: Text(
+                  forExport ? tr('Comprar y crear Wrapped') : tr('Comprar'),
+                ),
+              ),
+              TextButton(
+                key: const ValueKey('watermark-restore'),
+                onPressed: purchase.busy ? null : purchase.restore,
+                child: Text(tr('Restaurar compra')),
+              ),
+            ],
+            if (purchase.busy)
+              const LinearProgressIndicator(minHeight: 3)
+            else if (purchase.pending || purchase.message != null)
+              Text(
+                purchase.pending
+                    ? tr('Compra pendiente de confirmación por la tienda.')
+                    : purchase.message!,
+                style: theme.textTheme.bodySmall,
+              ),
+          ],
+        );
+      },
     );
   }
 }

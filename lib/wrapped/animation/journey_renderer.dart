@@ -10,12 +10,15 @@ import '../video/wrapped_video_format.dart';
 import '../video/wrapped_video_options.dart';
 import '../video/wrapped_video_style.dart';
 import '../video/wrapped_video_theme.dart';
+import 'app_icon_loader.dart';
+import 'journey_overview.dart';
 import 'journey_timeline.dart';
 import 'journey_track.dart' show JourneyCamera;
 import 'journey_vehicle.dart';
 import 'globe_surface.dart';
 import 'video_photo_loader.dart';
 import 'world_map.dart';
+import '../../l10n/tripply_strings.dart';
 
 class _MomentResources {
   _MomentResources({required this.photoIds, required this.photos});
@@ -63,6 +66,12 @@ class JourneyRenderer {
   final JourneyTimeline timeline;
   final WorldMap map;
   GlobeSurface? _globeSurface;
+  late final _overview = JourneyOverview(timeline);
+  ui.Picture? _overviewPicture;
+  Future<void>? _iconLoad;
+  ui.Image? _appIcon;
+  TextPainter? _watermark;
+  TextPainter? _interiorWatermark;
   final Map<String, ui.Image> _preloadedPhotos;
   final VideoPhotoLoader _photoLoader;
   final Map<int, _MomentResources> _resources = {};
@@ -116,8 +125,23 @@ class JourneyRenderer {
   /// advancing (theme, title, cover photo or async resources loaded).
   int get revision => _revision;
 
+  bool _showWatermark = true;
+  bool get showWatermark => _showWatermark;
+
+  set showWatermark(bool visible) {
+    if (_showWatermark == visible) return;
+    _showWatermark = visible;
+    _revision++;
+  }
+
   void updateOptions(WrappedVideoOptions options) {
     if (options == _options) return;
+    if (options.formatId != _options.formatId ||
+        options.mapStyleId != _options.mapStyleId ||
+        options.themeId != _options.themeId) {
+      _overviewPicture?.dispose();
+      _overviewPicture = null;
+    }
     final previousFormat = _options.formatId;
     final previousCover = resolveCoverPhotoId(
       timeline.wrapped,
@@ -129,6 +153,8 @@ class JourneyRenderer {
       options.coverPhotoId,
     );
     if (previousFormat != options.formatId) {
+      _watermark?.dispose();
+      _watermark = null;
       _generation++;
       _pending.clear();
       for (final resources in _resources.values) {
@@ -185,8 +211,18 @@ class JourneyRenderer {
     return [preferred, ...ids.where((id) => id != preferred)];
   }
 
+  Future<void> _prepareAppIcon() async {
+    final icon = await loadAppIcon();
+    if (_disposed) {
+      icon?.dispose();
+      return;
+    }
+    _appIcon = icon;
+  }
+
   Future<void> _loadMoment(int index) async {
     final generation = _generation;
+    final iconLoad = _iconLoad ??= _prepareAppIcon();
     final moment = timeline.moments[index];
     final orderedIds = <String>[];
     final loaded = <String, ui.Image>{};
@@ -224,6 +260,7 @@ class JourneyRenderer {
         }
       }
     }
+    await iconLoad;
     if (_disposed || generation != _generation) {
       for (final image in loaded.values) {
         image.dispose();
@@ -327,6 +364,7 @@ class JourneyRenderer {
     }
     _paintVignetteAndGrain(canvas, theme, normalized);
     _paintStoryProgress(canvas, theme, normalized);
+    if (showWatermark) _paintWatermark(canvas, theme, normalized);
     canvas.restore();
   }
 
@@ -473,7 +511,7 @@ class JourneyRenderer {
     );
     _text(
       canvas,
-      'TRIPPLY WRAPPED · ${timeline.wrapped.year}',
+      '${showWatermark ? 'TRIPPLY ' : ''}WRAPPED · ${timeline.wrapped.year}',
       Offset(_pad, _kickerOrigin.dy),
       w - _pad * 2,
       style: kickerStyle.copyWith(shadows: _textShadows()),
@@ -522,7 +560,7 @@ class JourneyRenderer {
     final tripCount = timeline.wrapped.trips.length;
     final photoCount = timeline.wrapped.photoCount;
     final subtitle =
-        '$tripCount ${tripCount == 1 ? 'viaje' : 'viajes'} · $photoCount ${photoCount == 1 ? 'foto' : 'fotos'} · ${timeline.wrapped.year}';
+        '$tripCount ${tripCount == 1 ? tr('viaje') : tr('viajes')} · $photoCount ${photoCount == 1 ? tr('foto') : tr('fotos')} · ${timeline.wrapped.year}';
     _text(
       canvas,
       subtitle,
@@ -593,7 +631,13 @@ class JourneyRenderer {
     final kickerAlpha = Curves.easeOutCubic.transform(
       (progress / .16).clamp(0.0, 1.0),
     );
-    _drawKicker(canvas, theme, 'TU AÑO EN VIAJES', origin, alpha: kickerAlpha);
+    _drawKicker(
+      canvas,
+      theme,
+      tr('TU AÑO EN VIAJES'),
+      origin,
+      alpha: kickerAlpha,
+    );
     final titleTop = origin.dy + 54;
     final entry = Curves.easeOutCubic.transform(
       ((progress - .04) / .2).clamp(0.0, 1.0),
@@ -605,7 +649,7 @@ class JourneyRenderer {
     };
     _text(
       canvas,
-      '${timeline.wrapped.year}, mes a mes',
+      tr('{0}, mes a mes', [timeline.wrapped.year]),
       Offset(_pad, titleTop + (1 - entry) * 20),
       w - _pad * 2,
       maxLines: 1,
@@ -624,7 +668,7 @@ class JourneyRenderer {
     final totalPhotos = timeline.wrapped.photoCount;
     _text(
       canvas,
-      '$totalTrips ${totalTrips == 1 ? 'viaje' : 'viajes'} · $totalPhotos ${totalPhotos == 1 ? 'foto' : 'fotos'}',
+      '$totalTrips ${totalTrips == 1 ? tr('viaje') : tr('viajes')} · $totalPhotos ${totalPhotos == 1 ? tr('foto') : tr('fotos')}',
       Offset(_pad, subtitleY),
       w - _pad * 2,
       style: _bodyStyle(
@@ -739,7 +783,7 @@ class JourneyRenderer {
           ..color = accent.withValues(alpha: .6 * reveal),
       );
       final label = trip.destination.trim().isEmpty
-          ? 'Destino'
+          ? tr('Destino')
           : trip.destination.trim();
       final style = _bodyStyle(
         theme,
@@ -778,7 +822,7 @@ class JourneyRenderer {
     );
     _text(
       canvas,
-      'Enero — Diciembre',
+      tr('Enero — Diciembre'),
       Offset(_pad, h * .8),
       w - _pad * 2,
       align: TextAlign.center,
@@ -814,7 +858,7 @@ class JourneyRenderer {
     _drawKicker(
       canvas,
       theme,
-      'VIAJE ${scene.tripNumber} DE $totalTrips',
+      tr('VIAJE {0} DE {1}', [scene.tripNumber, totalTrips]),
       origin,
       alpha: entry,
     );
@@ -972,24 +1016,7 @@ class JourneyRenderer {
       );
     }
 
-    // Land vector with camera transform.
-    canvas.save();
-    canvas.translate(area.center.dx, area.center.dy);
-    canvas.scale(camera.scale);
-    canvas.translate(-camera.center.longitude, camera.center.latitude);
-    final landPaint = Paint()..color = palette.land;
-    final shorePaint = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.1 / camera.scale
-      ..color = palette.shore.withValues(alpha: .8);
-    for (final shift in const [-360.0, 0.0, 360.0]) {
-      canvas.save();
-      canvas.translate(shift, 0);
-      canvas.drawPath(map.land, landPaint);
-      canvas.drawPath(map.land, shorePaint);
-      canvas.restore();
-    }
-    canvas.restore();
+    _drawLand(canvas, area, camera);
 
     // Heat map: illuminates every destination visited so far.
     for (var i = 0; i < scene.visitedDestinations.length; i++) {
@@ -1045,6 +1072,26 @@ class JourneyRenderer {
     if (attribution) {
       _drawAttribution(canvas, area, palette);
     }
+  }
+
+  void _drawLand(Canvas canvas, Rect area, JourneyCamera camera) {
+    canvas.save();
+    canvas.translate(area.center.dx, area.center.dy);
+    canvas.scale(camera.scale);
+    canvas.translate(-camera.center.longitude, camera.center.latitude);
+    final landPaint = Paint()..color = mapStyle.land;
+    final shorePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1 / camera.scale
+      ..color = mapStyle.shore.withValues(alpha: .8);
+    for (final shift in const [-360.0, 0.0, 360.0]) {
+      canvas.save();
+      canvas.translate(shift, 0);
+      canvas.drawPath(map.land, landPaint);
+      canvas.drawPath(map.land, shorePaint);
+      canvas.restore();
+    }
+    canvas.restore();
   }
 
   void _drawGlobeMap(
@@ -1459,9 +1506,11 @@ class JourneyRenderer {
     _drawIcon(canvas, icon, badgeCenter, 32, accent.withValues(alpha: reveal));
 
     final heading = moment.view.unavailable
-        ? 'Ruta no disponible'
+        ? tr('Ruta no disponible')
         : transport?.label ??
-              (scene.to == null ? 'Recuerdo del viaje' : 'Solo destino');
+              (scene.to == null
+                  ? tr('Recuerdo del viaje')
+                  : tr('Solo destino'));
     final dates = formatTripDates(scene.trip.startDate, scene.trip.endDate);
     final hasDistance = scene.from != null && scene.to != null;
     final stop = moment.stopIndex ?? 0;
@@ -1469,13 +1518,13 @@ class JourneyRenderer {
         ? scene.stopLabel(stop - 1)
         : scene.originLabel.trim().isNotEmpty
         ? scene.originLabel.trim()
-        : 'Origen';
+        : tr('Origen');
     final destination = scene.stopLabel(stop);
     final locationLine = hasDistance
         ? '$origin  →  $destination'
         : scene.to == null
-        ? 'Sin ubicación'
-        : 'Solo destino';
+        ? tr('Sin ubicación')
+        : tr('Solo destino');
 
     if (landscape) {
       _text(
@@ -1660,8 +1709,10 @@ class JourneyRenderer {
     }
   }
 
-  String _destinationKicker(JourneyMoment moment) =>
-      'VIAJE ${moment.tripNumber} DE ${timeline.wrapped.trips.length}';
+  String _destinationKicker(JourneyMoment moment) => tr('VIAJE {0} DE {1}', [
+    moment.tripNumber,
+    timeline.wrapped.trips.length,
+  ]);
 
   String _destinationTitle(JourneyMoment moment) {
     final scene = moment.scene;
@@ -1670,7 +1721,7 @@ class JourneyRenderer {
     }
     final trip = moment.trip;
     return trip == null || trip.destination.trim().isEmpty
-        ? 'Destino'
+        ? tr('Destino')
         : trip.destination.trim();
   }
 
@@ -1767,7 +1818,7 @@ class JourneyRenderer {
     _drawKicker(
       canvas,
       theme,
-      '${_destinationKicker(moment)} · $photoCountBadge ${photoCountBadge == 1 ? 'FOTO' : 'FOTOS'}',
+      '${_destinationKicker(moment)} · $photoCountBadge ${photoCountBadge == 1 ? tr('FOTO') : tr('FOTOS')}',
       _kickerOrigin,
       alpha: kickerAlpha,
     );
@@ -1888,19 +1939,21 @@ class JourneyRenderer {
         alpha: opacity,
       );
       canvas.restore();
-      _text(
-        canvas,
-        'TRIPPLY',
-        Offset(cardRect.left + padding + 2, imageRect.bottom + padding * .58),
-        cardWidth - padding * 2,
-        style: _bodyStyle(
-          theme,
-          size: cardWidth * .062,
-          weight: FontWeight.w800,
-          color: const Color(0xFF6E6357).withValues(alpha: opacity),
-          letterSpacing: 2.2,
-        ),
-      );
+      if (showWatermark) {
+        _text(
+          canvas,
+          'TRIPPLY',
+          Offset(cardRect.left + padding + 2, imageRect.bottom + padding * .58),
+          cardWidth - padding * 2,
+          style: _bodyStyle(
+            theme,
+            size: cardWidth * .062,
+            weight: FontWeight.w800,
+            color: const Color(0xFF6E6357).withValues(alpha: opacity),
+            letterSpacing: 2.2,
+          ),
+        );
+      }
       _drawIcon(
         canvas,
         Icons.favorite_rounded,
@@ -1944,7 +1997,7 @@ class JourneyRenderer {
     _drawKicker(
       canvas,
       theme,
-      '${_destinationKicker(moment)} · $countPhotos ${countPhotos == 1 ? 'FOTO' : 'FOTOS'}',
+      '${_destinationKicker(moment)} · $countPhotos ${countPhotos == 1 ? tr('FOTO') : tr('FOTOS')}',
       _kickerOrigin,
     );
     _drawDestinationText(
@@ -1973,7 +2026,7 @@ class JourneyRenderer {
     _drawKicker(
       canvas,
       theme,
-      '${_destinationKicker(moment)} · ${images.isEmpty ? 'SIN FOTOS' : '${images.length} ${images.length == 1 ? 'FOTO' : 'FOTOS'}'}',
+      '${_destinationKicker(moment)} · ${images.isEmpty ? tr('SIN FOTOS') : '${images.length} ${images.length == 1 ? tr('FOTO') : tr('FOTOS')}'}',
       _kickerOrigin,
       alpha: entry,
     );
@@ -2208,7 +2261,7 @@ class JourneyRenderer {
       _drawKicker(
         canvas,
         theme,
-        '$count ${count == 1 ? 'FOTO' : 'FOTOS'}',
+        '$count ${count == 1 ? tr('FOTO') : tr('FOTOS')}',
         Offset(w / 2 - 62, center.dy + radius + 24),
         alpha: 1,
       );
@@ -2325,6 +2378,87 @@ class JourneyRenderer {
   // Stats
   // -------------------------------------------------------------------------
 
+  /// The summary is static after its reveal. Record the land and all tracks
+  /// once, rather than rebuilding the world path for every exported frame.
+  void _drawOverview(Canvas canvas, Rect area, double progress) {
+    if (_overview.routes.isEmpty) return;
+    final reveal = Curves.easeOutCubic.transform(
+      ((progress - .18) / .32).clamp(0.0, 1.0),
+    );
+    if (reveal == 0) return;
+    final picture = _overviewPicture ??= _recordOverview(area);
+    if (reveal < 1) {
+      canvas.saveLayer(
+        area,
+        Paint()..color = Colors.white.withValues(alpha: reveal),
+      );
+    }
+    canvas.drawPicture(picture);
+    if (reveal < 1) canvas.restore();
+  }
+
+  ui.Picture _recordOverview(Rect area) {
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder);
+    final frame = RRect.fromRectAndRadius(area, const Radius.circular(24));
+    final camera = _overview.cameraFor(area);
+    canvas.save();
+    canvas.clipRRect(frame);
+    canvas.drawRect(area, Paint()..color = mapStyle.ocean);
+    _drawLand(canvas, area, camera);
+
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeJoin = StrokeJoin.round
+      ..strokeCap = StrokeCap.round;
+    final wrapWidth = camera.scale * 360;
+    for (final route in _overview.routes) {
+      if (route.points.length < 2) continue;
+      final path = _overview.projectRoute(route.points, camera, area);
+      final bounds = path.getBounds();
+      final accent = _accentFor(route.tripNumber, theme);
+      for (final shift in [-wrapWidth, 0.0, wrapWidth]) {
+        if (bounds.right + shift < area.left ||
+            bounds.left + shift > area.right) {
+          continue;
+        }
+        canvas.save();
+        canvas.translate(shift, 0);
+        canvas.drawPath(
+          path,
+          stroke
+            ..strokeWidth = 5
+            ..color = const Color(0xB3202631),
+        );
+        canvas.drawPath(
+          path,
+          stroke
+            ..strokeWidth = 3
+            ..color = accent,
+        );
+        canvas.restore();
+      }
+    }
+    for (final route in _overview.routes) {
+      final accent = _accentFor(route.tripNumber, theme);
+      for (final stop in route.stops) {
+        final pin = camera.project(stop, area);
+        canvas.drawCircle(pin, 4.5, Paint()..color = Colors.white);
+        canvas.drawCircle(pin, 3, Paint()..color = accent);
+      }
+    }
+    canvas.restore();
+    canvas.drawRRect(
+      frame,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.5
+        ..color = theme.textPrimary.withValues(alpha: .2),
+    );
+    _drawAttribution(canvas, area, mapStyle);
+    return recorder.endRecording();
+  }
+
   void _paintStats(
     Canvas canvas,
     WrappedVideoTheme theme,
@@ -2366,7 +2500,7 @@ class JourneyRenderer {
     _drawGlassCard(canvas, theme, hero, 1, radius: 34);
     _text(
       canvas,
-      'KILÓMETROS RECORRIDOS',
+      tr('KILÓMETROS RECORRIDOS'),
       const Offset(64, 262),
       540,
       style: _bodyStyle(
@@ -2462,14 +2596,15 @@ class JourneyRenderer {
       const Rect.fromLTWH(36, 700, 648, 204),
       twoColumns: true,
     );
+    _drawOverview(canvas, const Rect.fromLTWH(36, 924, 648, 238), progress);
 
     final closing = Curves.easeOutCubic.transform(
       ((progress - .56) / .26).clamp(0.0, 1.0),
     );
     _text(
       canvas,
-      '¿Y tu ${timeline.wrapped.year}?',
-      const Offset(36, 936),
+      tr('¿Y tu {0}?', [timeline.wrapped.year]),
+      Offset(36, _overview.routes.isEmpty ? 936 : 1184),
       w - 72,
       align: TextAlign.center,
       style: TextStyle(
@@ -2483,7 +2618,6 @@ class JourneyRenderer {
         shadows: _textShadows(blur: 16, alpha: .35),
       ),
     );
-    _drawBrand(canvas, theme, progress, Offset(w / 2, 1106));
   }
 
   void _paintStatsSquare(
@@ -2511,7 +2645,7 @@ class JourneyRenderer {
     _drawGlassCard(canvas, theme, hero, 1, radius: 32);
     _text(
       canvas,
-      'KILÓMETROS RECORRIDOS',
+      tr('KILÓMETROS RECORRIDOS'),
       const Offset(76, 210),
       760,
       style: _bodyStyle(
@@ -2607,14 +2741,15 @@ class JourneyRenderer {
       const Rect.fromLTWH(48, 566, 984, 170),
       twoColumns: false,
     );
+    _drawOverview(canvas, const Rect.fromLTWH(48, 754, 984, 204), progress);
 
     final closing = Curves.easeOutCubic.transform(
       ((progress - .56) / .26).clamp(0.0, 1.0),
     );
     _text(
       canvas,
-      '¿Y tu ${timeline.wrapped.year}?',
-      const Offset(48, 770),
+      tr('¿Y tu {0}?', [timeline.wrapped.year]),
+      Offset(48, _overview.routes.isEmpty ? 770 : 978),
       w - 96,
       align: TextAlign.center,
       style: TextStyle(
@@ -2627,7 +2762,6 @@ class JourneyRenderer {
         height: 1.05,
       ),
     );
-    _drawBrand(canvas, theme, progress, Offset(w / 2, 978));
   }
 
   void _paintStatsLandscape(
@@ -2650,11 +2784,16 @@ class JourneyRenderer {
     final counterReveal = Curves.easeOutCubic.transform(
       ((progress - .12) / .38).clamp(0.0, 1.0),
     );
-    final hero = const Rect.fromLTWH(44, 166, 520, 356);
+    final hero = Rect.fromLTWH(
+      44,
+      166,
+      520,
+      _overview.routes.isEmpty ? 356 : 206,
+    );
     _drawGlassCard(canvas, theme, hero, 1, radius: 32);
     _text(
       canvas,
-      'KILÓMETROS RECORRIDOS',
+      tr('KILÓMETROS RECORRIDOS'),
       const Offset(70, 190),
       420,
       style: _bodyStyle(
@@ -2743,14 +2882,15 @@ class JourneyRenderer {
       const Rect.fromLTWH(596, 514, 640, 150),
       twoColumns: true,
     );
+    _drawOverview(canvas, const Rect.fromLTWH(44, 388, 520, 210), progress);
 
     final closing = Curves.easeOutCubic.transform(
       ((progress - .56) / .26).clamp(0.0, 1.0),
     );
     _text(
       canvas,
-      '¿Y tu ${timeline.wrapped.year}?',
-      const Offset(44, 558),
+      tr('¿Y tu {0}?', [timeline.wrapped.year]),
+      Offset(44, _overview.routes.isEmpty ? 558 : 620),
       520,
       align: TextAlign.center,
       style: TextStyle(
@@ -2763,7 +2903,6 @@ class JourneyRenderer {
         height: 1.05,
       ),
     );
-    _drawBrand(canvas, theme, progress, const Offset(640, 688));
   }
 
   void _drawStatsHeader(
@@ -2781,10 +2920,16 @@ class JourneyRenderer {
     final reveal = Curves.easeOutCubic.transform(
       (progress / .18).clamp(0.0, 1.0),
     );
-    _drawKicker(canvas, theme, 'TU AÑO EN VIAJES', kickerOffset, alpha: reveal);
+    _drawKicker(
+      canvas,
+      theme,
+      tr('TU AÑO EN VIAJES'),
+      kickerOffset,
+      alpha: reveal,
+    );
     _text(
       canvas,
-      '$year en cifras',
+      tr('{0} en cifras', [year]),
       titleOffset,
       maxWidth,
       maxLines: 1,
@@ -2800,7 +2945,7 @@ class JourneyRenderer {
     );
     _text(
       canvas,
-      'Todo lo que has recorrido este año',
+      tr('Todo lo que has recorrido este año'),
       subtitleOffset,
       maxWidth,
       style: _bodyStyle(
@@ -2846,7 +2991,7 @@ class JourneyRenderer {
     _drawGlassCard(canvas, theme, rect, reveal, radius: 28);
     _text(
       canvas,
-      'DATOS CURIOSOS',
+      tr('DATOS CURIOSOS'),
       Offset(rect.left + 22, rect.top + 16),
       rect.width - 44,
       style: _bodyStyle(
@@ -2859,24 +3004,24 @@ class JourneyRenderer {
     );
     final facts = <_StatFact>[
       (
-        label: 'Viaje más largo',
+        label: tr('Viaje más largo'),
         value: _funFacts.longestTripKm > 0
             ? '${_funFacts.longestTripLabel} · ${WrappedStats.formatNumber(_funFacts.longestTripKm)} km'
             : _funFacts.longestTripLabel,
         icon: Icons.explore_rounded,
       ),
       (
-        label: 'Mes que más viajaste',
+        label: tr('Mes que más viajaste'),
         value: _funFacts.topMonthName,
         icon: Icons.calendar_month_rounded,
       ),
       (
-        label: 'Vueltas a España',
+        label: tr('Vueltas a España'),
         value: _funFacts.spainLapsLabel,
         icon: Icons.loop_rounded,
       ),
       (
-        label: 'Fotos del año',
+        label: tr('Fotos del año'),
         value: _funFacts.photosLabel,
         icon: Icons.photo_library_rounded,
       ),
@@ -3021,60 +3166,122 @@ class JourneyRenderer {
     );
   }
 
-  void _drawBrand(
-    Canvas canvas,
-    WrappedVideoTheme theme,
-    double progress,
-    Offset center,
-  ) {
-    final reveal = Curves.easeOutCubic.transform(
-      ((progress - .62) / .24).clamp(0.0, 1.0),
+  // Keep both marks above the scene transforms and crossfades.
+  void _paintWatermark(Canvas canvas, WrappedVideoTheme theme, double time) {
+    const label = 'Made With Tripply';
+    final painter = _watermark ??= _layoutText(
+      label,
+      _bodyStyle(
+        theme,
+        size: format.id == 'square' ? 24 : 22,
+        weight: FontWeight.w800,
+        color: Colors.white,
+      ),
+      320,
+      1,
     );
-    final textStyle = _bodyStyle(
-      theme,
-      size: 16,
-      weight: FontWeight.w800,
-      color: theme.textSecondary.withValues(alpha: .9 * reveal),
-      letterSpacing: 4.2,
-    );
-    final painter = _layoutText('TRIPPLY', textStyle, 220, 1);
-    final widthPill = painter.width + 64;
+    final pillHeight = painter.height + 16;
+    final iconSize = pillHeight - 10;
+    final pillWidth = painter.width + iconSize + 32;
     final rect = RRect.fromRectAndRadius(
-      Rect.fromCenter(center: center, width: widthPill, height: 42),
-      const Radius.circular(21),
+      Rect.fromLTWH(
+        width - _pad - pillWidth,
+        _kickerOrigin.dy,
+        pillWidth,
+        pillHeight,
+      ),
+      Radius.circular(pillHeight / 2),
     );
-    canvas.drawRRect(
-      rect,
-      Paint()..color = theme.textPrimary.withValues(alpha: .07 * reveal),
-    );
+    canvas.drawRRect(rect, Paint()..color = const Color(0xB3000000));
     canvas.drawRRect(
       rect,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.2
-        ..color = theme.textPrimary.withValues(alpha: .16 * reveal),
+        ..strokeWidth = 1.5
+        ..color = const Color(0x66FFFFFF),
     );
-    canvas.drawCircle(
-      Offset(rect.left + 24, center.dy),
-      4,
-      Paint()..color = theme.accent.withValues(alpha: reveal),
-    );
-    painter.paint(
+    _drawWatermarkIcon(
       canvas,
-      Offset(rect.left + 38, center.dy - painter.height / 2),
+      Offset(rect.left + 7 + iconSize / 2, rect.center.dy),
+      iconSize,
+      1,
     );
-    painter.dispose();
+    painter.paint(canvas, Offset(rect.left + iconSize + 16, rect.top + 8));
+
+    // A slowly drifting interior mark survives a crop of the outer edges.
+    final stamp = _interiorWatermark ??= _layoutText(
+      label,
+      _bodyStyle(
+        theme,
+        size: 28,
+        weight: FontWeight.w800,
+        color: const Color(0x70FFFFFF),
+      ).copyWith(shadows: _textShadows(blur: 4, alpha: .65)),
+      380,
+      1,
+    );
+    final seconds =
+        time *
+        timeline.duration.inMicroseconds /
+        Duration.microsecondsPerSecond;
+    final phase = seconds * 2 * math.pi / 12;
+    final baseY = format.id == 'landscape' ? .33 : .65;
+    canvas.save();
+    canvas.translate(
+      width * (.5 + .13 * math.sin(phase)),
+      height * (baseY + .025 * math.cos(phase)),
+    );
+    canvas.rotate(-.22);
+    const stampIconSize = 40.0;
+    const gap = 10.0;
+    final left = -(stamp.width + stampIconSize + gap) / 2;
+    _drawWatermarkIcon(
+      canvas,
+      Offset(left + stampIconSize / 2, 0),
+      stampIconSize,
+      .55,
+    );
+    stamp.paint(canvas, Offset(left + stampIconSize + gap, -stamp.height / 2));
+    canvas.restore();
+  }
+
+  void _drawWatermarkIcon(
+    Canvas canvas,
+    Offset center,
+    double size,
+    double opacity,
+  ) {
+    final icon = _appIcon;
+    if (icon == null) return;
+    final target = Rect.fromCenter(center: center, width: size, height: size);
+    canvas.save();
+    canvas.clipRRect(
+      RRect.fromRectAndRadius(target, Radius.circular(size * .24)),
+    );
+    canvas.drawImageRect(
+      icon,
+      Rect.fromLTWH(0, 0, icon.width.toDouble(), icon.height.toDouble()),
+      target,
+      Paint()
+        ..filterQuality = FilterQuality.medium
+        ..color = Colors.white.withValues(alpha: opacity),
+    );
+    canvas.restore();
   }
 
   List<_StatCard> _statCards() => [
-    _StatCard(label: 'Viajes', value: stats.trips, icon: Icons.luggage_rounded),
     _StatCard(
-      label: 'Destinos',
+      label: tr('Viajes'),
+      value: stats.trips,
+      icon: Icons.luggage_rounded,
+    ),
+    _StatCard(
+      label: tr('Destinos'),
       value: stats.destinations,
       icon: Icons.place_rounded,
     ),
     _StatCard(
-      label: 'Días de viaje',
+      label: tr('Días de viaje'),
       value: stats.days,
       icon: Icons.calendar_month_rounded,
     ),
@@ -3314,6 +3521,14 @@ class JourneyRenderer {
 
   void dispose() {
     _disposed = true;
+    _overviewPicture?.dispose();
+    _overviewPicture = null;
+    _appIcon?.dispose();
+    _appIcon = null;
+    _watermark?.dispose();
+    _watermark = null;
+    _interiorWatermark?.dispose();
+    _interiorWatermark = null;
     _globeSurface?.dispose();
     _globeSurface = null;
     _generation++;
@@ -3344,7 +3559,7 @@ class _StatCard {
 
 typedef _StatFact = ({String label, String value, IconData icon});
 
-/// Formats a date range in Spanish, e.g. `12 - 18 ago 2026`.
+/// Compact date range for the preview and exported video.
 String formatTripDates(DateTime start, DateTime end) {
   const months = [
     'ene',
@@ -3362,19 +3577,33 @@ String formatTripDates(DateTime start, DateTime end) {
   ];
   final s = DateTime(start.year, start.month, start.day);
   final e = DateTime(end.year, end.month, end.day);
-  if (e.isBefore(s)) return _singleDate(s, months);
-  if (s == e) return _singleDate(s, months);
+  if (e.isBefore(s) || s == e) return _singleDate(s, months);
+  final language = TripplyLanguages.current.languageCode;
+  final startMonth = tr(months[s.month - 1]);
+  final endMonth = tr(months[e.month - 1]);
+  if (language == 'en' && s.year == e.year) {
+    return s.month == e.month
+        ? '$startMonth ${s.day}–${e.day}, ${e.year}'
+        : '$startMonth ${s.day} – $endMonth ${e.day}, ${e.year}';
+  }
+  final daySuffix = language == 'de' ? '.' : '';
   if (s.year == e.year && s.month == e.month) {
-    return '${s.day} – ${e.day} ${months[e.month - 1]} ${e.year}';
+    return '${s.day}$daySuffix – ${e.day}$daySuffix $endMonth ${e.year}';
   }
   if (s.year == e.year) {
-    return '${s.day} ${months[s.month - 1]} – ${e.day} ${months[e.month - 1]} ${e.year}';
+    return '${s.day}$daySuffix $startMonth – ${e.day}$daySuffix $endMonth ${e.year}';
   }
   return '${_singleDate(s, months)} – ${_singleDate(e, months)}';
 }
 
-String _singleDate(DateTime date, List<String> months) =>
-    '${date.day} ${months[date.month - 1]} ${date.year}';
+String _singleDate(DateTime date, List<String> months) {
+  final month = tr(months[date.month - 1]);
+  return switch (TripplyLanguages.current.languageCode) {
+    'en' => '$month ${date.day}, ${date.year}',
+    'de' => '${date.day}. $month ${date.year}',
+    _ => '${date.day} $month ${date.year}',
+  };
+}
 
 class JourneyPainter extends CustomPainter {
   const JourneyPainter(this.renderer, this.progress, {this.revision = 0});

@@ -7,6 +7,8 @@ import android.content.ContentUris
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
@@ -121,6 +123,14 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tripply/app_icon")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "getAppIcon") {
+                    result.notImplemented()
+                } else {
+                    result.success(runCatching { appIconPng() }.getOrNull())
+                }
+            }
         shareChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tripply/timeline_share")
         shareChannel?.setMethodCallHandler { call, result ->
             when (call.method) {
@@ -544,6 +554,20 @@ class MainActivity : FlutterActivity() {
 
     private fun hasMediaLocation(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q ||
         checkSelfPermission(Manifest.permission.ACCESS_MEDIA_LOCATION) == PackageManager.PERMISSION_GRANTED
+
+    private fun appIconPng(): ByteArray {
+        val icon = applicationInfo.loadIcon(packageManager)
+        val bitmap = Bitmap.createBitmap(192, 192, Bitmap.Config.ARGB_8888)
+        try {
+            icon.setBounds(0, 0, bitmap.width, bitmap.height)
+            icon.draw(Canvas(bitmap))
+            val output = ByteArrayOutputStream()
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+            return output.toByteArray()
+        } finally {
+            bitmap.recycle()
+        }
+    }
 
     private fun requestMediaLocation(result: MethodChannel.Result) {
         if (hasMediaLocation()) {

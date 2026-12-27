@@ -3,6 +3,7 @@ import 'package:photo_manager/photo_manager.dart';
 
 import '../theme/tripply_empty_state.dart';
 import 'photo_thumbnail.dart';
+import '../l10n/tripply_strings.dart';
 
 const _galleryPermission = PermissionRequestOption(
   androidPermission: AndroidPermission(
@@ -148,7 +149,7 @@ class _GalleryPhotoPickerPageState extends State<GalleryPhotoPickerPage> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Añadir fotos')),
+      appBar: AppBar(title: Text(tr('Añadir fotos'))),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -174,8 +175,13 @@ class _GalleryPhotoPickerPageState extends State<GalleryPhotoPickerPage> {
                       icon: const Icon(Icons.check_rounded),
                       label: Text(
                         _selected.isEmpty
-                            ? 'Selecciona fotos'
-                            : 'Añadir ${_selected.length} ${_selected.length == 1 ? 'foto' : 'fotos'}',
+                            ? tr('Selecciona fotos')
+                            : tr('Añadir {0} {1}', [
+                                _selected.length,
+                                _selected.length == 1
+                                    ? tr('foto')
+                                    : tr('fotos'),
+                              ]),
                       ),
                     ),
                   ),
@@ -193,7 +199,7 @@ class _GalleryPhotoPickerPageState extends State<GalleryPhotoPickerPage> {
           const CircularProgressIndicator(),
           const SizedBox(height: 16),
           Text(
-            'Cargando fotos…',
+            tr('Cargando fotos…'),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: colors.onSurfaceVariant,
             ),
@@ -206,10 +212,11 @@ class _GalleryPhotoPickerPageState extends State<GalleryPhotoPickerPage> {
         padding: const EdgeInsets.all(24),
         child: TripplyEmptyState(
           icon: Icons.lock_outline_rounded,
-          title: 'Permiso de galería necesario',
-          message:
-              'Para añadir fotos de tu galería a este viaje, permite el acceso a las fotos en Ajustes.',
-          actionLabel: 'Abrir Ajustes',
+          title: tr('Permiso de galería necesario'),
+          message: tr(
+            'Para añadir fotos de tu galería a este viaje, permite el acceso a las fotos en Ajustes.',
+          ),
+          actionLabel: tr('Abrir Ajustes'),
           onAction: () async {
             try {
               await PhotoManager.openSetting();
@@ -217,7 +224,7 @@ class _GalleryPhotoPickerPageState extends State<GalleryPhotoPickerPage> {
               // The system settings screen may not be available.
             }
           },
-          secondaryLabel: 'Volver',
+          secondaryLabel: tr('Volver'),
           onSecondary: () => Navigator.of(context).maybePop(),
         ),
       );
@@ -227,11 +234,13 @@ class _GalleryPhotoPickerPageState extends State<GalleryPhotoPickerPage> {
         padding: const EdgeInsets.all(24),
         child: TripplyEmptyState(
           icon: Icons.cloud_off_rounded,
-          title: 'No se pudieron cargar las fotos',
-          message: 'Comprueba los permisos de la galería e inténtalo de nuevo.',
-          actionLabel: 'Reintentar',
+          title: tr('No se pudieron cargar las fotos'),
+          message: tr(
+            'Comprueba los permisos de la galería e inténtalo de nuevo.',
+          ),
+          actionLabel: tr('Reintentar'),
           onAction: _load,
-          secondaryLabel: 'Volver',
+          secondaryLabel: tr('Volver'),
           onSecondary: () => Navigator.of(context).maybePop(),
         ),
       );
@@ -241,12 +250,13 @@ class _GalleryPhotoPickerPageState extends State<GalleryPhotoPickerPage> {
         padding: const EdgeInsets.all(24),
         child: TripplyEmptyState(
           icon: Icons.photo_library_outlined,
-          title: 'No hay fotos en tu galería',
-          message:
-              'Guarda alguna foto en el dispositivo y vuelve a intentarlo para añadirla al viaje.',
-          actionLabel: 'Reintentar',
+          title: tr('No hay fotos en tu galería'),
+          message: tr(
+            'Guarda alguna foto en el dispositivo y vuelve a intentarlo para añadirla al viaje.',
+          ),
+          actionLabel: tr('Reintentar'),
           onAction: _load,
-          secondaryLabel: 'Volver',
+          secondaryLabel: tr('Volver'),
           onSecondary: () => Navigator.of(context).maybePop(),
         ),
       );
@@ -335,8 +345,8 @@ class _GalleryPickerTile extends StatelessWidget {
                       color: Colors.black.withValues(alpha: .62),
                       borderRadius: BorderRadius.circular(999),
                     ),
-                    child: const Text(
-                      'Ya añadida',
+                    child: Text(
+                      tr('Ya añadida'),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 11,

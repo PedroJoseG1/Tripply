@@ -218,6 +218,11 @@ Future<void> _selectTransport(
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUp(() {
+    TestWidgetsFlutterBinding.instance.platformDispatcher.localesTestValue =
+        const [Locale('es')];
+  });
   setUp(
     () => TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger
         .setMockMethodCallHandler(
@@ -364,7 +369,10 @@ void main() {
     final railway = saved.routedLegs['islands']!.first;
     expect(railway.points.length, greaterThanOrEqualTo(2));
     expect(railway.points.last.distanceTo(barcelona), lessThan(1));
-    expect(saved.routedLegs['islands']!.last.points.first.label, barcelona.label);
+    expect(
+      saved.routedLegs['islands']!.last.points.first.label,
+      barcelona.label,
+    );
     expect(trip.transportOverride, isNull);
   });
 

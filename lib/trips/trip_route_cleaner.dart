@@ -1,6 +1,7 @@
 import '../wrapped/travel_wrapped.dart';
 import 'trip.dart';
 import 'trip_path.dart';
+import '../l10n/tripply_strings.dart';
 
 const routeClusterRadiusKm = 40.0;
 const routeIsolatedJumpKm = 1500.0;
@@ -272,7 +273,7 @@ class TripRoute {
       destination != null &&
           trip.stops.isNotEmpty &&
           trip.stops.first.distanceTo(destination!) > .05
-      ? 'Última parada'
+      ? tr('Última parada')
       : destinationLabel;
 
   bool get needsReview => discardedStops.isNotEmpty;
@@ -285,7 +286,7 @@ class TripRoute {
     if (trip.stops.isNotEmpty && trip.stops.first.distanceTo(point) < .05) {
       return destinationLabel;
     }
-    return 'Parada $index';
+    return tr('Parada {0}', [index]);
   }
 }
 
@@ -327,7 +328,7 @@ List<TripRoute> buildTripRoutes(TravelWrapped wrapped) {
         validOrigin.distanceTo(first) >= 1) {
       origin = validOrigin;
       final explicitName = trip.origin.trim();
-      originLabel = explicitName.isNotEmpty ? explicitName : 'Casa';
+      originLabel = explicitName.isNotEmpty ? explicitName : tr('Casa');
     } else if (validOrigin == null &&
         first != null &&
         previousDestination != null &&
@@ -336,12 +337,12 @@ List<TripRoute> buildTripRoutes(TravelWrapped wrapped) {
       originLabel = previousDestinationLabel;
     } else if (ordered.length > 1) {
       origin = ordered.removeAt(0);
-      originLabel = 'Primera parada';
+      originLabel = tr('Primera parada');
     }
 
     final destinationName = trip.destination.trim().isNotEmpty
         ? trip.destination.trim()
-        : 'Destino';
+        : tr('Destino');
     final path =
         wrapped.recordedPaths[trip.id] ?? TripPath.stops([?origin, ...ordered]);
     final route = TripRoute(

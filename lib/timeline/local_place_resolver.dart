@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../trips/trip.dart';
+import '../l10n/tripply_strings.dart';
 
 class LocalPlaceResolver {
   LocalPlaceResolver._(this._places);
@@ -36,7 +37,9 @@ class LocalPlaceResolver {
       }
     }
     if (nearest == null) return point.label;
-    final city = distance > 12 ? 'Cerca de ${nearest.name}' : nearest.name;
+    final city = distance > 12
+        ? tr('Cerca de {0}', [nearest.name])
+        : nearest.name;
     return nearest.country.isEmpty ? city : '$city, ${nearest.country}';
   }
 }

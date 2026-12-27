@@ -17,17 +17,20 @@ import '../music/music_preview_player.dart';
 import '../music/music_selection.dart';
 import '../music/music_selection_store.dart';
 import '../travel_wrapped.dart';
+import '../video/watermark_purchase.dart';
 import '../video/wrapped_video_options.dart';
 import '../video/wrapped_video_options_store.dart';
 import 'journey_renderer.dart';
 import 'journey_timeline.dart';
 import 'social_share_service.dart';
 import 'world_map.dart';
+import 'wrapped_export_dialog.dart';
 import 'wrapped_music_sheet.dart';
 import 'wrapped_share_sheet.dart';
 import 'video_gallery_service.dart';
 import 'wrapped_video_exporter.dart';
 import 'wrapped_video_settings_sheet.dart';
+import '../../l10n/tripply_strings.dart';
 
 class WrappedAnimationPage extends StatefulWidget {
   const WrappedAnimationPage({
@@ -59,6 +62,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
       setState(() {});
     });
   final _exporter = WrappedVideoExporter();
+  final _watermark = WatermarkPurchase.instance;
   final _musicStore = MusicSelectionStore();
   late final WrappedVideoOptionsStore _videoOptionsStore =
       widget.videoOptionsStore ?? WrappedVideoOptionsStore();
@@ -72,6 +76,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
   File? _video;
   bool _loading = true;
   bool _exporting = false;
+  bool _choosingExport = false;
   bool _preparingExportAudio = false;
   bool _cancelled = false;
   double _progress = 0;
@@ -88,6 +93,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
   void initState() {
     super.initState();
     _playback.addListener(_onPlaybackTick);
+    if (!widget.example) _watermark.addListener(_applyWatermark);
     _prepare();
   }
 
@@ -121,17 +127,10 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
         options: savedOptions,
       );
       await renderer.prepareMoment(0);
-      File? video;
-      if (!widget.example) {
-        try {
-          final output = await _exporter.outputFile(widget.wrapped);
-          if (await output.exists() && await output.length() > 0) {
-            video = output;
-          }
-        } catch (_) {
-          // Preview remains available on platforms without a video output path.
-        }
-      }
+      renderer.showWatermark = widget.example || _watermark.showWatermark;
+      final video = widget.example
+          ? null
+          : await _savedVideo(renderer.showWatermark);
       if (!mounted) {
         renderer.dispose();
         return;
@@ -147,6 +146,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
         _videoOptions = savedOptions;
       });
       _playback.forward();
+      _applyWatermark();
       if (!widget.example) unawaited(_syncPreview());
     } catch (_) {
       renderer?.dispose();
@@ -220,6 +220,49 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     setState(() {});
   }
 
+  Future<File?> _savedVideo(bool showWatermark) async {
+    try {
+      final output = await _exporter.outputFile(
+        widget.wrapped,
+        showWatermark: showWatermark,
+      );
+      if (await output.exists() && await output.length() > 0) return output;
+    } catch (_) {
+      // Playback remains available without a previous export.
+    }
+    return null;
+  }
+
+  void _applyWatermark() {
+    final renderer = _renderer;
+    final visible = _watermark.showWatermark;
+    if (widget.example ||
+        _exporting ||
+        renderer == null ||
+        renderer.showWatermark == visible) {
+      return;
+    }
+    setState(() {
+      renderer.showWatermark = visible;
+      _video = null;
+    });
+    unawaited(_restoreVideoForMode(renderer, visible));
+  }
+
+  Future<void> _restoreVideoForMode(
+    JourneyRenderer renderer,
+    bool visible,
+  ) async {
+    final video = await _savedVideo(visible);
+    if (mounted &&
+        !_exporting &&
+        identical(renderer, _renderer) &&
+        renderer.showWatermark == visible &&
+        _video == null) {
+      setState(() => _video = video);
+    }
+  }
+
   void _applyVideoOptions(WrappedVideoOptions next) {
     final renderer = _renderer;
     if (renderer == null || next == _videoOptions) return;
@@ -233,6 +276,66 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     _loadingMoments.removeWhere((i) => i == frame.index || i == nextIndex);
     _ensureMoment(frame.index);
     if (nextIndex != null) _ensureMoment(nextIndex);
+  }
+
+  Future<void> _changeWatermark() async {
+    if (widget.example || _exporting || _savingToGallery) return;
+    if (_watermark.owned) {
+      await _watermark.setVisible(!_watermark.showWatermark);
+      return;
+    }
+
+    final wasPlaying = _playback.isAnimating;
+    if (wasPlaying) _togglePlayback();
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 20),
+          child: const WatermarkSettings(),
+        ),
+      ),
+    );
+    if (mounted && wasPlaying && !_exporting) _togglePlayback();
+  }
+
+  Widget _watermarkButton() {
+    return ListenableBuilder(
+      listenable: _watermark,
+      builder: (context, _) {
+        final visible = _watermark.showWatermark;
+        final theme = Theme.of(context);
+        final colors = theme.colorScheme;
+        return FilledButton.icon(
+          key: const ValueKey('preview-watermark'),
+          onPressed: _exporting || _savingToGallery ? null : _changeWatermark,
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(50),
+            backgroundColor: visible ? colors.primary : colors.primaryContainer,
+            foregroundColor: visible
+                ? colors.onPrimary
+                : colors.onPrimaryContainer,
+            textStyle: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          icon: Icon(
+            visible ? Icons.auto_fix_high_outlined : Icons.visibility_outlined,
+            size: 22,
+          ),
+          label: Text(
+            visible
+                ? tr('Quitar marca de agua')
+                : tr('Mostrar Made With Tripply'),
+            textAlign: TextAlign.center,
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _openVideoSettings() async {
@@ -396,7 +499,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
       );
     } catch (_) {
       if (mounted) {
-        _message('No se pudo copiar la canción seleccionada.');
+        _message(tr('No se pudo copiar la canción seleccionada.'));
       }
       return null;
     }
@@ -421,12 +524,37 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
   }
 
   Future<void> _export() async {
-    if (widget.example || _exporting || _renderer == null) return;
+    if (widget.example ||
+        _choosingExport ||
+        _exporting ||
+        _savingToGallery ||
+        _renderer == null) {
+      return;
+    }
+    if (!Platform.isAndroid && !Platform.isIOS) {
+      _message(tr('La exportación de vídeo está disponible en Android e iOS.'));
+      return;
+    }
+    final wasPlaying = _playback.isAnimating;
     _playback.stop();
     unawaited(_guardPreview(_preview.pause));
-    if (!Platform.isAndroid && !Platform.isIOS) {
-      _message('La exportación de vídeo está disponible en Android e iOS.');
-      return;
+    if (!_watermark.owned) {
+      _choosingExport = true;
+      final create = await showDialog<bool>(
+        context: context,
+        builder: (_) => const WrappedExportDialog(),
+      );
+      if (!mounted) return;
+      if (create != true) {
+        _choosingExport = false;
+        if (wasPlaying) _togglePlayback();
+        return;
+      }
+      if (_watermark.owned) {
+        await _watermark.setVisible(false);
+        if (!mounted) return;
+      }
+      _choosingExport = false;
     }
     setState(() {
       _exporting = true;
@@ -475,23 +603,25 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
       setState(() => _video = video);
       if (selection is ItunesMusicSelection) {
         _message(
-          'Vídeo MP4 guardado. Añade la canción en Instagram o TikTok al publicarlo.',
+          tr(
+            'Vídeo MP4 guardado. Añade la canción en Instagram o TikTok al publicarlo.',
+          ),
         );
         await showItunesMusicGuide(context, selection);
       } else if (audioSkipped) {
         _message(
-          'Vídeo guardado sin música: no se pudo leer el archivo de audio.',
+          tr('Vídeo guardado sin música: no se pudo leer el archivo de audio.'),
         );
       } else {
         _message(
-          'Vídeo exportado. Puedes compartirlo o guardarlo en la galería.',
+          tr('Vídeo exportado. Puedes compartirlo o guardarlo en la galería.'),
         );
       }
     } on VideoExportCancelled {
-      if (mounted) _message('Exportación cancelada.');
+      if (mounted) _message(tr('Exportación cancelada.'));
     } catch (_) {
       if (mounted) {
-        _message('No se pudo exportar el vídeo. Inténtalo de nuevo.');
+        _message(tr('No se pudo exportar el vídeo. Inténtalo de nuevo.'));
       }
     } finally {
       if (mounted) {
@@ -499,6 +629,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
           _exporting = false;
           _preparingExportAudio = false;
         });
+        _applyWatermark();
       }
     }
   }
@@ -526,13 +657,17 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
       if (!mounted) return;
       _message(
         saved
-            ? 'Vídeo guardado en la galería.'
-            : 'No se pudo guardar el vídeo en la galería. Revisa los permisos de fotos y vídeos.',
+            ? tr('Vídeo guardado en la galería.')
+            : tr(
+                'No se pudo guardar el vídeo en la galería. Revisa los permisos de fotos y vídeos.',
+              ),
       );
     } catch (_) {
       if (mounted) {
         _message(
-          'No se pudo guardar el vídeo en la galería. Revisa los permisos de fotos y vídeos.',
+          tr(
+            'No se pudo guardar el vídeo en la galería. Revisa los permisos de fotos y vídeos.',
+          ),
         );
       }
     } finally {
@@ -578,7 +713,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     final shared = await _socialShare.shareTo(target, _video!.path);
     if (!mounted) return;
     if (!shared) {
-      _message('No se pudo abrir . Se abrirá el menú para compartir.');
+      _message(tr('No se pudo abrir . Se abrirá el menú para compartir.'));
       await _shareGeneric(buttonContext);
     }
   }
@@ -599,12 +734,13 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
         ),
       );
     } catch (_) {
-      if (mounted) _message('No se pudo compartir el vídeo.');
+      if (mounted) _message(tr('No se pudo compartir el vídeo.'));
     }
   }
 
   @override
   void dispose() {
+    if (!widget.example) _watermark.removeListener(_applyWatermark);
     _cancelled = true;
     _previewToken++;
     _playback.dispose();
@@ -653,7 +789,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
             ),
             const SizedBox(height: 16),
             Text(
-              'Preparando mapa y fotografías…',
+              tr('Preparando mapa y fotografías…'),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: colors.onSurfaceVariant,
@@ -692,7 +828,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
               ),
               const SizedBox(height: 18),
               Text(
-                'No se pudo preparar la animación.',
+                tr('No se pudo preparar la animación.'),
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontWeight: FontWeight.w700,
@@ -702,7 +838,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
               FilledButton.tonalIcon(
                 onPressed: _prepare,
                 icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Reintentar'),
+                label: Text(tr('Reintentar')),
               ),
             ],
           ),
@@ -779,9 +915,9 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     final preparing = hasMusic && _previewLoadingKey == selection.identityKey;
     final failed = hasMusic && _previewFailed && !preparing;
     final subtitle = preparing
-        ? 'Cargando preview…'
+        ? tr('Cargando preview…')
         : failed
-        ? 'No se pudo reproducir el preview'
+        ? tr('No se pudo reproducir el preview')
         : selection.displaySubtitle;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -814,7 +950,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                         Row(
                           children: [
                             Text(
-                              'MÚSICA DE FONDO',
+                              tr('MÚSICA DE FONDO'),
                               style: theme.textTheme.labelSmall?.copyWith(
                                 color: colors.onSurfaceVariant,
                                 fontWeight: FontWeight.w800,
@@ -976,8 +1112,8 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
               ),
             ),
           ),
-          const SizedBox(height: 10),
           if (widget.example) ...[
+            const SizedBox(height: 10),
             _buildExampleNotice(theme, colors),
             const SizedBox(height: 12),
             FilledButton.tonalIcon(
@@ -986,13 +1122,23 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                 minimumSize: const Size.fromHeight(50),
               ),
               icon: const Icon(Icons.arrow_back_rounded),
-              label: const Text('Volver al tutorial'),
+              label: Text(tr('Volver al tutorial')),
             ),
           ] else ...[
+            if (!_exporting) ...[
+              const SizedBox(height: 10),
+              _watermarkButton(),
+            ],
+            const SizedBox(height: 10),
             _buildMusicSelector(theme, colors),
             const SizedBox(height: 10),
             Text(
-              'Vista previa idéntica al MP4 · ${_videoOptions.style.name} · ${_videoOptions.mapStyle.name} · ${_videoOptions.format.name.toLowerCase()} ${_videoOptions.format.aspectLabel}',
+              tr('Vista previa idéntica al MP4 · {0} · {1} · {2} {3}', [
+                _videoOptions.style.name,
+                _videoOptions.mapStyle.name,
+                _videoOptions.format.name.toLowerCase(),
+                _videoOptions.format.aspectLabel,
+              ]),
               textAlign: TextAlign.center,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
@@ -1021,8 +1167,10 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                     const SizedBox(height: 12),
                     Text(
                       _preparingExportAudio
-                          ? 'Preparando la canción…'
-                          : 'Exportando MP4 · ${(_progress * 100).round()} %',
+                          ? tr('Preparando la canción…')
+                          : tr('Exportando MP4 · {0} %', [
+                              (_progress * 100).round(),
+                            ]),
                       textAlign: TextAlign.center,
                       style: theme.textTheme.labelLarge?.copyWith(
                         fontWeight: FontWeight.w700,
@@ -1031,7 +1179,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                     if (selection is LocalMusicSelection) ...[
                       const SizedBox(height: 3),
                       Text(
-                        'Con música · ${selection.fileName}',
+                        tr('Con música · {0}', [selection.fileName]),
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -1042,7 +1190,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                     ] else if (selection is ItunesMusicSelection) ...[
                       const SizedBox(height: 3),
                       Text(
-                        'Sin música · se añade en Instagram/TikTok',
+                        tr('Sin música · se añade en Instagram/TikTok'),
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
@@ -1054,7 +1202,9 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                       onPressed: _cancelled
                           ? null
                           : () => setState(() => _cancelled = true),
-                      child: Text(_cancelled ? 'Cancelando…' : 'Cancelar'),
+                      child: Text(
+                        _cancelled ? tr('Cancelando…') : tr('Cancelar'),
+                      ),
                     ),
                   ],
                 ),
@@ -1067,7 +1217,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                     minimumSize: const Size.fromHeight(52),
                   ),
                   icon: const Icon(Icons.share_outlined),
-                  label: const Text('Compartir vídeo'),
+                  label: Text(tr('Compartir vídeo')),
                 ),
               ),
               const SizedBox(height: 8),
@@ -1090,8 +1240,8 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                     : const Icon(Icons.download_rounded),
                 label: Text(
                   _savingToGallery
-                      ? 'Guardando en la galería…'
-                      : 'Guardar en la galería',
+                      ? tr('Guardando en la galería…')
+                      : tr('Guardar en la galería'),
                 ),
               ),
               const SizedBox(height: 8),
@@ -1101,7 +1251,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                   minimumSize: const Size.fromHeight(48),
                 ),
                 icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Volver a exportar'),
+                label: Text(tr('Volver a exportar')),
               ),
             ] else
               FilledButton.icon(
@@ -1110,7 +1260,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                   minimumSize: const Size.fromHeight(52),
                 ),
                 icon: const Icon(Icons.video_file_outlined),
-                label: const Text('Exportar vídeo MP4'),
+                label: Text(tr('Crear Wrapped')),
               ),
           ],
         ],
@@ -1133,7 +1283,9 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Así se verá tu Wrapped: portada, recorridos, llegada a cada destino y estadísticas. Los viajes son de ejemplo.',
+              tr(
+                'Así se verá tu Wrapped: portada, recorridos, llegada a cada destino y estadísticas. Los viajes son de ejemplo.',
+              ),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
                 height: 1.4,
@@ -1152,8 +1304,8 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
       appBar: AppBar(
         title: Text(
           widget.example
-              ? 'Ejemplo de Wrapped'
-              : 'Viajes ${widget.wrapped.year}',
+              ? tr('Ejemplo de Wrapped')
+              : tr('Viajes {0}', [widget.wrapped.year]),
         ),
         actions: widget.example
             ? null
@@ -1162,7 +1314,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                   onPressed: _exporting || _renderer == null
                       ? null
                       : _openVideoSettings,
-                  tooltip: 'Personalizar vídeo',
+                  tooltip: tr('Personalizar vídeo'),
                   icon: const Icon(Icons.tune_rounded),
                 ),
                 const SizedBox(width: 8),
@@ -1255,8 +1407,13 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
             Expanded(
               child: Text(
                 discarded == 1
-                    ? 'Se ha ignorado 1 ubicación dudosa en la ruta y las estadísticas. Tus fotos no se han modificado.'
-                    : 'Se han ignorado $discarded ubicaciones dudosas en la ruta y las estadísticas. Tus fotos no se han modificado.',
+                    ? tr(
+                        'Se ha ignorado 1 ubicación dudosa en la ruta y las estadísticas. Tus fotos no se han modificado.',
+                      )
+                    : tr(
+                        'Se han ignorado {0} ubicaciones dudosas en la ruta y las estadísticas. Tus fotos no se han modificado.',
+                        [discarded],
+                      ),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
@@ -1277,7 +1434,7 @@ class _PlayButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Tooltip(
-      message: playing ? 'Pausar' : 'Reproducir',
+      message: playing ? tr('Pausar') : tr('Reproducir'),
       child: Material(
         color: Colors.transparent,
         shape: const CircleBorder(),

@@ -1,17 +1,22 @@
+import '../../l10n/tripply_strings.dart';
+
 /// Output formats supported by the Wrapped video exporter.
 class WrappedVideoFormat {
   const WrappedVideoFormat({
     required this.id,
-    required this.name,
-    required this.description,
+    required String name,
+    required String description,
     required this.aspectLabel,
     required this.width,
     required this.height,
-  });
+  }) : _name = name,
+       _description = description;
 
   final String id;
-  final String name;
-  final String description;
+  final String _name;
+  String get name => tr(_name);
+  final String _description;
+  String get description => tr(_description);
   final String aspectLabel;
   final int width;
   final int height;

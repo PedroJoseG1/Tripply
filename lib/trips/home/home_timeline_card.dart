@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../timeline/timeline_history.dart';
+import '../../l10n/tripply_strings.dart';
 
 class HomeTimelineCard extends StatelessWidget {
   const HomeTimelineCard({
@@ -50,7 +51,7 @@ class HomeTimelineCard extends StatelessWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: Text(
-                    'Cronología de Google Maps',
+                    tr('Cronología de Google Maps'),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -79,7 +80,7 @@ class HomeTimelineCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          'Activa',
+                          tr('Activa'),
                           style: TextStyle(
                             color: colors.tertiary,
                             fontSize: 11,
@@ -94,8 +95,17 @@ class HomeTimelineCard extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               timeline == null
-                  ? 'Añade tu historial de Google Maps para localizar las fotos que no tienen ubicación. El archivo se guarda solo en tu dispositivo.'
-                  : 'Historial importado: ${MaterialLocalizations.of(context).formatCompactDate(timeline!.firstDate.toLocal())} – ${MaterialLocalizations.of(context).formatCompactDate(timeline!.lastDate.toLocal())}.',
+                  ? tr(
+                      'Añade tu historial de Google Maps para localizar las fotos que no tienen ubicación. El archivo se guarda solo en tu dispositivo.',
+                    )
+                  : tr('Historial importado: {0} – {1}.', [
+                      MaterialLocalizations.of(
+                        context,
+                      ).formatCompactDate(timeline!.firstDate.toLocal()),
+                      MaterialLocalizations.of(
+                        context,
+                      ).formatCompactDate(timeline!.lastDate.toLocal()),
+                    ]),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
                 height: 1.45,
@@ -105,7 +115,9 @@ class HomeTimelineCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  'No se pudo cargar la copia local. Puedes importar el archivo de nuevo.',
+                  tr(
+                    'No se pudo cargar la copia local. Puedes importar el archivo de nuevo.',
+                  ),
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: colors.error,
                   ),
@@ -129,25 +141,22 @@ class HomeTimelineCard extends StatelessWidget {
                   : const Icon(Icons.file_upload_outlined),
               label: Text(
                 importing
-                    ? 'Procesando Cronología…'
+                    ? tr('Procesando Cronología…')
                     : timeline == null
-                    ? 'Importar Cronología'
-                    : 'Cambiar Cronología',
+                    ? tr('Importar Cronología')
+                    : tr('Cambiar Cronología'),
               ),
             ),
             const SizedBox(height: 4),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               children: [
-                TextButton(
-                  onPressed: onHelp,
-                  child: const Text('Cómo exportar'),
-                ),
+                TextButton(onPressed: onHelp, child: Text(tr('Cómo exportar'))),
                 if (timeline != null)
                   TextButton(
                     onPressed: busy ? null : onRemove,
                     style: TextButton.styleFrom(foregroundColor: colors.error),
-                    child: const Text('Quitar Cronología'),
+                    child: Text(tr('Quitar Cronología')),
                   ),
               ],
             ),

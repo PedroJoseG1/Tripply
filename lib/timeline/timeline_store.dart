@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'timeline_history.dart';
+import '../l10n/tripply_strings.dart';
 
 class TimelineStore {
   Future<File> _file() async {
@@ -20,7 +21,7 @@ class TimelineStore {
 
   Future<TimelineHistory?> importFromPicker() async {
     final picked = await FilePicker.pickFile(
-      dialogTitle: 'Importar Cronología de Google Maps',
+      dialogTitle: tr('Importar Cronología de Google Maps'),
       type: FileType.custom,
       allowedExtensions: ['json'],
     );

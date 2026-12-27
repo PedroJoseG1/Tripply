@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../theme/tripply_theme.dart';
 import 'video/wrapped_video_preferences.dart';
 import 'video/wrapped_video_style.dart';
+import '../l10n/tripply_strings.dart';
 
 /// Controls the habitual video style and whether it is asked every time a new
 /// Wrapped is generated. Shared by the video settings and the standalone sheet.
@@ -27,14 +28,16 @@ class WrappedStylePreferencesSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Estilo habitual',
+          tr('Estilo habitual'),
           style: theme.textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.w800,
           ),
         ),
         const SizedBox(height: 4),
         Text(
-          'Aparece preseleccionado al preparar el Wrapped y se usa directamente si desactivas la pregunta.',
+          tr(
+            'Aparece preseleccionado al preparar el Wrapped y se usa directamente si desactivas la pregunta.',
+          ),
           style: theme.textTheme.bodySmall?.copyWith(
             color: colors.onSurfaceVariant,
             height: 1.35,
@@ -66,14 +69,17 @@ class WrappedStylePreferencesSection extends StatelessWidget {
             value: preferences.askStyleOnGenerate,
             onChanged: (value) =>
                 onChanged(preferences.withAskStyleOnGenerate(value)),
-            title: const Text(
-              'Preguntar el estilo al generar',
+            title: Text(
+              tr('Preguntar el estilo al generar'),
               style: TextStyle(fontWeight: FontWeight.w700),
             ),
             subtitle: Text(
               preferences.askStyleOnGenerate
-                  ? 'Elige el estilo al revisar tus viajes y su transporte.'
-                  : 'Se usará «${defaultStyle.name}» al revisar tus viajes y su transporte.',
+                  ? tr('Elige el estilo al revisar tus viajes y su transporte.')
+                  : tr(
+                      'Se usará «{0}» al revisar tus viajes y su transporte.',
+                      [defaultStyle.name],
+                    ),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
                 height: 1.35,
@@ -107,7 +113,7 @@ class _HabitualStyleTile extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       selected: selected,
       onTap: onTap,
-      label: 'Estilo habitual ${style.name}. ${style.description}',
+      label: tr('Estilo habitual {0}. {1}', [style.name, style.description]),
       child: ExcludeSemantics(
         child: Material(
           color: colors.surfaceContainerLow,
@@ -230,14 +236,16 @@ class _WrappedStylePreferencesSheetState
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Estilo de tus vídeos',
+                        tr('Estilo de tus vídeos'),
                         style: theme.textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.w800,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        'Elige tu plantilla habitual y decide si quieres cambiarla al generar cada Wrapped.',
+                        tr(
+                          'Elige tu plantilla habitual y decide si quieres cambiarla al generar cada Wrapped.',
+                        ),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                           height: 1.35,
@@ -248,7 +256,7 @@ class _WrappedStylePreferencesSheetState
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  tooltip: 'Cerrar',
+                  tooltip: tr('Cerrar'),
                   icon: const Icon(Icons.close_rounded),
                 ),
               ],

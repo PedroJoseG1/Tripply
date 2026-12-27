@@ -70,6 +70,21 @@ void main() {
     return (tempDirectory, calls);
   }
 
+  testWidgets('A clean export never reuses a watermarked MP4', (tester) async {
+    await mockChannels(TestWidgetsFlutterBinding.instance);
+    final renderer = createRenderer();
+    addTearDown(renderer.dispose);
+    final exporter = WrappedVideoExporter();
+    final wrapped = renderer.timeline.wrapped;
+    final original = await exporter.outputFile(wrapped);
+    final clean = await exporter.outputFile(wrapped, showWatermark: false);
+    expect(original.path, endsWith('/wrappeds/audio-export-test.mp4'));
+    expect(
+      clean.path,
+      endsWith('/wrappeds/without-watermark/audio-export-test.mp4'),
+    );
+  });
+
   testWidgets('Exporter writes a silent video when no audio is provided', (
     tester,
   ) async {

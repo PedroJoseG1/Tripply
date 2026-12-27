@@ -1,5 +1,6 @@
 import '../trips/trip.dart';
 import '../trips/trip_path.dart';
+import '../l10n/tripply_strings.dart';
 
 class TravelWrapped {
   TravelWrapped({
@@ -53,7 +54,9 @@ class TravelWrapped {
             return byStart != 0 ? byStart : first.id.compareTo(second.id);
           });
     if (trips.isEmpty) {
-      throw ArgumentError('El Wrapped necesita al menos un viaje confirmado.');
+      throw ArgumentError(
+        tr('El Wrapped necesita al menos un viaje confirmado.'),
+      );
     }
     return TravelWrapped(
       id: 'wrapped-${date.microsecondsSinceEpoch}',

@@ -9,6 +9,7 @@ import 'video/wrapped_video_preferences.dart';
 import 'wrapped_detail_page.dart';
 import 'wrapped_style_preferences_sheet.dart';
 import 'wrapped_store.dart';
+import '../l10n/tripply_strings.dart';
 
 class WrappedLibraryPage extends StatefulWidget {
   const WrappedLibraryPage({
@@ -50,18 +51,21 @@ class _WrappedLibraryPageState extends State<WrappedLibraryPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('¿Eliminar este Wrapped?'),
+        title: Text(tr('¿Eliminar este Wrapped?')),
         content: Text(
-          'Se eliminará «Wrapped ${wrapped.year}» de tu dispositivo. Tus viajes y fotos no se borrarán.',
+          tr(
+            'Se eliminará «Wrapped {0}» de tu dispositivo. Tus viajes y fotos no se borrarán.',
+            [wrapped.year],
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancelar'),
+            child: Text(tr('Cancelar')),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Eliminar'),
+            child: Text(tr('Eliminar')),
           ),
         ],
       ),
@@ -75,12 +79,14 @@ class _WrappedLibraryPageState extends State<WrappedLibraryPage> {
       });
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(const SnackBar(content: Text('Wrapped eliminado.')));
+      ).showSnackBar(SnackBar(content: Text(tr('Wrapped eliminado.'))));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No se pudo eliminar el Wrapped. Inténtalo de nuevo.'),
+        SnackBar(
+          content: Text(
+            tr('No se pudo eliminar el Wrapped. Inténtalo de nuevo.'),
+          ),
         ),
       );
     }
@@ -92,12 +98,12 @@ class _WrappedLibraryPageState extends State<WrappedLibraryPage> {
     final colors = theme.colorScheme;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mis Wrappeds'),
+        title: Text(tr('Mis Wrappeds')),
         actions: [
           IconButton(
             key: const ValueKey('wrapped-style-preferences'),
             onPressed: _openStylePreferences,
-            tooltip: 'Estilo de los vídeos',
+            tooltip: tr('Estilo de los vídeos'),
             icon: const Icon(Icons.style_outlined),
           ),
         ],
@@ -130,8 +136,8 @@ class _WrappedLibraryPageState extends State<WrappedLibraryPage> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      const Text(
-                        'No se pudieron cargar tus Wrappeds.',
+                      Text(
+                        tr('No se pudieron cargar tus Wrappeds.'),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 4),
@@ -139,7 +145,7 @@ class _WrappedLibraryPageState extends State<WrappedLibraryPage> {
                         onPressed: () => setState(() {
                           _wrappeds = widget.store.load();
                         }),
-                        child: const Text('Reintentar'),
+                        child: Text(tr('Reintentar')),
                       ),
                     ],
                   ),
@@ -154,11 +160,12 @@ class _WrappedLibraryPageState extends State<WrappedLibraryPage> {
                   padding: const EdgeInsets.all(24),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 380),
-                    child: const TripplyEmptyState(
+                    child: TripplyEmptyState(
                       icon: Icons.auto_awesome_rounded,
-                      title: 'Aún no tienes Wrappeds guardados',
-                      message:
-                          'Cuando guardes un Wrapped aparecerá aquí. Vuelve al inicio, elige tus viajes y pulsa «Generar Wrapped» para crear el primero.',
+                      title: tr('Aún no tienes Wrappeds guardados'),
+                      message: tr(
+                        'Cuando guardes un Wrapped aparecerá aquí. Vuelve al inicio, elige tus viajes y pulsa «Generar Wrapped» para crear el primero.',
+                      ),
                     ),
                   ),
                 ),
@@ -244,7 +251,7 @@ class _WrappedLibraryPageState extends State<WrappedLibraryPage> {
                                           const SizedBox(width: 5),
                                           Expanded(
                                             child: Text(
-                                              '${wrapped.trips.length} ${wrapped.trips.length == 1 ? 'viaje' : 'viajes'} · $savedDate, $savedTime',
+                                              '${wrapped.trips.length} ${wrapped.trips.length == 1 ? tr('viaje') : tr('viajes')} · $savedDate, $savedTime',
                                               overflow: TextOverflow.ellipsis,
                                               style: theme.textTheme.bodySmall
                                                   ?.copyWith(
@@ -261,7 +268,7 @@ class _WrappedLibraryPageState extends State<WrappedLibraryPage> {
                                 const SizedBox(width: 4),
                                 IconButton(
                                   key: ValueKey('delete-wrapped-${wrapped.id}'),
-                                  tooltip: 'Eliminar Wrapped',
+                                  tooltip: tr('Eliminar Wrapped'),
                                   onPressed: () =>
                                       _confirmDelete(context, wrapped),
                                   icon: Icon(

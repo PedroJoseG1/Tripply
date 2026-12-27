@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../l10n/tripply_strings.dart';
 
 /// Visual identity for the Wrapped video (preview and MP4 share it).
 class WrappedVideoTheme {
   const WrappedVideoTheme({
     required this.id,
-    required this.name,
-    required this.description,
+    required String name,
+    required String description,
     required this.background,
     required this.backgroundDeep,
     required this.surface,
@@ -20,11 +21,14 @@ class WrappedVideoTheme {
     required this.displayFontFamily,
     required this.bodyFontFamily,
     required this.titleWeight,
-  });
+  }) : _name = name,
+       _description = description;
 
   final String id;
-  final String name;
-  final String description;
+  final String _name;
+  String get name => tr(_name);
+  final String _description;
+  String get description => tr(_description);
   final Color background;
   final Color backgroundDeep;
   final Color surface;

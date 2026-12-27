@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../travel_wrapped.dart';
 import 'journey_renderer.dart';
+import '../../l10n/tripply_strings.dart';
 
 class VideoExportCancelled implements Exception {
   const VideoExportCancelled();
@@ -28,10 +29,14 @@ class WrappedVideoExporter {
   static int audioSampleCountFor(Duration duration) =>
       frameCountFor(duration) * samplesPerFrame;
 
-  Future<File> outputFile(TravelWrapped wrapped) async {
+  Future<File> outputFile(
+    TravelWrapped wrapped, {
+    bool showWatermark = true,
+  }) async {
     final directory = await getApplicationDocumentsDirectory();
     final id = wrapped.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-    return File('${directory.path}/wrappeds/$id.mp4');
+    final folder = showWatermark ? 'wrappeds' : 'wrappeds/without-watermark';
+    return File('${directory.path}/$folder/$id.mp4');
   }
 
   /// Renders the Wrapped video to an MP4.
@@ -44,12 +49,15 @@ class WrappedVideoExporter {
     required bool Function() isCancelled,
     Uint8List? audioPcm,
   }) async {
-    if (_encoding) throw StateError('Ya se está exportando otro vídeo.');
+    if (_encoding) throw StateError(tr('Ya se está exportando otro vídeo.'));
     _encoding = true;
     File? partial;
     var started = false;
     try {
-      final output = await outputFile(renderer.timeline.wrapped);
+      final output = await outputFile(
+        renderer.timeline.wrapped,
+        showWatermark: renderer.showWatermark,
+      );
       await output.parent.create(recursive: true);
       partial = File(
         '${output.path}.${DateTime.now().microsecondsSinceEpoch}.partial.mp4',
@@ -58,10 +66,12 @@ class WrappedVideoExporter {
       final frames = frameCountFor(renderer.timeline.duration);
       if (audioPcm != null) {
         if (audioSampleRate % fps != 0) {
-          throw StateError('Frecuencia de audio incompatible con el vídeo.');
+          throw StateError(
+            tr('Frecuencia de audio incompatible con el vídeo.'),
+          );
         }
         if (audioPcm.length != frames * audioFrameBytes) {
-          throw StateError('La pista de audio no coincide con el vídeo.');
+          throw StateError(tr('La pista de audio no coincide con el vídeo.'));
         }
       }
       await FlutterQuickVideoEncoder.setLogLevel(LogLevel.none);
@@ -127,7 +137,7 @@ class WrappedVideoExporter {
                 format: ui.ImageByteFormat.rawRgba,
               );
               if (bytes == null) {
-                throw StateError('No se pudo renderizar un fotograma.');
+                throw StateError(tr('No se pudo renderizar un fotograma.'));
               }
               final List<Future<void>> calls = [
                 FlutterQuickVideoEncoder.appendVideoFrame(
@@ -174,7 +184,7 @@ class WrappedVideoExporter {
       await FlutterQuickVideoEncoder.finish();
       if (isCancelled()) throw const VideoExportCancelled();
       if (!await partial.exists() || await partial.length() == 0) {
-        throw StateError('El codificador no generó un vídeo.');
+        throw StateError(tr('El codificador no generó un vídeo.'));
       }
       final saved = await partial.rename(output.path);
       onProgress(1);

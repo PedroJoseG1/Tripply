@@ -15,6 +15,7 @@ import 'generic_style_preview.dart';
 import 'travel_wrapped.dart';
 import 'video/wrapped_video_style.dart';
 import 'wrapped_duration_estimate.dart';
+import '../l10n/tripply_strings.dart';
 
 class WrappedSetupSelection {
   const WrappedSetupSelection({
@@ -148,9 +149,9 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
     final label = route.stopLabel(index);
     final places = _places;
     if (places == null ||
-        (label != 'Última parada' &&
-            label != 'Primera parada' &&
-            label != 'Parada $index')) {
+        (label != tr('Última parada') &&
+            label != tr('Primera parada') &&
+            label != tr('Parada {0}', [index]))) {
       return label;
     }
     final point = route.path.stops[index];
@@ -173,9 +174,14 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
   String get _summaryText {
     final count = _selectedTripIds.length;
     final style = wrappedVideoStyleById(_selectedStyleId);
-    if (count == 0) return '0 destinos · Estilo ${style.name}';
+    if (count == 0) return tr('0 destinos · Estilo {0}', [style.name]);
     final seconds = estimatedWrappedSeconds(_selectedTrips, routes: _routes);
-    return '$count ${count == 1 ? 'destino' : 'destinos'} · Estilo ${style.name} · unos $seconds segundos';
+    return tr('{0} {1} · Estilo {2} · unos {3} segundos', [
+      count,
+      count == 1 ? tr('destino') : tr('destinos'),
+      style.name,
+      seconds,
+    ]);
   }
 
   void _toggleTrip(String id, bool selected) {
@@ -240,7 +246,7 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
       } catch (_) {
         if (mounted) {
           _routeError(
-            'No se pudieron calcular las rutas. Vuelve a intentarlo.',
+            tr('No se pudieron calcular las rutas. Vuelve a intentarlo.'),
           );
         }
         return;
@@ -256,12 +262,19 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
         final route = _routes[entry.key]!;
         final mode = requests[entry.key]!.$2[failed];
         final surface = mode == TripTransport.boat
-            ? 'por agua'
-            : 'por tierra';
+            ? tr('por agua')
+            : tr('por tierra');
         _routeError(
-          '${route.trip.destination} · Tramo ${failed + 1}. '
-          'No hay una conexión $surface entre ${_stopName(route, failed)} y '
-          '${_stopName(route, failed + 1)} en el mapa local.',
+          tr(
+            '{0} · Tramo {1}. No hay una conexión {2} entre {3} y {4} en el mapa local.',
+            [
+              route.trip.destination,
+              failed + 1,
+              surface,
+              _stopName(route, failed),
+              _stopName(route, failed + 1),
+            ],
+          ),
         );
         return;
       }
@@ -310,11 +323,11 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
     return Scaffold(
       key: const ValueKey('wrapped-setup-page'),
       appBar: AppBar(
-        title: const Text('Prepara tu Wrapped'),
+        title: Text(tr('Prepara tu Wrapped')),
         leading: IconButton(
           key: const ValueKey('setup-back'),
           onPressed: _cancel,
-          tooltip: 'Volver sin generar',
+          tooltip: tr('Volver sin generar'),
           icon: const Icon(Icons.arrow_back_rounded),
         ),
       ),
@@ -327,7 +340,7 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
               children: [
                 Text(
-                  'Revisa tus viajes y elige el transporte de cada tramo.',
+                  tr('Revisa tus viajes y elige el transporte de cada tramo.'),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.onSurfaceVariant,
                     height: 1.4,
@@ -340,7 +353,7 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
                       child: Semantics(
                         header: true,
                         child: Text(
-                          'Destinos',
+                          tr('Destinos'),
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w800,
                           ),
@@ -354,7 +367,7 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
                         minimumSize: const Size(56, 48),
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                       ),
-                      child: const Text('Todos'),
+                      child: Text(tr('Todos')),
                     ),
                     TextButton(
                       key: const ValueKey('destinations-none'),
@@ -363,7 +376,7 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
                         minimumSize: const Size(64, 48),
                         padding: const EdgeInsets.symmetric(horizontal: 10),
                       ),
-                      child: const Text('Ninguno'),
+                      child: Text(tr('Ninguno')),
                     ),
                   ],
                 ),
@@ -371,7 +384,7 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(
-                      'No hay viajes confirmados en ${widget.year}.',
+                      tr('No hay viajes confirmados en {0}.', [widget.year]),
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
@@ -396,7 +409,7 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
                   Semantics(
                     header: true,
                     child: Text(
-                      'Estilo',
+                      tr('Estilo'),
                       style: theme.textTheme.titleMedium?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
@@ -404,7 +417,9 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Toca una plantilla para elegirla. Solo la seleccionada se mueve.',
+                    tr(
+                      'Toca una plantilla para elegirla. Solo la seleccionada se mueve.',
+                    ),
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: colors.onSurfaceVariant,
                       height: 1.35,
@@ -481,19 +496,21 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
                   value: _remember,
                   onChanged: (value) =>
                       setState(() => _remember = value ?? false),
-                  title: const Text(
-                    'Recordar este estilo',
+                  title: Text(
+                    tr('Recordar este estilo'),
                     style: TextStyle(fontWeight: FontWeight.w700),
                   ),
-                  subtitle: const Text('Podrás cambiarlo en ajustes.'),
+                  subtitle: Text(tr('Podrás cambiarlo en ajustes.')),
                 ),
               if (!hasDestinations || _hasMissingTransport)
                 Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Text(
                     hasDestinations
-                        ? 'Elige el transporte de cada tramo seleccionado.'
-                        : 'Elige al menos un destino para generar tu vídeo.',
+                        ? tr('Elige el transporte de cada tramo seleccionado.')
+                        : tr(
+                            'Elige al menos un destino para generar tu vídeo.',
+                          ),
                     key: const ValueKey('setup-destinations-empty'),
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
@@ -526,7 +543,7 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
                 ),
                 icon: const Icon(Icons.movie_creation_outlined),
                 label: Text(
-                  _planning ? 'Comprobando rutas…' : 'Generar mi vídeo',
+                  _planning ? tr('Comprobando rutas…') : tr('Generar mi vídeo'),
                 ),
               ),
               const SizedBox(height: 6),
@@ -537,7 +554,7 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
                   minimumSize: const Size.fromHeight(48),
                 ),
                 icon: const Icon(Icons.close_rounded),
-                label: const Text('Volver sin generar'),
+                label: Text(tr('Volver sin generar')),
               ),
             ],
           ),
@@ -653,8 +670,8 @@ class _DestinationTile extends StatelessWidget {
                         : 'destination-transport-${trip.id}-${leg + 1}',
                   ),
                   tooltip: route.legCount == 1
-                      ? 'Transporte a ${trip.destination}'
-                      : 'Transporte del tramo ${leg + 1}',
+                      ? tr('Transporte a {0}', [trip.destination])
+                      : tr('Transporte del tramo {0}', [leg + 1]),
                   initialValue: transportFor(leg),
                   onSelected: (value) => onTransportChanged(leg, value),
                   itemBuilder: (context) => [
@@ -688,11 +705,16 @@ class _DestinationTile extends StatelessWidget {
                             children: [
                               if (route.legCount > 1)
                                 Text(
-                                  'Tramo ${leg + 1} · ${stopName(route, leg)} → ${stopName(route, leg + 1)}',
+                                  tr('Tramo {0} · {1} → {2}', [
+                                    leg + 1,
+                                    stopName(route, leg),
+                                    stopName(route, leg + 1),
+                                  ]),
                                   style: theme.textTheme.bodySmall,
                                 ),
                               Text(
-                                transportFor(leg)?.label ?? 'Elegir transporte',
+                                transportFor(leg)?.label ??
+                                    tr('Elegir transporte'),
                                 style: theme.textTheme.labelLarge?.copyWith(
                                   color: colors.primary,
                                 ),
@@ -747,15 +769,21 @@ class _StyleCard extends StatelessWidget {
       preview = GenericStylePreview(styleId: style.id, progress: .35);
     }
     final previewLabel = selected
-        ? (reduceMotion ? ' Vista previa pausada.' : ' Vista previa animada.')
+        ? (reduceMotion
+              ? tr(' Vista previa pausada.')
+              : tr(' Vista previa animada.'))
         : '';
     return Semantics(
       button: true,
       inMutuallyExclusiveGroup: true,
       selected: selected,
       onTap: onTap,
-      label:
-          'Estilo ${style.name}. ${style.description}${isDefault ? ' Tu estilo habitual.' : ''}$previewLabel',
+      label: tr('Estilo {0}. {1}{2}{3}', [
+        style.name,
+        style.description,
+        isDefault ? tr(' Tu estilo habitual.') : '',
+        previewLabel,
+      ]),
       child: ExcludeSemantics(
         child: Material(
           color: selected
@@ -853,7 +881,7 @@ class _StyleCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: Text(
-                        'Tu estilo habitual',
+                        tr('Tu estilo habitual'),
                         textAlign: TextAlign.center,
                         maxLines: 2,
                         style: theme.textTheme.labelSmall?.copyWith(

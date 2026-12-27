@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../../trips/trip.dart';
 import 'journey_track.dart' show wrapLongitude;
+import '../../l10n/tripply_strings.dart';
 
 class WorldMap {
   WorldMap._(this.land, this.coast);
@@ -52,7 +53,7 @@ class WorldMap {
       }
     }
     if (path.getBounds().isEmpty) {
-      throw const FormatException('El mapa no contiene datos de tierra.');
+      throw FormatException(tr('El mapa no contiene datos de tierra.'));
     }
     return WorldMap._(path, coast);
   }

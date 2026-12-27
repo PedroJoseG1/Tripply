@@ -11,6 +11,7 @@ import 'video/wrapped_video_options_store.dart';
 import 'wrapped_store.dart';
 import 'animation/passport_stamps_page.dart';
 import 'animation/wrapped_animation_page.dart';
+import '../l10n/tripply_strings.dart';
 
 class WrappedDetailPage extends StatefulWidget {
   const WrappedDetailPage({
@@ -42,13 +43,15 @@ class _WrappedDetailPageState extends State<WrappedDetailPage> {
       if (!mounted) return;
       setState(() => _saved = true);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Wrapped guardado en tu dispositivo.')),
+        SnackBar(content: Text(tr('Wrapped guardado en tu dispositivo.'))),
       );
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No se pudo guardar el Wrapped. Inténtalo de nuevo.'),
+          SnackBar(
+            content: Text(
+              tr('No se pudo guardar el Wrapped. Inténtalo de nuevo.'),
+            ),
           ),
         );
       }
@@ -190,7 +193,7 @@ class _WrappedDetailPageState extends State<WrappedDetailPage> {
                                     ),
                                     const SizedBox(height: 16),
                                     Text(
-                                      'Tu año en viajes',
+                                      tr('Tu año en viajes'),
                                       style: theme.textTheme.headlineMedium
                                           ?.copyWith(
                                             color: Colors.white,
@@ -199,7 +202,13 @@ class _WrappedDetailPageState extends State<WrappedDetailPage> {
                                     ),
                                     const SizedBox(height: 6),
                                     Text(
-                                      '${wrapped.trips.length} ${wrapped.trips.length == 1 ? 'viaje confirmado' : 'viajes confirmados'} · ${wrapped.photoCount} fotos',
+                                      tr('{0} {1} · {2} fotos', [
+                                        wrapped.trips.length,
+                                        wrapped.trips.length == 1
+                                            ? tr('viaje confirmado')
+                                            : tr('viajes confirmados'),
+                                        wrapped.photoCount,
+                                      ]),
                                       style: theme.textTheme.bodyLarge
                                           ?.copyWith(
                                             color: Colors.white.withValues(
@@ -224,8 +233,15 @@ class _WrappedDetailPageState extends State<WrappedDetailPage> {
                                         Expanded(
                                           child: Text(
                                             _saved
-                                                ? 'Guardado el ${localizations.formatCompactDate(wrapped.createdAt)}'
-                                                : 'Revisa tus viajes antes de guardar el Wrapped.',
+                                                ? tr('Guardado el {0}', [
+                                                    localizations
+                                                        .formatCompactDate(
+                                                          wrapped.createdAt,
+                                                        ),
+                                                  ])
+                                                : tr(
+                                                    'Revisa tus viajes antes de guardar el Wrapped.',
+                                                  ),
                                             style: theme.textTheme.bodySmall
                                                 ?.copyWith(
                                                   color: Colors.white
@@ -254,8 +270,8 @@ class _WrappedDetailPageState extends State<WrappedDetailPage> {
                                         Icons.play_circle_outline_rounded,
                                         size: 21,
                                       ),
-                                      label: const Text(
-                                        'Ver animación del viaje',
+                                      label: Text(
+                                        tr('Ver animación del viaje'),
                                       ),
                                       style: FilledButton.styleFrom(
                                         backgroundColor: Colors.white,
@@ -288,7 +304,7 @@ class _WrappedDetailPageState extends State<WrappedDetailPage> {
                                         Icons.style_rounded,
                                         size: 20,
                                       ),
-                                      label: const Text('Sellos de pasaporte'),
+                                      label: Text(tr('Sellos de pasaporte')),
                                       style: OutlinedButton.styleFrom(
                                         foregroundColor: Colors.white,
                                         side: BorderSide(
@@ -313,7 +329,7 @@ class _WrappedDetailPageState extends State<WrappedDetailPage> {
                         const SizedBox(height: 26),
                         _SectionHeader(
                           icon: Icons.route_rounded,
-                          title: 'Tu recorrido',
+                          title: tr('Tu recorrido'),
                         ),
                         const SizedBox(height: 12),
                       ],
@@ -334,7 +350,7 @@ class _WrappedDetailPageState extends State<WrappedDetailPage> {
                       minimumSize: const Size.fromHeight(52),
                     ),
                     icon: const Icon(Icons.check_circle_outline_rounded),
-                    label: const Text('Volver'),
+                    label: Text(tr('Volver')),
                   )
                 : FilledButton.icon(
                     onPressed: _saving ? null : _save,
@@ -350,7 +366,9 @@ class _WrappedDetailPageState extends State<WrappedDetailPage> {
                             ),
                           )
                         : const Icon(Icons.bookmark_add_outlined),
-                    label: Text(_saving ? 'Guardando…' : 'Guardar Wrapped'),
+                    label: Text(
+                      _saving ? tr('Guardando…') : tr('Guardar Wrapped'),
+                    ),
                   ),
           ),
         ),
@@ -493,7 +511,7 @@ class _WrappedTripCard extends StatelessWidget {
                             const SizedBox(width: 5),
                             Expanded(
                               child: Text(
-                                'Desde ${trip.origin}',
+                                tr('Desde {0}', [trip.origin]),
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: colors.onSurfaceVariant,
                                 ),

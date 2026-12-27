@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../theme/tripply_empty_state.dart';
 import '../../theme/tripply_motion.dart';
 import '../gallery_service.dart';
+import '../../l10n/tripply_strings.dart';
 
 class GalleryScanCard extends StatelessWidget {
   const GalleryScanCard({
@@ -62,12 +63,12 @@ class GalleryScanCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Detectar viajes',
+                          tr('Detectar viajes'),
                           style: theme.textTheme.titleLarge,
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'A partir de tu galería',
+                          tr('A partir de tu galería'),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.onSurfaceVariant,
                             fontWeight: FontWeight.w500,
@@ -80,7 +81,9 @@ class GalleryScanCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                'Tus fotos y viajes se analizan y guardan solo en tu dispositivo. Para identificar destinos, el teléfono puede consultar nombres de lugares por Internet.',
+                tr(
+                  'Tus fotos y viajes se analizan y guardan solo en tu dispositivo. Para identificar destinos, el teléfono puede consultar nombres de lugares por Internet.',
+                ),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.onSurfaceVariant,
                   height: 1.45,
@@ -95,8 +98,8 @@ class GalleryScanCard extends StatelessWidget {
                 icon: const Icon(Icons.photo_library_rounded),
                 label: Text(
                   scanResult == null
-                      ? 'Acceder a la galería'
-                      : 'Volver a analizar',
+                      ? tr('Acceder a la galería')
+                      : tr('Volver a analizar'),
                 ),
               ),
               AnimatedSize(
@@ -114,7 +117,7 @@ class GalleryScanCard extends StatelessWidget {
                               child: LinearProgressIndicator(
                                 value: progress.value,
                                 minHeight: 6,
-                                semanticsLabel: 'Progreso del análisis',
+                                semanticsLabel: tr('Progreso del análisis'),
                               ),
                             ),
                             const SizedBox(height: 10),
@@ -142,7 +145,7 @@ class GalleryScanCard extends StatelessWidget {
                                 alignment: Alignment.centerRight,
                                 child: TextButton(
                                   onPressed: onCancel,
-                                  child: const Text('Cancelar análisis'),
+                                  child: Text(tr('Cancelar análisis')),
                                 ),
                               ),
                           ],
@@ -158,7 +161,7 @@ class GalleryScanCard extends StatelessWidget {
                                 status ??
                                 (
                                   icon: Icons.info_outline_rounded,
-                                  title: 'Resultado del análisis',
+                                  title: tr('Resultado del análisis'),
                                 );
                             final needsSettings =
                                 result.access != GalleryAccess.full ||
@@ -169,9 +172,9 @@ class GalleryScanCard extends StatelessWidget {
                               compact: true,
                               icon: state.icon,
                               title: state.title,
-                              message: summary ?? 'Análisis completado.',
+                              message: summary ?? tr('Análisis completado.'),
                               actionLabel: needsSettings
-                                  ? 'Abrir Ajustes'
+                                  ? tr('Abrir Ajustes')
                                   : null,
                               onAction: needsSettings && !busy
                                   ? onOpenSettings

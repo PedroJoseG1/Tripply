@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/tripply_theme.dart';
+import '../../l10n/tripply_strings.dart';
 
 class HomeHeroCard extends StatelessWidget {
   const HomeHeroCard({
@@ -118,7 +119,7 @@ class HomeHeroCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 Text(
-                  'Tus recuerdos de viaje',
+                  tr('Tus recuerdos de viaje'),
                   style: theme.textTheme.headlineSmall?.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
@@ -126,7 +127,9 @@ class HomeHeroCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Encuentra los viajes de tus fotos o añade los que recuerdes.',
+                  tr(
+                    'Encuentra los viajes de tus fotos o añade los que recuerdes.',
+                  ),
                   style: theme.textTheme.bodyLarge?.copyWith(
                     color: Colors.white.withValues(alpha: .88),
                     height: 1.4,
@@ -140,7 +143,7 @@ class HomeHeroCard extends StatelessWidget {
                     FilledButton.icon(
                       onPressed: busy ? null : onGenerate,
                       icon: const Icon(Icons.auto_awesome_rounded, size: 19),
-                      label: const Text('Generar Wrapped'),
+                      label: Text(tr('Generar Wrapped')),
                       style: FilledButton.styleFrom(
                         backgroundColor: Colors.white,
                         foregroundColor: TripplyPalette.deepEmber,
@@ -163,7 +166,7 @@ class HomeHeroCard extends StatelessWidget {
                     OutlinedButton.icon(
                       onPressed: busy ? null : onChooseYear,
                       icon: const Icon(Icons.edit_calendar_outlined, size: 19),
-                      label: const Text('Cambiar año'),
+                      label: Text(tr('Cambiar año')),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: Colors.white,
                         disabledForegroundColor: Colors.white54,
@@ -190,17 +193,19 @@ class HomeHeroCard extends StatelessWidget {
                   children: [
                     _HomeStatPill(
                       icon: Icons.today_rounded,
-                      label: isCurrentYear ? 'Año actual' : 'Año seleccionado',
+                      label: isCurrentYear
+                          ? tr('Año actual')
+                          : tr('Año seleccionado'),
                     ),
                     _HomeStatPill(
                       icon: Icons.luggage_rounded,
                       label:
-                          '$savedCount ${savedCount == 1 ? 'viaje confirmado' : 'viajes confirmados'}',
+                          '$savedCount ${savedCount == 1 ? tr('viaje confirmado') : tr('viajes confirmados')}',
                     ),
                     _HomeStatPill(
                       icon: Icons.photo_library_rounded,
                       label:
-                          '$photoCount ${photoCount == 1 ? 'foto' : 'fotos'}',
+                          '$photoCount ${photoCount == 1 ? tr('foto') : tr('fotos')}',
                     ),
                   ],
                 ),

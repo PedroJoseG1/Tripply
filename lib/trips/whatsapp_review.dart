@@ -6,6 +6,7 @@ import 'photo_thumbnail.dart';
 import 'trip.dart';
 import 'trip_detector.dart';
 import 'whatsapp_correlation.dart';
+import '../l10n/tripply_strings.dart';
 
 class WhatsAppReview extends StatefulWidget {
   const WhatsAppReview({
@@ -32,7 +33,7 @@ class _WhatsAppReviewState extends State<WhatsAppReview> {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Revisar fotos de WhatsApp')),
+      appBar: AppBar(title: Text(tr('Revisar fotos de WhatsApp'))),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -48,7 +49,9 @@ class _WhatsAppReviewState extends State<WhatsAppReview> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Estas fotos coinciden con las fechas del viaje. La fecha de WhatsApp puede ser la de envío. Confirma la ubicación si reconoces la foto.',
+                  tr(
+                    'Estas fotos coinciden con las fechas del viaje. La fecha de WhatsApp puede ser la de envío. Confirma la ubicación si reconoces la foto.',
+                  ),
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: colors.onSurfaceVariant,
                     height: 1.45,
@@ -79,7 +82,9 @@ class _WhatsAppReviewState extends State<WhatsAppReview> {
                   minimumSize: const Size.fromHeight(54),
                 ),
                 icon: const Icon(Icons.check_circle_outline_rounded, size: 20),
-                label: Text('Guardar confirmaciones (${_confirmed.length})'),
+                label: Text(
+                  tr('Guardar confirmaciones ({0})', [_confirmed.length]),
+                ),
               ),
             ),
           ),
@@ -143,8 +148,8 @@ class _WhatsAppReviewState extends State<WhatsAppReview> {
             const SizedBox(height: 14),
             Text(
               locations.length == 1
-                  ? 'Ubicación propuesta'
-                  : 'Selecciona la ubicación',
+                  ? tr('Ubicación propuesta')
+                  : tr('Selecciona la ubicación'),
               style: theme.textTheme.labelLarge?.copyWith(
                 color: colors.onSurfaceVariant,
                 fontWeight: FontWeight.w600,
@@ -190,7 +195,7 @@ class _WhatsAppReviewState extends State<WhatsAppReview> {
                   () => _confirmed.removeWhere((item) => item.id == photo.id),
                 ),
                 icon: const Icon(Icons.undo_rounded, size: 18),
-                label: const Text('Deshacer confirmación'),
+                label: Text(tr('Deshacer confirmación')),
               )
             else
               SizedBox(
@@ -208,7 +213,7 @@ class _WhatsAppReviewState extends State<WhatsAppReview> {
                           ),
                         ),
                   icon: const Icon(Icons.check_rounded, size: 19),
-                  label: const Text('Confirmar ubicación'),
+                  label: Text(tr('Confirmar ubicación')),
                 ),
               ),
           ],

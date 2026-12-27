@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 
 import 'audio_track_pcm.dart';
+import '../../l10n/tripply_strings.dart';
 
 class LocalMusicDecodeException implements Exception {
   const LocalMusicDecodeException(this.message);
@@ -32,24 +33,24 @@ class LocalMusicDecoder {
       });
     } on PlatformException catch (error) {
       throw LocalMusicDecodeException(
-        error.message ?? 'No se pudo leer el archivo de audio.',
+        error.message ?? tr('No se pudo leer el archivo de audio.'),
       );
     } on MissingPluginException {
-      throw const LocalMusicDecodeException(
-        'La lectura de audio no está disponible en este dispositivo.',
+      throw LocalMusicDecodeException(
+        tr('La lectura de audio no está disponible en este dispositivo.'),
       );
     }
     if (result is! Map) {
-      throw const LocalMusicDecodeException(
-        'La lectura de audio devolvió un resultado no válido.',
+      throw LocalMusicDecodeException(
+        tr('La lectura de audio devolvió un resultado no válido.'),
       );
     }
     final sampleRate = result['sampleRate'];
     final channels = result['channels'];
     final pcm = result['pcm'];
     if (sampleRate is! num || channels is! num || pcm is! Uint8List) {
-      throw const LocalMusicDecodeException(
-        'La lectura de audio devolvió datos incompletos.',
+      throw LocalMusicDecodeException(
+        tr('La lectura de audio devolvió datos incompletos.'),
       );
     }
     final rate = sampleRate.toInt();
@@ -60,8 +61,8 @@ class LocalMusicDecoder {
         channelCount > 8 ||
         pcm.isEmpty ||
         pcm.length % (channelCount * 2) != 0) {
-      throw const LocalMusicDecodeException(
-        'El formato de audio no es compatible.',
+      throw LocalMusicDecodeException(
+        tr('El formato de audio no es compatible.'),
       );
     }
     return DecodedAudio(sampleRate: rate, channels: channelCount, pcm16: pcm);

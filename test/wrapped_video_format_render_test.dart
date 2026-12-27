@@ -125,6 +125,13 @@ void main() {
         expect(renderer.height, 1080);
         final bytes = await _renderToBytes(renderer);
         expect(bytes.length, 1080 * 1080 * 4);
+        final revision = renderer.revision;
+        renderer.showWatermark = false;
+        expect(renderer.revision, greaterThan(revision));
+        final clean = await _renderToBytes(renderer);
+        expect(clean, isNot(equals(bytes)));
+        renderer.showWatermark = true;
+        expect(await _renderToBytes(renderer), equals(bytes));
       });
     } finally {
       renderer.dispose();

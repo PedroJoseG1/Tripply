@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'detection_settings.dart';
 import 'place_resolver.dart';
 import 'trip.dart';
+import '../l10n/tripply_strings.dart';
 
 /// Compact sheet to confirm/change the habitual home and its radius.
 class DetectionSettingsSheet extends StatefulWidget {
@@ -56,8 +57,9 @@ class _DetectionSettingsSheetState extends State<DetectionSettingsSheet> {
       if (!mounted) return;
       if (point == null) {
         setState(
-          () => _error =
-              'No se encontró esa localidad. Prueba con ciudad y país.',
+          () => _error = tr(
+            'No se encontró esa localidad. Prueba con ciudad y país.',
+          ),
         );
       } else {
         setState(() {
@@ -67,7 +69,7 @@ class _DetectionSettingsSheetState extends State<DetectionSettingsSheet> {
       }
     } catch (_) {
       if (mounted) {
-        setState(() => _error = 'No se pudo buscar la localidad.');
+        setState(() => _error = tr('No se pudo buscar la localidad.'));
       }
     } finally {
       if (mounted) setState(() => _searching = false);
@@ -101,7 +103,7 @@ class _DetectionSettingsSheetState extends State<DetectionSettingsSheet> {
     final homeLabel =
         _homeLabel ??
         (_homePoint == null
-            ? 'Se detectará automáticamente'
+            ? tr('Se detectará automáticamente')
             : _homePoint!.label);
     return Padding(
       padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
@@ -116,7 +118,7 @@ class _DetectionSettingsSheetState extends State<DetectionSettingsSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Ubicación habitual',
+                      tr('Ubicación habitual'),
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
@@ -124,13 +126,15 @@ class _DetectionSettingsSheetState extends State<DetectionSettingsSheet> {
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    tooltip: 'Cerrar',
+                    tooltip: tr('Cerrar'),
                     icon: const Icon(Icons.close_rounded),
                   ),
                 ],
               ),
               Text(
-                'Lo que esté dentro de este radio no se considera viaje. La casa manual siempre tiene prioridad.',
+                tr(
+                  'Lo que esté dentro de este radio no se considera viaje. La casa manual siempre tiene prioridad.',
+                ),
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.onSurfaceVariant,
                   height: 1.4,
@@ -153,7 +157,7 @@ class _DetectionSettingsSheetState extends State<DetectionSettingsSheet> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Casa actual',
+                            tr('Casa actual'),
                             style: theme.textTheme.labelSmall?.copyWith(
                               color: colors.onSurfaceVariant,
                               fontWeight: FontWeight.w700,
@@ -172,7 +176,7 @@ class _DetectionSettingsSheetState extends State<DetectionSettingsSheet> {
                     if (_homePoint != null)
                       TextButton(
                         onPressed: _useAutomatic,
-                        child: const Text('Automática'),
+                        child: Text(tr('Automática')),
                       ),
                   ],
                 ),
@@ -183,12 +187,12 @@ class _DetectionSettingsSheetState extends State<DetectionSettingsSheet> {
                 textInputAction: TextInputAction.search,
                 onSubmitted: (_) => _search(),
                 decoration: InputDecoration(
-                  labelText: 'Buscar localidad',
-                  hintText: 'Ej. Madrid, España',
+                  labelText: tr('Buscar localidad'),
+                  hintText: tr('Ej. Madrid, España'),
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: IconButton(
                     onPressed: _searching ? null : _search,
-                    tooltip: 'Buscar',
+                    tooltip: tr('Buscar'),
                     icon: _searching
                         ? const SizedBox.square(
                             dimension: 18,
@@ -214,7 +218,9 @@ class _DetectionSettingsSheetState extends State<DetectionSettingsSheet> {
                   onPressed: _useDetected,
                   icon: const Icon(Icons.my_location_rounded, size: 18),
                   label: Text(
-                    'Usar detectada: ${widget.detectedHomeLabel ?? widget.detectedHome!.label}',
+                    tr('Usar detectada: {0}', [
+                      widget.detectedHomeLabel ?? widget.detectedHome!.label,
+                    ]),
                   ),
                 ),
               ],
@@ -222,7 +228,7 @@ class _DetectionSettingsSheetState extends State<DetectionSettingsSheet> {
               Row(
                 children: [
                   Text(
-                    'Radio de casa',
+                    tr('Radio de casa'),
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -264,7 +270,7 @@ class _DetectionSettingsSheetState extends State<DetectionSettingsSheet> {
                   minimumSize: const Size.fromHeight(50),
                 ),
                 icon: const Icon(Icons.check_rounded),
-                label: const Text('Guardar y recalcular'),
+                label: Text(tr('Guardar y recalcular')),
               ),
             ],
           ),

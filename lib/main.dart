@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'ads/admob_service.dart';
+import 'l10n/tripply_strings.dart';
 import 'theme/tripply_theme.dart';
 import 'trips/gallery_service.dart';
 import 'trips/trip_home_page.dart';
 import 'trips/trip_store.dart';
 import 'onboarding/onboarding_gate.dart';
 import 'onboarding/onboarding_store.dart';
+import 'wrapped/video/watermark_purchase.dart';
 import 'wrapped/video/wrapped_video_options_store.dart';
 import 'wrapped/video/wrapped_video_preferences.dart';
 import 'wrapped/wrapped_store.dart';
@@ -17,8 +19,11 @@ import 'timeline/timeline_store.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  unawaited(AdMobService.initialize());
+  unawaited(WatermarkPurchase.instance.initialize());
   runApp(const TripplyApp());
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(AdMobService.initialize());
+  });
 }
 
 class TripplyApp extends StatelessWidget {
@@ -46,8 +51,8 @@ class TripplyApp extends StatelessWidget {
     return MaterialApp(
       title: 'Tripply',
       debugShowCheckedModeBanner: false,
-      locale: const Locale('es'),
-      supportedLocales: const [Locale('es')],
+      supportedLocales: TripplyLanguages.supported,
+      localeListResolutionCallback: TripplyLanguages.resolve,
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: TripplyTheme.light,
       darkTheme: TripplyTheme.dark,

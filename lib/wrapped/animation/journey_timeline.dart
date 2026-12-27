@@ -10,6 +10,7 @@ import 'globe_flight.dart';
 import 'local_transport_planner.dart';
 import 'terrain_router.dart';
 import 'world_map.dart';
+import '../../l10n/tripply_strings.dart';
 
 export 'journey_track.dart' show wrapLongitude;
 
@@ -228,7 +229,7 @@ class JourneyScene {
   }
 
   String stopLabel(int? index) =>
-      index == null ? 'Recuerdos del viaje' : route.stopLabel(index);
+      index == null ? tr('Recuerdos del viaje') : route.stopLabel(index);
 }
 
 enum JourneyMomentKind { cover, timeline, route, destination, stats }
@@ -380,7 +381,7 @@ class JourneyTimeline {
   ) {
     final total = duration.inMicroseconds;
     if (moments.isEmpty || total <= 0) {
-      throw StateError('El Wrapped no contiene viajes.');
+      throw StateError(tr('El Wrapped no contiene viajes.'));
     }
     final position = normalizedTime.clamp(0.0, 1.0) * total;
     var index = moments.length - 1;
@@ -405,7 +406,9 @@ class JourneyTimeline {
     WorldMap map,
   ) {
     final routes = buildTripRoutes(wrapped);
-    if (routes.isEmpty) throw ArgumentError('El Wrapped no contiene viajes.');
+    if (routes.isEmpty) {
+      throw ArgumentError(tr('El Wrapped no contiene viajes.'));
+    }
     final photoLimit = photoLimitFor(routes.length);
 
     final drafts = <_MomentDraft>[

@@ -5,6 +5,7 @@ import '../theme/tripply_theme.dart';
 import '../trips/photo_thumbnail.dart';
 import '../trips/trip.dart';
 import 'local_place_resolver.dart';
+import '../l10n/tripply_strings.dart';
 
 class TimelineReviewPage extends StatefulWidget {
   const TimelineReviewPage({
@@ -66,7 +67,7 @@ class _TimelineReviewPageState extends State<TimelineReviewPage> {
     final colors = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
     return Scaffold(
-      appBar: AppBar(title: const Text('Revisar Cronología')),
+      appBar: AppBar(title: Text(tr('Revisar Cronología'))),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -128,7 +129,9 @@ class _TimelineReviewPageState extends State<TimelineReviewPage> {
                               ),
                               const SizedBox(height: 14),
                               Text(
-                                'Las ubicaciones se han estimado a partir de las fechas de la Cronología. Desmarca cualquier fotografía que no corresponda al lugar propuesto.',
+                                tr(
+                                  'Las ubicaciones se han estimado a partir de las fechas de la Cronología. Desmarca cualquier fotografía que no corresponda al lugar propuesto.',
+                                ),
                                 style: theme.textTheme.bodyMedium?.copyWith(
                                   color: isDark
                                       ? colors.onSurfaceVariant
@@ -151,7 +154,13 @@ class _TimelineReviewPageState extends State<TimelineReviewPage> {
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: Text(
-                                      '${_selected.length} de ${widget.photos.length} ${widget.photos.length == 1 ? 'foto seleccionada' : 'fotos seleccionadas'}',
+                                      tr('{0} de {1} {2}', [
+                                        _selected.length,
+                                        widget.photos.length,
+                                        widget.photos.length == 1
+                                            ? tr('foto seleccionada')
+                                            : tr('fotos seleccionadas'),
+                                      ]),
                                       style: theme.textTheme.labelMedium
                                           ?.copyWith(
                                             color: isDark
@@ -173,7 +182,7 @@ class _TimelineReviewPageState extends State<TimelineReviewPage> {
                                           : TripplyPalette.ember,
                                       visualDensity: VisualDensity.compact,
                                     ),
-                                    child: const Text('Todas'),
+                                    child: Text(tr('Todas')),
                                   ),
                                   TextButton(
                                     onPressed: _selected.isEmpty
@@ -185,7 +194,7 @@ class _TimelineReviewPageState extends State<TimelineReviewPage> {
                                           : TripplyPalette.ember,
                                       visualDensity: VisualDensity.compact,
                                     ),
-                                    child: const Text('Ninguna'),
+                                    child: Text(tr('Ninguna')),
                                   ),
                                 ],
                               ),
@@ -370,7 +379,10 @@ class _TimelineReviewPageState extends State<TimelineReviewPage> {
                 ),
                 icon: const Icon(Icons.check_circle_outline_rounded, size: 20),
                 label: Text(
-                  'Confirmar ${_selected.length} ${_selected.length == 1 ? 'foto' : 'fotos'}',
+                  tr('Confirmar {0} {1}', [
+                    _selected.length,
+                    _selected.length == 1 ? tr('foto') : tr('fotos'),
+                  ]),
                 ),
               ),
             ),

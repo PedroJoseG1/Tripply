@@ -1051,6 +1051,12 @@ h1 {
   color: var(--text);
 }
 
+.privacy-strip a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .privacy-icon {
   display: grid;
   place-items: center;

@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 
 import '../ads/ad_banner.dart';
+import '../ads/admob_service.dart';
 import 'detection_settings.dart';
 import 'detection_settings_sheet.dart';
 import 'gallery_service.dart';
@@ -38,6 +39,7 @@ import '../timeline/timeline_history.dart';
 import '../timeline/timeline_store.dart';
 import '../timeline/timeline_photo_association.dart';
 import '../timeline/timeline_review_page.dart';
+import '../l10n/tripply_strings.dart';
 
 class TripHomePage extends StatefulWidget {
   const TripHomePage({
@@ -315,7 +317,7 @@ class _TripHomePageState extends State<TripHomePage> {
       });
       changed = true;
       _message(
-        'Cronología importada. Se relacionará con las fotos de la galería.',
+        tr('Cronología importada. Se relacionará con las fotos de la galería.'),
       );
     } on MissingPluginException {
       // The share channel is Android-only and is absent in widget tests.
@@ -324,7 +326,9 @@ class _TripHomePageState extends State<TripHomePage> {
     } catch (_) {
       if (mounted) {
         _message(
-          'No se pudo importar la Cronología. Comprueba que el archivo sea válido.',
+          tr(
+            'No se pudo importar la Cronología. Comprueba que el archivo sea válido.',
+          ),
         );
       }
     } finally {
@@ -338,18 +342,20 @@ class _TripHomePageState extends State<TripHomePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('¿Quitar la Cronología?'),
-        content: const Text(
-          'Se eliminará la copia local del historial importado. Los viajes y Wrappeds que ya confirmaste seguirán disponibles.',
+        title: Text(tr('¿Quitar la Cronología?')),
+        content: Text(
+          tr(
+            'Se eliminará la copia local del historial importado. Los viajes y Wrappeds que ya confirmaste seguirán disponibles.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
+            child: Text(tr('Cancelar')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Quitar'),
+            child: Text(tr('Quitar')),
           ),
         ],
       ),
@@ -365,7 +371,7 @@ class _TripHomePageState extends State<TripHomePage> {
         _scanResult = null;
       });
     } catch (_) {
-      if (mounted) _message('No se pudo quitar la Cronología.');
+      if (mounted) _message(tr('No se pudo quitar la Cronología.'));
     } finally {
       if (mounted) setState(() => _importingTimeline = false);
     }
@@ -376,44 +382,54 @@ class _TripHomePageState extends State<TripHomePage> {
     final openSettings = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Descarga tu Cronología'),
+        title: Text(tr('Descarga tu Cronología')),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Descarga tu historial de Google Maps para localizar las fotos que no tienen GPS.',
+              Text(
+                tr(
+                  'Descarga tu historial de Google Maps para localizar las fotos que no tienen GPS.',
+                ),
               ),
               const SizedBox(height: 16),
               Text(
                 android
-                    ? '1. Abre los ajustes de Google. Si es necesario, entra en Ubicación → Servicios de ubicación → Cronología.'
-                    : '1. Abre Google Maps → perfil → Ajustes → Ubicación y privacidad.',
+                    ? tr(
+                        '1. Abre los ajustes de Google. Si es necesario, entra en Ubicación → Servicios de ubicación → Cronología.',
+                      )
+                    : tr(
+                        '1. Abre Google Maps → perfil → Ajustes → Ubicación y privacidad.',
+                      ),
               ),
               const SizedBox(height: 12),
-              const Text('2. Pulsa Exportar datos de la Cronología.'),
+              Text(tr('2. Pulsa Exportar datos de la Cronología.')),
               const SizedBox(height: 12),
               Text(
                 android
-                    ? '3. Comparte el archivo con Tripply. El análisis de tus fotos comenzará automáticamente.'
-                    : '3. Guarda el archivo en Archivos e impórtalo desde Tripply.',
+                    ? tr(
+                        '3. Comparte el archivo con Tripply. El análisis de tus fotos comenzará automáticamente.',
+                      )
+                    : tr(
+                        '3. Guarda el archivo en Archivos e impórtalo desde Tripply.',
+                      ),
               ),
               const SizedBox(height: 16),
-              const Text('Tus datos se procesan y guardan en tu dispositivo.'),
+              Text(tr('Tus datos se procesan y guardan en tu dispositivo.')),
             ],
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text(android ? 'Cerrar' : 'Entendido'),
+            child: Text(android ? tr('Cerrar') : tr('Entendido')),
           ),
           if (android)
             FilledButton.icon(
               onPressed: () => Navigator.pop(context, true),
               icon: const Icon(Icons.settings_outlined),
-              label: const Text('Abrir ajustes de Google'),
+              label: Text(tr('Abrir ajustes de Google')),
             ),
         ],
       ),
@@ -431,7 +447,7 @@ class _TripHomePageState extends State<TripHomePage> {
     }
     if (mounted) {
       _message(
-        'Abre Ajustes → Ubicación → Servicios de ubicación → Cronología.',
+        tr('Abre Ajustes → Ubicación → Servicios de ubicación → Cronología.'),
       );
     }
   }
@@ -467,7 +483,7 @@ class _TripHomePageState extends State<TripHomePage> {
     if (_scanResult != null && _scanResult!.access != GalleryAccess.denied) {
       await _scan();
     } else {
-      _message('Ubicación habitual guardada.');
+      _message(tr('Ubicación habitual guardada.'));
     }
   }
 
@@ -500,7 +516,7 @@ class _TripHomePageState extends State<TripHomePage> {
     _cancelRequested = false;
     setState(() {
       _scanning = true;
-      _progress = const GalleryProgress('Solicitando acceso a la galería.', 0);
+      _progress = GalleryProgress(tr('Solicitando acceso a la galería.'), 0);
     });
     try {
       final result = await _gallery.scan(
@@ -564,16 +580,21 @@ class _TripHomePageState extends State<TripHomePage> {
       if (autoSaved > 0 && mounted) {
         _message(
           autoSaved == 1
-              ? '1 viaje con confianza alta se ha guardado automáticamente.'
-              : '$autoSaved viajes con confianza alta se han guardado automáticamente.',
+              ? tr('1 viaje con confianza alta se ha guardado automáticamente.')
+              : tr(
+                  '{0} viajes con confianza alta se han guardado automáticamente.',
+                  [autoSaved],
+                ),
         );
       }
     } on GalleryScanCancelled {
-      if (mounted) _message('Análisis cancelado.');
+      if (mounted) _message(tr('Análisis cancelado.'));
     } catch (_) {
       if (mounted) {
         _message(
-          'No se pudo analizar la galería. Puedes reintentarlo o añadir un viaje manualmente.',
+          tr(
+            'No se pudo analizar la galería. Puedes reintentarlo o añadir un viaje manualmente.',
+          ),
         );
       }
     } finally {
@@ -592,7 +613,7 @@ class _TripHomePageState extends State<TripHomePage> {
     setState(() => _suggestions.removeWhere((item) => item.id == trip.id));
     if (await _saveTrips([..._trips, trip]) && mounted) {
       await _persistDetectionSettings(nextSettings);
-      if (mounted) _message('Viaje guardado.');
+      if (mounted) _message(tr('Viaje guardado.'));
     }
   }
 
@@ -619,7 +640,7 @@ class _TripHomePageState extends State<TripHomePage> {
     setState(() => _suggestions.removeWhere((item) => item.id == trip.id));
     if (await _saveTrips([..._trips, updated]) && mounted) {
       await _persistDetectionSettings(_detectionSettings.accept(trip));
-      if (mounted) _message('Viaje guardado.');
+      if (mounted) _message(tr('Viaje guardado.'));
     }
   }
 
@@ -628,7 +649,7 @@ class _TripHomePageState extends State<TripHomePage> {
     final nextSettings = _detectionSettings.reject(trip);
     setState(() => _suggestions.removeWhere((item) => item.id == trip.id));
     await _persistDetectionSettings(nextSettings);
-    if (mounted) _message('No se volverá a proponer este viaje.');
+    if (mounted) _message(tr('No se volverá a proponer este viaje.'));
   }
 
   Future<void> _quickEditTrip(Trip trip, {bool suggestion = false}) async {
@@ -642,7 +663,7 @@ class _TripHomePageState extends State<TripHomePage> {
             _trips.where((item) => item.id != trip.id).toList(),
           ) &&
           mounted) {
-        _message('Viaje eliminado.');
+        _message(tr('Viaje eliminado.'));
       }
       return;
     }
@@ -652,14 +673,14 @@ class _TripHomePageState extends State<TripHomePage> {
       setState(() => _suggestions.removeWhere((item) => item.id == trip.id));
       if (await _saveTrips([..._trips, updated]) && mounted) {
         await _persistDetectionSettings(nextSettings);
-        if (mounted) _message('Viaje guardado.');
+        if (mounted) _message(tr('Viaje guardado.'));
       }
     } else if (await _saveTrips([
           for (final item in _trips) item.id == updated.id ? updated : item,
         ]) &&
         mounted) {
       await _persistDetectionSettings(nextSettings);
-      if (mounted) _message('Viaje corregido.');
+      if (mounted) _message(tr('Viaje corregido.'));
     }
   }
 
@@ -683,12 +704,21 @@ class _TripHomePageState extends State<TripHomePage> {
     if (start.year == end.year &&
         start.month == end.month &&
         start.day == end.day) {
-      return 'el ${start.day} de ${months[start.month - 1]}';
+      return tr('el {0} de {1}', [start.day, tr(months[start.month - 1])]);
     }
     if (start.year == end.year && start.month == end.month) {
-      return 'del ${start.day} al ${end.day} de ${months[start.month - 1]}';
+      return tr('del {0} al {1} de {2}', [
+        start.day,
+        end.day,
+        tr(months[start.month - 1]),
+      ]);
     }
-    return 'del ${start.day} de ${months[start.month - 1]} al ${end.day} de ${months[end.month - 1]}';
+    return tr('del {0} de {1} al {2} de {3}', [
+      start.day,
+      tr(months[start.month - 1]),
+      end.day,
+      tr(months[end.month - 1]),
+    ]);
   }
 
   Future<void> _reviewTimelineForProposal(Trip trip) async {
@@ -711,7 +741,9 @@ class _TripHomePageState extends State<TripHomePage> {
     setState(() => _suggestions.removeWhere((item) => item.id == trip.id));
     if (await _saveTrips([..._trips, updated]) && mounted) {
       await _persistDetectionSettings(_detectionSettings.accept(trip));
-      if (mounted) _message('${chosen.length} fotos añadidas al viaje.');
+      if (mounted) {
+        _message(tr('{0} fotos añadidas al viaje.', [chosen.length]));
+      }
     }
   }
 
@@ -731,7 +763,7 @@ class _TripHomePageState extends State<TripHomePage> {
       return true;
     } catch (_) {
       if (mounted) {
-        _message('No se pudieron guardar los viajes. Inténtalo de nuevo.');
+        _message(tr('No se pudieron guardar los viajes. Inténtalo de nuevo.'));
       }
       return false;
     } finally {
@@ -752,13 +784,13 @@ class _TripHomePageState extends State<TripHomePage> {
         setState(
           () => _suggestions.removeWhere((item) => item.id == result.id),
         );
-        _message('Viaje guardado.');
+        _message(tr('Viaje guardado.'));
       }
       return;
     }
     final updated = _trips.where((item) => item.id != result.id).toList()
       ..add(result);
-    if (await _saveTrips(updated) && mounted) _message('Viaje guardado.');
+    if (await _saveTrips(updated) && mounted) _message(tr('Viaje guardado.'));
   }
 
   Future<void> _editPhotos(Trip trip, {bool suggestion = false}) async {
@@ -775,7 +807,7 @@ class _TripHomePageState extends State<TripHomePage> {
     final next = [
       for (final item in _trips) item.id == updated.id ? updated : item,
     ];
-    if (await _saveTrips(next) && mounted) _message('Fotos actualizadas.');
+    if (await _saveTrips(next) && mounted) _message(tr('Fotos actualizadas.'));
   }
 
   Future<void> _import(List<Trip> trips) async {
@@ -785,8 +817,8 @@ class _TripHomePageState extends State<TripHomePage> {
       setState(() => _suggestions.removeWhere((trip) => ids.contains(trip.id)));
       _message(
         trips.length == 1
-            ? 'Viaje guardado.'
-            : '${trips.length} viajes guardados.',
+            ? tr('Viaje guardado.')
+            : tr('{0} viajes guardados.', [trips.length]),
       );
     }
   }
@@ -796,16 +828,16 @@ class _TripHomePageState extends State<TripHomePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('¿Eliminar viaje?'),
+        title: Text(tr('¿Eliminar viaje?')),
         content: Text(trip.destination),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
+            child: Text(tr('Cancelar')),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Eliminar'),
+            child: Text(tr('Eliminar')),
           ),
         ],
       ),
@@ -840,7 +872,7 @@ class _TripHomePageState extends State<TripHomePage> {
           _trips.map((item) => item.id == trip.id ? updated : item).toList(),
         ) &&
         mounted) {
-      _message('${result.length} fotos de WhatsApp confirmadas.');
+      _message(tr('{0} fotos de WhatsApp confirmadas.', [result.length]));
     }
   }
 
@@ -899,7 +931,7 @@ class _TripHomePageState extends State<TripHomePage> {
           (item) => item.allPhotoIds.any(ids.contains),
         ),
       );
-      _message('${chosen.length} fotos asociadas mediante Cronología.');
+      _message(tr('{0} fotos asociadas mediante Cronología.', [chosen.length]));
     }
   }
 
@@ -928,18 +960,24 @@ class _TripHomePageState extends State<TripHomePage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text('¿Añadir fotos de ${updated.albumName}?'),
+        title: Text(tr('¿Añadir fotos de {0}?', [updated.albumName])),
         content: Text(
-          'Se asociarán ${updated.allPhotoIds.length - saved.allPhotoIds.length} fotos al viaje ${saved.destination}. Revisa que el álbum corresponde a este viaje.',
+          tr(
+            'Se asociarán {0} fotos al viaje {1}. Revisa que el álbum corresponde a este viaje.',
+            [
+              updated.allPhotoIds.length - saved.allPhotoIds.length,
+              saved.destination,
+            ],
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancelar'),
+            child: Text(tr('Cancelar')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Confirmar álbum'),
+            child: Text(tr('Confirmar álbum')),
           ),
         ],
       ),
@@ -1011,7 +1049,7 @@ class _TripHomePageState extends State<TripHomePage> {
         actions: [
           IconButton(
             onPressed: _busy ? null : _openDetectionSettings,
-            tooltip: 'Ubicación habitual',
+            tooltip: tr('Ubicación habitual'),
             icon: const Icon(Icons.home_work_outlined),
           ),
           Padding(
@@ -1019,7 +1057,7 @@ class _TripHomePageState extends State<TripHomePage> {
             child: TextButton.icon(
               onPressed: _openWrappeds,
               icon: const Icon(Icons.bookmarks_outlined, size: 19),
-              label: const Text('Mis Wrappeds'),
+              label: Text(tr('Mis Wrappeds')),
               style: TextButton.styleFrom(
                 foregroundColor: colors.onPrimaryContainer,
                 backgroundColor: colors.primaryContainer,
@@ -1081,7 +1119,7 @@ class _TripHomePageState extends State<TripHomePage> {
                     } catch (_) {
                       if (mounted) {
                         _message(
-                          'Abre los ajustes de Tripply en tu dispositivo.',
+                          tr('Abre los ajustes de Tripply en tu dispositivo.'),
                         );
                       }
                     }
@@ -1102,14 +1140,13 @@ class _TripHomePageState extends State<TripHomePage> {
                       ),
                     ),
                     icon: const Icon(Icons.add_location_alt_outlined, size: 20),
-                    label: const Text('Añadir viaje manualmente'),
+                    label: Text(tr('Añadir viaje manualmente')),
                   ),
                 ),
-                const AdBanner(key: ValueKey('home-ad-banner')),
                 if (_loadFailed) ...[
                   const SizedBox(height: 16),
-                  const Text('No se pudieron cargar tus viajes guardados.'),
-                  TextButton(onPressed: _load, child: const Text('Reintentar')),
+                  Text(tr('No se pudieron cargar tus viajes guardados.')),
+                  TextButton(onPressed: _load, child: Text(tr('Reintentar'))),
                 ],
                 if (_loading)
                   const Padding(
@@ -1126,7 +1163,9 @@ class _TripHomePageState extends State<TripHomePage> {
                       padding: EdgeInsets.zero,
                       child: HomeSectionHeader(
                         icon: Icons.auto_awesome_rounded,
-                        title: 'Viajes detectados (${suggestions.length})',
+                        title: tr('Viajes detectados ({0})', [
+                          suggestions.length,
+                        ]),
                       ),
                     ),
                   ),
@@ -1159,19 +1198,24 @@ class _TripHomePageState extends State<TripHomePage> {
                                     runSpacing: 4,
                                     children: [
                                       _tripBadge(
-                                        'Confianza ${(trip.confidence ?? TripConfidence.medium).label.toLowerCase()}',
+                                        tr('Confianza {0}', [
+                                          (trip.confidence ??
+                                                  TripConfidence.medium)
+                                              .label
+                                              .toLowerCase(),
+                                        ]),
                                         colors.secondaryContainer,
                                         colors.onSecondaryContainer,
                                       ),
                                       if (trip.isDayTrip)
                                         _tripBadge(
-                                          'Escapada',
+                                          tr('Escapada'),
                                           colors.tertiaryContainer,
                                           colors.onTertiaryContainer,
                                         ),
                                       if (trip.isTimelineDerived)
                                         _tripBadge(
-                                          'Cronología',
+                                          tr('Cronología'),
                                           colors.primaryContainer,
                                           colors.onPrimaryContainer,
                                         ),
@@ -1186,7 +1230,10 @@ class _TripHomePageState extends State<TripHomePage> {
                                     8,
                                   ),
                                   child: Text(
-                                    '¿Fuiste a ${trip.destination} ${_questionDates(trip)}?',
+                                    tr('¿Fuiste a {0} {1}?', [
+                                      trip.destination,
+                                      _questionDates(trip),
+                                    ]),
                                     style: theme.textTheme.titleSmall?.copyWith(
                                       fontWeight: FontWeight.w800,
                                       height: 1.25,
@@ -1204,7 +1251,9 @@ class _TripHomePageState extends State<TripHomePage> {
                                                 trip,
                                               ),
                                         child: Text(
-                                          'Añadir fotos sugeridas (${_timelineFor(trip).length})',
+                                          tr('Añadir fotos sugeridas ({0})', [
+                                            _timelineFor(trip).length,
+                                          ]),
                                         ),
                                       ),
                                     if (_whatsappFor(trip).isNotEmpty)
@@ -1225,7 +1274,7 @@ class _TripHomePageState extends State<TripHomePage> {
                                               trip,
                                               suggestion: true,
                                             ),
-                                      tooltip: 'Elegir fotos y portada',
+                                      tooltip: tr('Elegir fotos y portada'),
                                       icon: const Icon(
                                         Icons.photo_library_outlined,
                                       ),
@@ -1234,7 +1283,7 @@ class _TripHomePageState extends State<TripHomePage> {
                                       onPressed: _busy
                                           ? null
                                           : () => _rejectSuggestion(trip),
-                                      child: const Text('No'),
+                                      child: Text(tr('No')),
                                     ),
                                     TextButton(
                                       onPressed: _busy
@@ -1243,13 +1292,13 @@ class _TripHomePageState extends State<TripHomePage> {
                                               trip,
                                               suggestion: true,
                                             ),
-                                      child: const Text('Editar'),
+                                      child: Text(tr('Editar')),
                                     ),
                                     FilledButton.tonal(
                                       onPressed: _busy
                                           ? null
                                           : () => _acceptSuggestion(trip),
-                                      child: const Text('Sí'),
+                                      child: Text(tr('Sí')),
                                     ),
                                   ],
                                 ),
@@ -1275,7 +1324,7 @@ class _TripHomePageState extends State<TripHomePage> {
                                 Icons.done_all_rounded,
                                 size: 19,
                               ),
-                              label: const Text('Guardar todos los detectados'),
+                              label: Text(tr('Guardar todos los detectados')),
                             ),
                           ),
                       ],
@@ -1288,7 +1337,7 @@ class _TripHomePageState extends State<TripHomePage> {
                   delay: const Duration(milliseconds: 140),
                   child: HomeSectionHeader(
                     icon: Icons.luggage_rounded,
-                    title: 'Mis viajes (${saved.length})',
+                    title: tr('Mis viajes ({0})', [saved.length]),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -1306,9 +1355,10 @@ class _TripHomePageState extends State<TripHomePage> {
                           child: TripplyEmptyState(
                             compact: true,
                             icon: Icons.luggage_rounded,
-                            title: 'Aún no tienes viajes guardados',
-                            message:
-                                'Detecta viajes a partir de tus fotos o añade uno a mano. Cuando guardes uno aparecerá aquí y podrás crear tu Wrapped.',
+                            title: tr('Aún no tienes viajes guardados'),
+                            message: tr(
+                              'Detecta viajes a partir de tus fotos o añade uno a mano. Cuando guardes uno aparecerá aquí y podrás crear tu Wrapped.',
+                            ),
                           ),
                         ),
                       for (final (i, trip) in saved.indexed)
@@ -1326,7 +1376,9 @@ class _TripHomePageState extends State<TripHomePage> {
                                       ? null
                                       : () => _reviewTimelineSaved(trip),
                                   child: Text(
-                                    'Revisar Cronología (${_timelineFor(trip).length})',
+                                    tr('Revisar Cronología ({0})', [
+                                      _timelineFor(trip).length,
+                                    ]),
                                   ),
                                 ),
                               if (_albumUpdate(trip) case final Trip updated)
@@ -1334,7 +1386,7 @@ class _TripHomePageState extends State<TripHomePage> {
                                   onPressed: _busy
                                       ? null
                                       : () => _reviewAlbum(trip, updated),
-                                  child: const Text('Revisar álbum'),
+                                  child: Text(tr('Revisar álbum')),
                                 ),
                               if (_whatsappFor(trip).isNotEmpty)
                                 TextButton(
@@ -1342,26 +1394,28 @@ class _TripHomePageState extends State<TripHomePage> {
                                       ? null
                                       : () => _reviewWhatsApp(trip),
                                   child: Text(
-                                    'Revisar WhatsApp (${_whatsappFor(trip).length})',
+                                    tr('Revisar WhatsApp ({0})', [
+                                      _whatsappFor(trip).length,
+                                    ]),
                                   ),
                                 ),
                               IconButton(
                                 onPressed: _busy
                                     ? null
                                     : () => _editPhotos(trip),
-                                tooltip: 'Elegir fotos y portada',
+                                tooltip: tr('Elegir fotos y portada'),
                                 icon: const Icon(Icons.photo_library_outlined),
                               ),
                               IconButton(
                                 onPressed: _busy
                                     ? null
                                     : () => _quickEditTrip(trip),
-                                tooltip: 'Editar viaje',
+                                tooltip: tr('Editar viaje'),
                                 icon: const Icon(Icons.edit_outlined),
                               ),
                               IconButton(
                                 onPressed: _busy ? null : () => _delete(trip),
-                                tooltip: 'Eliminar viaje',
+                                tooltip: tr('Eliminar viaje'),
                                 icon: const Icon(Icons.delete_outline),
                               ),
                             ],
@@ -1392,6 +1446,30 @@ class _TripHomePageState extends State<TripHomePage> {
                     onRemove: _removeTimeline,
                   ),
                 ),
+                ValueListenableBuilder<bool>(
+                  valueListenable: AdMobService.privacyRequired,
+                  builder: (context, privacyRequired, _) {
+                    if (!privacyRequired) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 16),
+                      child: TextButton(
+                        onPressed: () async {
+                          final success =
+                              await AdMobService.showPrivacyOptions();
+                          if (!success && mounted) {
+                            _message(
+                              tr(
+                                'No se pudieron abrir las opciones de privacidad.',
+                              ),
+                            );
+                          }
+                        },
+                        child: Text(tr('Privacidad de los anuncios')),
+                      ),
+                    );
+                  },
+                ),
+                const AdBanner(key: ValueKey('home-ad-banner')),
               ],
             ),
           ),

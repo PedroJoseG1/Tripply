@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:geocoding/geocoding.dart';
 
+import '../l10n/tripply_strings.dart';
 import 'trip.dart';
 import 'album_trip_detector.dart';
 
@@ -10,7 +11,11 @@ class PlaceResolver {
   Future<String?> verifyAlbumPlace(String albumName) async {
     final query = albumPlaceQuery(albumName);
     if (query == null) return null;
-    for (final locale in [const Locale('es'), const Locale('en')]) {
+    for (final locale in {
+      TripplyLanguages.current,
+      const Locale('es'),
+      const Locale('en'),
+    }) {
       try {
         final places = await Geocoding(
           locale: locale,
@@ -33,7 +38,7 @@ class PlaceResolver {
 
   Future<String> nameFor(GeoPoint point) async {
     try {
-      final places = await Geocoding(locale: const Locale('es'))
+      final places = await Geocoding(locale: TripplyLanguages.current)
           .placemarkFromCoordinates(point.latitude, point.longitude)
           .timeout(_timeout);
       if (places.isNotEmpty) {
@@ -63,7 +68,7 @@ class PlaceResolver {
     if (name.trim().isEmpty) return null;
     try {
       final locations = await Geocoding(
-        locale: const Locale('es'),
+        locale: TripplyLanguages.current,
       ).locationFromAddress(name).timeout(_timeout);
       if (locations.isNotEmpty) {
         final point = GeoPoint(

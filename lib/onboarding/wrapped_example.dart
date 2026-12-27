@@ -1,4 +1,5 @@
 import '../trips/trip.dart';
+import '../l10n/tripply_strings.dart';
 import '../wrapped/travel_wrapped.dart';
 
 /// A small offline sample Wrapped used in onboarding before any permission is
@@ -8,7 +9,7 @@ TravelWrapped buildExampleWrapped({int? year}) {
   final trips = [
     Trip(
       id: 'example-lisboa',
-      destination: 'Lisboa',
+      destination: tr('Lisboa'),
       origin: 'Madrid',
       startDate: DateTime(sampleYear, 3, 14),
       endDate: DateTime(sampleYear, 3, 17),
@@ -18,7 +19,7 @@ TravelWrapped buildExampleWrapped({int? year}) {
     ),
     Trip(
       id: 'example-roma',
-      destination: 'Roma',
+      destination: tr('Roma'),
       origin: 'Barcelona',
       startDate: DateTime(sampleYear, 6, 5),
       endDate: DateTime(sampleYear, 6, 10),
@@ -28,7 +29,7 @@ TravelWrapped buildExampleWrapped({int? year}) {
     ),
     Trip(
       id: 'example-paris',
-      destination: 'París',
+      destination: tr('París'),
       origin: 'Madrid',
       startDate: DateTime(sampleYear, 9, 19),
       endDate: DateTime(sampleYear, 9, 23),

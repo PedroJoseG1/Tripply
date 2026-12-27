@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'trip.dart';
+import '../l10n/tripply_strings.dart';
 
 class TripQuickEditResult {
   const TripQuickEditResult.save(this.trip) : delete = false;
@@ -71,7 +72,7 @@ class _TripQuickEditSheetState extends State<_TripQuickEditSheet> {
   void _save() {
     final destination = _destination.text.trim();
     if (destination.isEmpty) {
-      setState(() => _error = 'Escribe un destino.');
+      setState(() => _error = tr('Escribe un destino.'));
       return;
     }
     Navigator.of(context).pop(
@@ -103,7 +104,7 @@ class _TripQuickEditSheetState extends State<_TripQuickEditSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Corregir viaje',
+                      tr('Corregir viaje'),
                       style: theme.textTheme.titleLarge?.copyWith(
                         fontWeight: FontWeight.w800,
                       ),
@@ -111,7 +112,7 @@ class _TripQuickEditSheetState extends State<_TripQuickEditSheet> {
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    tooltip: 'Cerrar',
+                    tooltip: tr('Cerrar'),
                     icon: const Icon(Icons.close_rounded),
                   ),
                 ],
@@ -125,7 +126,7 @@ class _TripQuickEditSheetState extends State<_TripQuickEditSheet> {
                   if (_error != null) setState(() => _error = null);
                 },
                 decoration: InputDecoration(
-                  labelText: 'Destino',
+                  labelText: tr('Destino'),
                   errorText: _error,
                   prefixIcon: const Icon(Icons.place_outlined),
                 ),
@@ -164,14 +165,14 @@ class _TripQuickEditSheetState extends State<_TripQuickEditSheet> {
                     ).pop(const TripQuickEditResult.delete()),
                     style: TextButton.styleFrom(foregroundColor: colors.error),
                     icon: const Icon(Icons.delete_outline_rounded),
-                    label: const Text('Borrar'),
+                    label: Text(tr('Borrar')),
                   ),
                   const Spacer(),
                   FilledButton.icon(
                     key: const ValueKey('quick-edit-save'),
                     onPressed: _save,
                     icon: const Icon(Icons.check_rounded),
-                    label: const Text('Guardar'),
+                    label: Text(tr('Guardar')),
                   ),
                 ],
               ),

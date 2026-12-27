@@ -10,6 +10,7 @@ import '../video/wrapped_video_format.dart';
 import '../video/wrapped_video_options.dart';
 import '../video/wrapped_video_options_store.dart';
 import 'passport_stamps_renderer.dart';
+import '../../l10n/tripply_strings.dart';
 
 /// Preview and share sheet for the standalone passport stamps image.
 class PassportStampsPage extends StatefulWidget {
@@ -83,15 +84,15 @@ class _PassportStampsPageState extends State<PassportStampsPage> {
       await SharePlus.instance.share(
         ShareParams(
           files: [XFile(file.path, mimeType: 'image/png')],
-          text: 'Mis sellos de viaje ${widget.wrapped.year} · Tripply',
+          text: tr('Mis sellos de viaje {0} · Tripply', [widget.wrapped.year]),
           sharePositionOrigin: origin,
         ),
       );
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No se pudo compartir la imagen de sellos.'),
+          SnackBar(
+            content: Text(tr('No se pudo compartir la imagen de sellos.')),
           ),
         );
       }
@@ -106,7 +107,7 @@ class _PassportStampsPageState extends State<PassportStampsPage> {
     final colors = theme.colorScheme;
     final size = PassportStampsRenderer.sizeForFormat(_options.format);
     return Scaffold(
-      appBar: AppBar(title: const Text('Sellos de pasaporte')),
+      appBar: AppBar(title: Text(tr('Sellos de pasaporte'))),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -153,8 +154,10 @@ class _PassportStampsPageState extends State<PassportStampsPage> {
                                   color: colors.error,
                                 ),
                                 const SizedBox(height: 12),
-                                const Text(
-                                  'No se pudieron generar los sellos de pasaporte.',
+                                Text(
+                                  tr(
+                                    'No se pudieron generar los sellos de pasaporte.',
+                                  ),
                                   textAlign: TextAlign.center,
                                 ),
                               ],
@@ -202,7 +205,9 @@ class _PassportStampsPageState extends State<PassportStampsPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       Text(
-                        'La vista previa es exactamente la imagen PNG que se comparte.',
+                        tr(
+                          'La vista previa es exactamente la imagen PNG que se comparte.',
+                        ),
                         textAlign: TextAlign.center,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
@@ -230,8 +235,8 @@ class _PassportStampsPageState extends State<PassportStampsPage> {
                               : const Icon(Icons.ios_share_rounded),
                           label: Text(
                             _sharing
-                                ? 'Preparando imagen…'
-                                : 'Compartir imagen',
+                                ? tr('Preparando imagen…')
+                                : tr('Compartir imagen'),
                           ),
                         ),
                       ),

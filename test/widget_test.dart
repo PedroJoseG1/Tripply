@@ -160,9 +160,38 @@ void main() {
   final messenger =
       TestWidgetsFlutterBinding.ensureInitialized().defaultBinaryMessenger;
   const shareChannel = MethodChannel('tripply/timeline_share');
+  setUp(() {
+    TestWidgetsFlutterBinding.instance.platformDispatcher.localesTestValue =
+        const [Locale('es')];
+  });
   setUp(
     () => messenger.setMockMethodCallHandler(shareChannel, (_) async => null),
   );
+
+  testWidgets('Tripply uses the preferred supported system language', (
+    tester,
+  ) async {
+    final dispatcher = tester.platformDispatcher;
+    addTearDown(dispatcher.clearLocalesTestValue);
+    for (final (locale, title) in const [
+      (Locale('en', 'US'), 'My Wrappeds'),
+      (Locale('pt', 'BR'), 'Os meus Wrappeds'),
+      (Locale('fr', 'CA'), 'Mes Wrappeds'),
+      (Locale('de', 'AT'), 'Meine Wrappeds'),
+      (Locale('ja'), 'Mis Wrappeds'),
+    ]) {
+      dispatcher.localesTestValue = [locale];
+      await tester.pumpWidget(
+        TripplyApp(
+          timelineStore: MemoryTimelineStore(),
+          store: MemoryTripStore(),
+          onboardingStore: MemoryOnboardingStore(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+    }
+  });
 
   testWidgets('Timeline export guide opens Google settings on Android', (
     tester,

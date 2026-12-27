@@ -111,6 +111,14 @@ class GlobeFlight {
   final _distances = <double>[];
   final _stops = <int>[];
 
+  /// The full arc, including the part behind the camera during the flight.
+  Iterable<GeoPoint> get geographicSamples => _samples.map(
+    (point) => GeoPoint(
+      math.asin(point.z.clamp(-1.0, 1.0)) * 180 / math.pi,
+      math.atan2(point.y, point.x) * 180 / math.pi,
+    ),
+  );
+
   double stopProgress(int index) => index <= 0 || _distances.last == 0
       ? 0
       : _distances[_stops[index]] / _distances.last;

@@ -3,31 +3,48 @@ import 'package:flutter/foundation.dart';
 abstract final class AdMobConfig {
   static const _androidBannerId = String.fromEnvironment(
     'ADMOB_ANDROID_BANNER_ID',
+    defaultValue: 'ca-app-pub-3074994670279747/6844548162',
   );
-  static const _iosBannerId = String.fromEnvironment('ADMOB_IOS_BANNER_ID');
+  static const _iosBannerId = String.fromEnvironment(
+    'ADMOB_IOS_BANNER_ID',
+    defaultValue: 'ca-app-pub-3074994670279747/9544386205',
+  );
 
-  static const _androidTestBannerId = 'ca-app-pub-3940256099942544/6300978111';
-  static const _iosTestBannerId = 'ca-app-pub-3940256099942544/2934735716';
+  static const _androidTestBannerId = 'ca-app-pub-3940256099942544/9214589741';
+  static const _iosTestBannerId = 'ca-app-pub-3940256099942544/2435281174';
+
+  static const _androidRewardedId = String.fromEnvironment(
+    'ADMOB_ANDROID_REWARDED_ID',
+  );
+  static const _iosRewardedId = String.fromEnvironment('ADMOB_IOS_REWARDED_ID');
+  static const _androidTestRewardedId =
+      'ca-app-pub-3940256099942544/5224354917';
+  static const _iosTestRewardedId = 'ca-app-pub-3940256099942544/1712485313';
 
   static const enabled = bool.fromEnvironment(
     'ADMOB_ENABLED',
     defaultValue: true,
   );
 
-  static bool get supported =>
-      enabled &&
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
-
   static String? get bannerUnitId {
-    if (!supported) return null;
-    return switch (defaultTargetPlatform) {
+    if (!enabled || kIsWeb) return null;
+    final id = switch (defaultTargetPlatform) {
       TargetPlatform.android =>
-        _androidBannerId.isEmpty ? _androidTestBannerId : _androidBannerId,
-      TargetPlatform.iOS =>
-        _iosBannerId.isEmpty ? _iosTestBannerId : _iosBannerId,
-      _ => null,
+        kReleaseMode ? _androidBannerId : _androidTestBannerId,
+      TargetPlatform.iOS => kReleaseMode ? _iosBannerId : _iosTestBannerId,
+      _ => '',
     };
+    return id.isEmpty ? null : id;
+  }
+
+  static String? get rewardedUnitId {
+    if (!enabled || kIsWeb) return null;
+    final id = switch (defaultTargetPlatform) {
+      TargetPlatform.android =>
+        kReleaseMode ? _androidRewardedId : _androidTestRewardedId,
+      TargetPlatform.iOS => kReleaseMode ? _iosRewardedId : _iosTestRewardedId,
+      _ => '',
+    };
+    return id.isEmpty ? null : id;
   }
 }

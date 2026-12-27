@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'photo_thumbnail.dart';
+import '../l10n/tripply_strings.dart';
 
 class TripPhotoSummary extends StatelessWidget {
   const TripPhotoSummary({super.key, required this.photoIds});
@@ -21,7 +22,7 @@ class TripPhotoSummary extends StatelessWidget {
     );
 
     return Semantics(
-      label: 'Vista previa de ${ids.length} fotos del viaje',
+      label: tr('Vista previa de {0} fotos del viaje', [ids.length]),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: SizedBox(

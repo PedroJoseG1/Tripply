@@ -40,13 +40,15 @@ android {
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
-        manifestPlaceholders["admobAppId"] =
-            dartDefine("ADMOB_ANDROID_APP_ID")
-                ?: "ca-app-pub-3940256099942544~3347511713"
+        // Google sample app for debug and profile builds.
+        manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
     }
 
     buildTypes {
         release {
+            manifestPlaceholders["admobAppId"] =
+                dartDefine("ADMOB_ANDROID_APP_ID")?.takeIf { it.isNotBlank() }
+                    ?: "ca-app-pub-3074994670279747~8381467441"
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")

@@ -9,6 +9,7 @@ import UIKit
   private var audioDecodeChannel: FlutterMethodChannel?
   private var socialShareChannel: FlutterMethodChannel?
   private var videoGalleryChannel: FlutterMethodChannel?
+  private var appIconChannel: FlutterMethodChannel?
 
   override func application(
     _ application: UIApplication,
@@ -19,6 +20,29 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let iconChannel = FlutterMethodChannel(
+      name: "tripply/app_icon",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    appIconChannel = iconChannel
+    iconChannel.setMethodCallHandler { call, result in
+      guard call.method == "getAppIcon" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      let key = UIDevice.current.userInterfaceIdiom == .pad ? "CFBundleIcons~ipad" : "CFBundleIcons"
+      let icons = Bundle.main.object(forInfoDictionaryKey: key) as? [String: Any]
+        ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleIcons") as? [String: Any]
+      let primary = icons?["CFBundlePrimaryIcon"] as? [String: Any]
+      let files = primary?["CFBundleIconFiles"] as? [String] ?? []
+      for name in files.reversed() {
+        if let png = UIImage(named: name)?.pngData() {
+          result(FlutterStandardTypedData(bytes: png))
+          return
+        }
+      }
+      result(nil)
+    }
     let channel = FlutterMethodChannel(
       name: "tripply/audio_decode",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()

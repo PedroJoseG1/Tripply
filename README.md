@@ -85,20 +85,25 @@ Como usuario, quiero que Tripply pueda consultar las fotografías y los álbumes
 
 El mapa físico, el contorno de las costas y el catálogo de lugares se incluyen en la aplicación a partir de [Natural Earth](https://www.naturalearthdata.com/), de dominio público. Los recorridos se trazan en el dispositivo sobre estos polígonos de tierra y agua: el coche, el bus y el tren se mantienen por tierra y el barco por agua, sin consultar redes de carreteras ni servicios externos. El recorrido calculado se conserva en el Wrapped.
 
+## Compra única para quitar la marca de agua
+
+En «Personalizar vídeo» se ofrece quitar la marca de agua de todos los Wrappeds. Tras la compra, el interruptor permite volver a mostrarla. Las versiones con y sin marca se exportan en rutas distintas. La compra se restaura con la misma cuenta de la tienda y se comprueba al abrir la app. La preferencia visual se guarda en el dispositivo.
+
+Para venderla, registra el producto `tripply_remove_watermark` en [Google Play Console](https://developer.android.com/google/play/billing/one-time-products) como compra única no consumible y en [App Store Connect](https://developer.apple.com/help/app-store-connect/manage-in-app-purchases/set-a-price-for-an-in-app-purchase/) como compra no consumible. Configura el precio de España en **1,99 €** y activa el producto en ambas tiendas. La app muestra el precio localizado que devuelve la tienda. La compra en iOS utiliza StoreKit 2 y requiere iOS 15 o posterior.
+
 ## Anuncios de AdMob
 
-La app incluye un banner de AdMob reutilizable (`lib/ads/ad_banner.dart`) en la pantalla de inicio y en el detalle de cada Wrapped. Por defecto usa los identificadores de prueba oficiales de Google para que se pueda desarrollar sin una cuenta de AdMob.
+Android usa el ID de aplicación `ca-app-pub-3074994670279747~8381467441` y el bloque «Banner principal» `ca-app-pub-3074994670279747/6844548162` en producción. Los modos debug y profile usan los [IDs de prueba de Google](https://developers.google.com/admob/flutter/test-ads). Los valores de producción se pueden sustituir con `ADMOB_ANDROID_APP_ID` y `ADMOB_ANDROID_BANNER_ID` mediante `--dart-define`.
 
-Para usar tus propios identificadores, indica el ID de la app de Android y los IDs de los banners al compilar:
+En iOS, el destino Runner define `ADMOB_IOS_APP_ID` para `GADApplicationIdentifier` en `ios/Runner/Info.plist`. La configuración Release usa `ca-app-pub-3074994670279747~4956751423` y el bloque «Banner Principal IOS» `ca-app-pub-3074994670279747/9544386205`. Debug y Profile usan los [IDs de prueba de iOS](https://developers.google.com/admob/ios/test-ads). El bloque de producción admite el parámetro `--dart-define=ADMOB_IOS_BANNER_ID=...`. La lista de redes de atribución de iOS procede de la [guía del SDK de Google](https://developers.google.com/admob/ios/quick-start?hl=es).
 
-```sh
-flutter run \
-  --dart-define=ADMOB_ANDROID_APP_ID=ca-app-pub-XXXXXXXX~YYYYYYYY \
-  --dart-define=ADMOB_ANDROID_BANNER_ID=ca-app-pub-XXXXXXXX/ZZZZZZZZ \
-  --dart-define=ADMOB_IOS_BANNER_ID=ca-app-pub-XXXXXXXX/WWWWWWWW
-```
+El [banner adaptable en línea](https://developers.google.com/admob/flutter/banner/inline-adaptive) ocupa el ancho disponible y tiene una altura máxima de 120 puntos en iOS y 120 dp en Android. Está al final de las listas de inicio y detalle del Wrapped, separado de los controles por 32 puntos o dp.
 
-En iOS, sustituye `GADApplicationIdentifier` en `ios/Runner/Info.plist` por el ID de app de iOS. Para desactivar los anuncios en una compilación concreta, usa `--dart-define=ADMOB_ENABLED=false`.
+El [SDK de consentimiento de Google](https://developers.google.com/admob/flutter/privacy) actualiza el estado al iniciar la app y muestra el formulario cuando corresponde. Configura los mensajes en «Privacidad y mensajes» de AdMob. La app solo solicita anuncios si el SDK lo permite y ofrece las opciones de privacidad en Inicio cuando son necesarias.
+
+Al crear o volver a exportar un Wrapped, la opción gratuita usa un [anuncio recompensado](https://developers.google.com/admob/flutter/rewarded). En AdMob, crea un bloque de tipo «Recompensado» para cada plataforma. En Release, pasa sus IDs con `--dart-define=ADMOB_ANDROID_REWARDED_ID=...` y `--dart-define=ADMOB_IOS_REWARDED_ID=...`. Debug y Profile usan los bloques de prueba de Google. Si falta el ID, el consentimiento impide solicitar anuncios o falla la carga, se puede crear el vídeo con marca de agua.
+
+Para desactivar los anuncios en una compilación, usa `--dart-define=ADMOB_ENABLED=false`.
 
 ## Desarrollo local
 

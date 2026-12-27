@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
+import '../../l10n/tripply_strings.dart';
 
 /// Decoded PCM returned by the native audio decoders.
 class DecodedAudio {
@@ -40,14 +41,14 @@ abstract final class AudioTrackPcm {
       throw ArgumentError.value(
         sourceRate,
         'sampleRate',
-        'Frecuencia no válida',
+        tr('Frecuencia no válida'),
       );
     }
     if (channels < 1 || channels > 8) {
-      throw ArgumentError.value(channels, 'channels', 'Canales no válidos');
+      throw ArgumentError.value(channels, 'channels', tr('Canales no válidos'));
     }
     if (frames <= 0) {
-      throw ArgumentError('El audio no contiene muestras.');
+      throw ArgumentError(tr('El audio no contiene muestras.'));
     }
 
     final input = ByteData.sublistView(source.pcm16);

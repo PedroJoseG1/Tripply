@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../trips/trip.dart';
+import '../l10n/tripply_strings.dart';
 
 class TimelineRecord {
   const TimelineRecord({
@@ -30,7 +31,7 @@ class TimelineHistory {
         [...records]..sort((a, b) => a.start.compareTo(b.start)),
       ) {
     if (this.records.isEmpty) {
-      throw const FormatException('La Cronología no contiene ubicaciones.');
+      throw FormatException(tr('La Cronología no contiene ubicaciones.'));
     }
     _visits = this.records.where((record) => record.isVisit).toList();
     _points = this.records.where((record) => !record.isVisit).toList();
@@ -211,13 +212,13 @@ class _TimelineParser {
         _legacySegment(object);
       }
     } else {
-      throw const FormatException(
-        'El archivo no tiene el formato de Cronología de Google Maps.',
+      throw FormatException(
+        tr('El archivo no tiene el formato de Cronología de Google Maps.'),
       );
     }
     if (records.isEmpty) {
-      throw const FormatException(
-        'El archivo no contiene ubicaciones con fecha reconocibles.',
+      throw FormatException(
+        tr('El archivo no contiene ubicaciones con fecha reconocibles.'),
       );
     }
     return TimelineHistory(records);

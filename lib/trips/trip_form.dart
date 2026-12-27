@@ -4,6 +4,7 @@ import 'place_resolver.dart';
 import 'trip.dart';
 import 'trip_photos_screen.dart';
 import 'trip_route_cleaner.dart';
+import '../l10n/tripply_strings.dart';
 
 class TripForm extends StatefulWidget {
   const TripForm({super.key, this.trip, this.wrappedYear});
@@ -158,7 +159,9 @@ class _TripFormState extends State<TripForm> {
       canPop: !_saving,
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.trip == null ? 'Nuevo viaje' : 'Editar viaje'),
+          title: Text(
+            widget.trip == null ? tr('Nuevo viaje') : tr('Editar viaje'),
+          ),
         ),
         body: SafeArea(
           child: Center(
@@ -174,14 +177,14 @@ class _TripFormState extends State<TripForm> {
                       enabled: !_saving,
                       textCapitalization: TextCapitalization.words,
                       textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Destino',
-                        hintText: 'Ej. Lisboa, Portugal',
+                      decoration: InputDecoration(
+                        labelText: tr('Destino'),
+                        hintText: tr('Ej. Lisboa, Portugal'),
                         prefixIcon: Icon(Icons.location_on_outlined),
                       ),
                       validator: (value) =>
                           value == null || value.trim().isEmpty
-                          ? 'Introduce el destino de tu viaje.'
+                          ? tr('Introduce el destino de tu viaje.')
                           : null,
                     ),
                     const SizedBox(height: 16),
@@ -189,16 +192,16 @@ class _TripFormState extends State<TripForm> {
                       controller: _origin,
                       enabled: !_saving,
                       textCapitalization: TextCapitalization.words,
-                      decoration: const InputDecoration(
-                        labelText: 'Origen (opcional)',
-                        hintText: 'Ej. Madrid, España',
+                      decoration: InputDecoration(
+                        labelText: tr('Origen (opcional)'),
+                        hintText: tr('Ej. Madrid, España'),
                         prefixIcon: Icon(Icons.my_location_outlined),
                       ),
                     ),
                     const SizedBox(height: 24),
                     _DateTile(
                       icon: Icons.calendar_today_rounded,
-                      title: 'Fecha de inicio',
+                      title: tr('Fecha de inicio'),
                       value: localizations.formatMediumDate(_start),
                       enabled: !_saving,
                       onTap: () => _pickDate(start: true),
@@ -206,7 +209,7 @@ class _TripFormState extends State<TripForm> {
                     const SizedBox(height: 12),
                     _DateTile(
                       icon: Icons.event_rounded,
-                      title: 'Fecha de fin',
+                      title: tr('Fecha de fin'),
                       value: localizations.formatMediumDate(_end),
                       enabled: !_saving,
                       onTap: () => _pickDate(start: false),
@@ -218,11 +221,17 @@ class _TripFormState extends State<TripForm> {
                         final total = draft.sourcePhotoIds.length;
                         final included = draft.includedPhotoIds.length;
                         final summary = total == 0
-                            ? 'Añade fotos y elige la portada'
-                            : '$included de $total ${total == 1 ? 'foto incluida' : 'fotos incluidas'}';
+                            ? tr('Añade fotos y elige la portada')
+                            : tr('{0} de {1} {2}', [
+                                included,
+                                total,
+                                total == 1
+                                    ? tr('foto incluida')
+                                    : tr('fotos incluidas'),
+                              ]);
                         return _DateTile(
                           icon: Icons.photo_library_outlined,
-                          title: 'Fotos del viaje',
+                          title: tr('Fotos del viaje'),
                           value: summary,
                           enabled: !_saving,
                           onTap: _editPhotos,
@@ -231,7 +240,7 @@ class _TripFormState extends State<TripForm> {
                     ),
                     const SizedBox(height: 14),
                     Text(
-                      'Transporte',
+                      tr('Transporte'),
                       style: theme.textTheme.titleSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                       ),
@@ -243,7 +252,7 @@ class _TripFormState extends State<TripForm> {
                       children: [
                         ChoiceChip(
                           key: const ValueKey('transport-auto'),
-                          label: const Text('Automático'),
+                          label: Text(tr('Automático')),
                           selected: _transportOverride == null,
                           onSelected: _saving
                               ? null
@@ -267,8 +276,13 @@ class _TripFormState extends State<TripForm> {
                       const SizedBox(height: 8),
                       Text(
                         discardedStops == 1
-                            ? 'Se ignorará 1 ubicación dudosa en la ruta y las estadísticas. Tus fotos no se borran.'
-                            : 'Se ignorarán $discardedStops ubicaciones dudosas en la ruta y las estadísticas. Tus fotos no se borran.',
+                            ? tr(
+                                'Se ignorará 1 ubicación dudosa en la ruta y las estadísticas. Tus fotos no se borran.',
+                              )
+                            : tr(
+                                'Se ignorarán {0} ubicaciones dudosas en la ruta y las estadísticas. Tus fotos no se borran.',
+                                [discardedStops],
+                              ),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),
@@ -289,7 +303,9 @@ class _TripFormState extends State<TripForm> {
                               ),
                             )
                           : const Icon(Icons.check_rounded),
-                      label: Text(_saving ? 'Guardando…' : 'Guardar viaje'),
+                      label: Text(
+                        _saving ? tr('Guardando…') : tr('Guardar viaje'),
+                      ),
                     ),
                   ],
                 ),

@@ -1,10 +1,11 @@
 import 'dart:convert';
+import '../../l10n/tripply_strings.dart';
 
 /// Badge copy shown in the music picker so users always know whether the
 /// chosen track will travel inside the exported MP4 or only in the preview.
 abstract final class MusicBadges {
-  static const exported = 'Queda en el vídeo';
-  static const external = 'Se añade en Instagram/TikTok';
+  static String get exported => tr('Queda en el vídeo');
+  static String get external => tr('Se añade en Instagram/TikTok');
 }
 
 /// The music choice for a Wrapped video.
@@ -99,10 +100,10 @@ final class NoMusicSelection extends MusicSelection {
   String get identityKey => 'none';
 
   @override
-  String get displayTitle => 'Sin música';
+  String get displayTitle => tr('Sin música');
 
   @override
-  String get displaySubtitle => 'Vídeo en silencio';
+  String get displaySubtitle => tr('Vídeo en silencio');
 
   @override
   Map<String, dynamic> toJson() => const {'kind': 'none'};
@@ -166,7 +167,7 @@ final class LocalMusicSelection extends MusicSelection {
   String get displayTitle => fileName;
 
   @override
-  String get displaySubtitle => 'Archivo de tu dispositivo';
+  String get displaySubtitle => tr('Archivo de tu dispositivo');
 
   @override
   Map<String, dynamic> toJson() => {

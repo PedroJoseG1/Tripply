@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import '../l10n/tripply_strings.dart';
 
 enum TripSource { manual, gallery }
 
@@ -8,19 +9,19 @@ enum TripConfidence { high, medium, low }
 
 extension TripConfidenceLabel on TripConfidence {
   String get label => switch (this) {
-    TripConfidence.high => 'Alta',
-    TripConfidence.medium => 'Media',
-    TripConfidence.low => 'Baja',
+    TripConfidence.high => tr('Alta'),
+    TripConfidence.medium => tr('Media'),
+    TripConfidence.low => tr('Baja'),
   };
 }
 
 extension TripTransportLabel on TripTransport {
   String get label => switch (this) {
-    TripTransport.car => 'Coche',
-    TripTransport.bus => 'Bus',
-    TripTransport.train => 'Tren',
-    TripTransport.plane => 'Avión',
-    TripTransport.boat => 'Barco',
+    TripTransport.car => tr('Coche'),
+    TripTransport.bus => tr('Bus'),
+    TripTransport.train => tr('Tren'),
+    TripTransport.plane => tr('Avión'),
+    TripTransport.boat => tr('Barco'),
   };
 }
 

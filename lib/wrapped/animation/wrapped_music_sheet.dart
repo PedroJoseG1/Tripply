@@ -6,24 +6,23 @@ import 'package:flutter/material.dart';
 import '../../theme/tripply_theme.dart';
 import '../music/itunes_music_search.dart';
 import '../music/music_selection.dart';
+import '../../l10n/tripply_strings.dart';
 
-const musicLocalRightsWarning =
-    'Al compartir en redes, la plataforma puede silenciar el vídeo por derechos de autor.';
+String get musicLocalRightsWarning => tr(
+  'Al compartir en redes, la plataforma puede silenciar el vídeo por derechos de autor.',
+);
 
-const musicItunesExportNotice =
-    'El vídeo se exporta sin música. Añádela en Instagram o TikTok al publicarlo.';
+String get musicItunesExportNotice => tr(
+  'El vídeo se exporta sin música. Añádela en Instagram o TikTok al publicarlo.',
+);
 
 /// Small pill that tells the user where the selected music will end up.
 class MusicBadge extends StatelessWidget {
-  const MusicBadge.exported({super.key})
-    : label = MusicBadges.exported,
-      external = false;
+  const MusicBadge.exported({super.key}) : external = false;
 
-  const MusicBadge.external({super.key})
-    : label = MusicBadges.external,
-      external = true;
+  const MusicBadge.external({super.key}) : external = true;
 
-  final String label;
+  String get label => external ? MusicBadges.external : MusicBadges.exported;
   final bool external;
 
   @override
@@ -141,7 +140,7 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
     } catch (_) {
       if (!mounted || token != _searchToken) return;
       setState(() {
-        _error = 'No se pudo buscar la canción. Inténtalo de nuevo.';
+        _error = tr('No se pudo buscar la canción. Inténtalo de nuevo.');
         _searching = false;
       });
     }
@@ -212,14 +211,16 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Música de fondo',
+                          tr('Música de fondo'),
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Elige qué suena en tu Wrapped o añade una canción al publicarlo.',
+                          tr(
+                            'Elige qué suena en tu Wrapped o añade una canción al publicarlo.',
+                          ),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.onSurfaceVariant,
                             height: 1.35,
@@ -230,7 +231,7 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
                   ),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
-                    tooltip: 'Cerrar',
+                    tooltip: tr('Cerrar'),
                     icon: const Icon(Icons.close_rounded),
                   ),
                 ],
@@ -247,12 +248,12 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
                 },
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(
-                  hintText: 'Busca una canción o artista',
+                  hintText: tr('Busca una canción o artista'),
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: _controller.text.isEmpty
                       ? null
                       : IconButton(
-                          tooltip: 'Borrar búsqueda',
+                          tooltip: tr('Borrar búsqueda'),
                           icon: const Icon(Icons.close_rounded),
                           onPressed: () {
                             _controller.clear();
@@ -278,7 +279,7 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
       children.add(
         _InfoMessage(
           icon: Icons.search_rounded,
-          text: 'Escribe al menos 2 letras para buscar canciones.',
+          text: tr('Escribe al menos 2 letras para buscar canciones.'),
         ),
       );
     } else if (_searching && _results.isEmpty) {
@@ -290,7 +291,7 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
               const CircularProgressIndicator(strokeWidth: 3),
               const SizedBox(height: 14),
               Text(
-                'Buscando canciones…',
+                tr('Buscando canciones…'),
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colors.onSurfaceVariant,
                   fontWeight: FontWeight.w500,
@@ -308,8 +309,10 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
       children.add(
         _InfoMessage(
           icon: Icons.music_off_rounded,
-          text:
-              'No se encontraron canciones para «$query». Prueba con otro título o artista.',
+          text: tr(
+            'No se encontraron canciones para «{0}». Prueba con otro título o artista.',
+            [query],
+          ),
         ),
       );
     } else {
@@ -318,7 +321,7 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
           children: [
             Expanded(
               child: Text(
-                'Resultados',
+                tr('Resultados'),
                 style: theme.textTheme.titleSmall?.copyWith(
                   fontWeight: FontWeight.w700,
                 ),
@@ -363,7 +366,9 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
         Padding(
           padding: const EdgeInsets.only(top: 2),
           child: Text(
-            'Previews de 30 s en streaming. No se descargan ni se incluyen en el vídeo. Resultados de iTunes Search API.',
+            tr(
+              'Previews de 30 s en streaming. No se descargan ni se incluyen en el vídeo. Resultados de iTunes Search API.',
+            ),
             style: theme.textTheme.bodySmall?.copyWith(
               color: colors.onSurfaceVariant,
               height: 1.35,
@@ -412,8 +417,8 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
             size: 22,
           ),
         ),
-        title: 'Sin música',
-        subtitle: 'El vídeo se exporta sin pista de audio.',
+        title: tr('Sin música'),
+        subtitle: tr('El vídeo se exporta sin pista de audio.'),
         selected: selected is NoMusicSelection,
         onTap: () => _select(MusicSelection.none),
       ),
@@ -441,10 +446,11 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
             size: 22,
           ),
         ),
-        title: localSelected?.fileName ?? 'Elegir canción de mi dispositivo',
+        title:
+            localSelected?.fileName ?? tr('Elegir canción de mi dispositivo'),
         subtitle: localSelected == null
-            ? 'Selecciona un archivo de audio de tu dispositivo.'
-            : 'Archivo copiado a la app · se incluirá en el vídeo.',
+            ? tr('Selecciona un archivo de audio de tu dispositivo.')
+            : tr('Archivo copiado a la app · se incluirá en el vídeo.'),
         selected: localSelected != null,
         trailing: _pickingFile
             ? const SizedBox.square(
@@ -452,7 +458,7 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             : Text(
-                localSelected == null ? 'Elegir' : 'Cambiar',
+                localSelected == null ? tr('Elegir') : tr('Cambiar'),
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: colors.tertiary,
                   fontWeight: FontWeight.w700,
@@ -502,7 +508,9 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Busca arriba para escuchar un preview de 30 s mientras ves la animación.',
+              tr(
+                'Busca arriba para escuchar un preview de 30 s mientras ves la animación.',
+              ),
               style: theme.textTheme.bodySmall?.copyWith(
                 color: colors.onSurfaceVariant,
                 height: 1.4,
@@ -812,7 +820,7 @@ class _SearchError extends StatelessWidget {
                     padding: EdgeInsets.zero,
                     minimumSize: const Size(0, 30),
                   ),
-                  child: const Text('Reintentar'),
+                  child: Text(tr('Reintentar')),
                 ),
               ],
             ),
@@ -868,7 +876,7 @@ Future<void> showItunesMusicGuide(
     builder: (context) => AlertDialog(
       titlePadding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
       title: Text(
-        'Añade la canción en Instagram o TikTok',
+        tr('Añade la canción en Instagram o TikTok'),
         style: theme.textTheme.titleMedium?.copyWith(
           fontWeight: FontWeight.w800,
         ),
@@ -922,24 +930,32 @@ Future<void> showItunesMusicGuide(
             ),
             const SizedBox(height: 14),
             Text(
-              'El vídeo se ha exportado sin música. Para usar esta canción al publicarlo:',
+              tr(
+                'El vídeo se ha exportado sin música. Para usar esta canción al publicarlo:',
+              ),
               style: theme.textTheme.bodyMedium,
             ),
             const SizedBox(height: 12),
-            step(1, 'Abre Instagram o TikTok y elige el vídeo exportado.'),
-            step(2, 'En el paso de edición, pulsa «Música» o «Añadir sonido».'),
+            step(1, tr('Abre Instagram o TikTok y elige el vídeo exportado.')),
+            step(
+              2,
+              tr('En el paso de edición, pulsa «Música» o «Añadir sonido».'),
+            ),
             step(
               3,
-              'Busca «${selection.title}» de ${selection.artist} y selecciónala.',
+              tr('Busca «{0}» de {1} y selecciónala.', [
+                selection.title,
+                selection.artist,
+              ]),
             ),
-            step(4, 'Publica el vídeo con la canción de fondo.'),
+            step(4, tr('Publica el vídeo con la canción de fondo.')),
           ],
         ),
       ),
       actions: [
         FilledButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Entendido'),
+          child: Text(tr('Entendido')),
         ),
       ],
     ),

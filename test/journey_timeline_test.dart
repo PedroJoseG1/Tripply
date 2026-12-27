@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:tripply/trips/trip.dart';
 import 'package:tripply/trips/trip_path.dart';
 import 'package:tripply/wrapped/animation/globe_flight.dart';
+import 'package:tripply/wrapped/animation/journey_overview.dart';
 import 'package:tripply/wrapped/animation/journey_track.dart'
     show JourneyCamera, JourneyTrack;
 import 'package:tripply/wrapped/animation/journey_renderer.dart';
@@ -290,11 +291,52 @@ void main() {
     expect(moments[4].routeProgress(0), 0);
     expect(moments[5].photoIds, ['palma']);
     expect(moments[5].view, same(moments[4].view));
+    final overview = JourneyOverview(timeline);
+    expect(overview.routes, hasLength(2));
+    expect(overview.routes.first.points[1].label, '41.650, -0.880');
+    expect(overview.routes.last.points.length, greaterThan(2));
+    expect(overview.routes.last.stops.last.label, palma.label);
     expect(
       timeline.scenes.single.distanceKm,
       closeTo(wrapped.recordedPaths['transfer']!.distanceKm, .001),
     );
   });
+
+  test(
+    'The summary fits a date-line flight without a line across the world',
+    () {
+      const start = GeoPoint(40, 179);
+      const end = GeoPoint(40, -179);
+      final wrapped = TravelWrapped.create(
+        year: 2025,
+        confirmedTrips: [
+          Trip(
+            id: 'date-line',
+            destination: 'Pacific',
+            originPoint: start,
+            stops: const [end],
+            startDate: DateTime(2025, 6, 1),
+            endDate: DateTime(2025, 6, 2),
+            source: TripSource.manual,
+            transportOverride: TripTransport.plane,
+          ),
+        ],
+      );
+      final overview = JourneyOverview(
+        JourneyTimeline(wrapped: wrapped, map: map),
+      );
+      const area = ui.Rect.fromLTWH(36, 924, 648, 238);
+      final camera = overview.cameraFor(area);
+      final points = overview.routes.single.points;
+      final bounds = overview.projectRoute(points, camera, area).getBounds();
+      expect(camera.center.longitude.abs(), closeTo(180, .01));
+      expect(bounds.width, greaterThan(250));
+      expect(bounds.left, greaterThanOrEqualTo(area.left));
+      expect(bounds.right, lessThanOrEqualTo(area.right));
+      expect(bounds.top, greaterThanOrEqualTo(area.top));
+      expect(bounds.bottom, lessThanOrEqualTo(area.bottom));
+    },
+  );
 
   test('An empty intermediate stop does not show another place’s photos', () {
     final trip = Trip(

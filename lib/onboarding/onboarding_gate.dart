@@ -5,6 +5,7 @@ import '../wrapped/animation/wrapped_animation_page.dart';
 import 'onboarding_store.dart';
 import 'onboarding_stories.dart';
 import 'wrapped_example.dart';
+import '../l10n/tripply_strings.dart';
 
 class OnboardingGate extends StatefulWidget {
   const OnboardingGate({super.key, required this.child, this.store});
@@ -45,8 +46,10 @@ class _OnboardingGateState extends State<OnboardingGate> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No se pudo guardar la preferencia del tutorial.'),
+          SnackBar(
+            content: Text(
+              tr('No se pudo guardar la preferencia del tutorial.'),
+            ),
           ),
         );
       }

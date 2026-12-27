@@ -2,6 +2,7 @@ import '../travel_wrapped.dart';
 import 'wrapped_video_format.dart';
 import 'wrapped_video_style.dart';
 import 'wrapped_video_theme.dart';
+import '../../l10n/tripply_strings.dart';
 
 /// Editable presentation options for a Wrapped video.
 class WrappedVideoOptions {
@@ -35,7 +36,7 @@ class WrappedVideoOptions {
 
   String titleOrDefault(int year) {
     final custom = title?.trim();
-    if (custom == null || custom.isEmpty) return 'Mi $year';
+    if (custom == null || custom.isEmpty) return tr('Mi {0}', [year]);
     return custom;
   }
 

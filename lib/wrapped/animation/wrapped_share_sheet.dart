@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'social_share_service.dart';
+import '../../l10n/tripply_strings.dart';
 
 enum ShareSheetChoice { instagram, tiktok, more }
 
@@ -52,14 +53,16 @@ class WrappedShareSheet extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Compartir vídeo',
+                          tr('Compartir vídeo'),
                           style: theme.textTheme.titleLarge?.copyWith(
                             fontWeight: FontWeight.w800,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Elige dónde publicarlo o usa el menú del teléfono.',
+                          tr(
+                            'Elige dónde publicarlo o usa el menú del teléfono.',
+                          ),
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.onSurfaceVariant,
                             height: 1.35,
@@ -81,7 +84,7 @@ class WrappedShareSheet extends StatelessWidget {
                     Color(0xFFF77737),
                   ],
                   title: 'Instagram',
-                  subtitle: 'Abrir Instagram para compartir el vídeo',
+                  subtitle: tr('Abrir Instagram para compartir el vídeo'),
                   onTap: () =>
                       Navigator.of(context).pop(ShareSheetChoice.instagram),
                 ),
@@ -93,7 +96,7 @@ class WrappedShareSheet extends StatelessWidget {
                   icon: Icons.music_note_rounded,
                   gradient: const [Color(0xFF111111), Color(0xFF25F4EE)],
                   title: 'TikTok',
-                  subtitle: 'Abrir TikTok para compartir el vídeo',
+                  subtitle: tr('Abrir TikTok para compartir el vídeo'),
                   onTap: () =>
                       Navigator.of(context).pop(ShareSheetChoice.tiktok),
                 ),
@@ -103,8 +106,8 @@ class WrappedShareSheet extends StatelessWidget {
                 key: const ValueKey('share-more'),
                 icon: Icons.share_outlined,
                 gradient: [colors.primary, colors.tertiary],
-                title: 'Más apps',
-                subtitle: 'Usar el menú para compartir del teléfono',
+                title: tr('Más apps'),
+                subtitle: tr('Usar el menú para compartir del teléfono'),
                 onTap: () => Navigator.of(context).pop(ShareSheetChoice.more),
               ),
             ],

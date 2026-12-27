@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 
 import 'music_selection.dart';
+import '../../l10n/tripply_strings.dart';
 
 /// A song returned by the iTunes Search API.
 class ItunesTrack {
@@ -99,18 +100,20 @@ class ItunesMusicSearch implements MusicSearchService {
           .get(uri, headers: const {'Accept': 'application/json'})
           .timeout(const Duration(seconds: 10));
     } on TimeoutException {
-      throw const ItunesSearchException(
-        'La búsqueda tardó demasiado. Comprueba tu conexión.',
+      throw ItunesSearchException(
+        tr('La búsqueda tardó demasiado. Comprueba tu conexión.'),
       );
     } catch (_) {
-      throw const ItunesSearchException(
-        'No se pudo conectar con la búsqueda de canciones.',
+      throw ItunesSearchException(
+        tr('No se pudo conectar con la búsqueda de canciones.'),
       );
     }
 
     if (response.statusCode != 200) {
       throw ItunesSearchException(
-        'La búsqueda no está disponible ahora mismo (${response.statusCode}).',
+        tr('La búsqueda no está disponible ahora mismo ({0}).', [
+          response.statusCode,
+        ]),
       );
     }
 
@@ -153,8 +156,8 @@ class ItunesMusicSearch implements MusicSearchService {
       }
       return tracks;
     } catch (_) {
-      throw const ItunesSearchException(
-        'La respuesta de la búsqueda no es válida.',
+      throw ItunesSearchException(
+        tr('La respuesta de la búsqueda no es válida.'),
       );
     }
   }

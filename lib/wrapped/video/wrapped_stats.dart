@@ -1,5 +1,6 @@
 import '../../trips/trip_route_cleaner.dart';
 import '../travel_wrapped.dart';
+import '../../l10n/tripply_strings.dart';
 
 /// Final summary numbers shown at the end of the Wrapped video.
 class WrappedStats {
@@ -48,12 +49,17 @@ class WrappedStats {
     );
   }
 
-  /// Formats an integer with Spanish thousand separators (`12.345`).
+  /// Formats an integer for the selected language.
   static String formatNumber(int value) {
+    final separator = switch (TripplyLanguages.current.languageCode) {
+      'en' => ',',
+      'fr' || 'pt' => '\u202f',
+      _ => '.',
+    };
     final digits = value.abs().toString();
     final buffer = StringBuffer();
     for (var i = 0; i < digits.length; i++) {
-      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write('.');
+      if (i > 0 && (digits.length - i) % 3 == 0) buffer.write(separator);
       buffer.write(digits[i]);
     }
     return value < 0 ? '-$buffer' : buffer.toString();
@@ -97,17 +103,20 @@ class WrappedFunFacts {
   final Map<String, int> photosByDestination;
 
   String get topMonthName =>
-      topMonth == null ? 'Sin viajes' : monthNames[topMonth! - 1];
+      topMonth == null ? tr('Sin viajes') : tr(monthNames[topMonth! - 1]);
 
   String get spainLapsLabel {
     final rounded = spainLaps >= 10
         ? spainLaps.toStringAsFixed(0)
         : spainLaps.toStringAsFixed(1);
-    return '${rounded.replaceAll('.', ',')} vueltas a España';
+    final value = TripplyLanguages.current.languageCode == 'en'
+        ? rounded
+        : rounded.replaceAll('.', ',');
+    return tr('{0} vueltas a España', [value]);
   }
 
   String get photosLabel {
-    final total = '$totalPhotos ${totalPhotos == 1 ? 'foto' : 'fotos'}';
+    final total = '$totalPhotos ${totalPhotos == 1 ? tr('foto') : tr('fotos')}';
     if (photosByDestination.isEmpty) return total;
     final parts = photosByDestination.entries
         .map((entry) => '${entry.key} ${entry.value}')
@@ -117,7 +126,7 @@ class WrappedFunFacts {
 
   factory WrappedFunFacts.fromWrapped(TravelWrapped wrapped) {
     final routes = buildTripRoutes(wrapped);
-    var longestLabel = 'Sin viajes';
+    var longestLabel = tr('Sin viajes');
     var longestKm = 0.0;
     for (final route in routes) {
       if (route.distanceKm >= longestKm) {
@@ -144,7 +153,7 @@ class WrappedFunFacts {
       final days = end.difference(start).inDays + 1;
       monthDays[month] = (monthDays[month] ?? 0) + (days < 1 ? 1 : days);
       final destination = trip.destination.trim().isEmpty
-          ? 'Destino'
+          ? tr('Destino')
           : trip.destination.trim();
       final photos = trip.includedPhotoIds.length;
       if (photos > 0) {

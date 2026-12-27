@@ -10,6 +10,7 @@ import '../video/wrapped_video_format.dart';
 import '../video/wrapped_video_options.dart';
 import '../video/wrapped_video_theme.dart';
 import 'journey_renderer.dart';
+import '../../l10n/tripply_strings.dart';
 
 enum PassportStampTextMode { full, compact, summary }
 
@@ -128,7 +129,7 @@ class PassportStampPlacement {
 
   String get overflowLabel {
     final n = overflowCount;
-    return '+$n ${n == 1 ? 'destino más' : 'destinos más'}';
+    return '+$n ${n == 1 ? tr('destino más') : tr('destinos más')}';
   }
 }
 
@@ -355,7 +356,7 @@ class PassportStampsRenderer {
       try {
         final data = await image.toByteData(format: ui.ImageByteFormat.png);
         if (data == null) {
-          throw StateError('No se pudo generar la imagen de sellos.');
+          throw StateError(tr('No se pudo generar la imagen de sellos.'));
         }
         return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
       } finally {
@@ -448,7 +449,7 @@ class PassportStampsRenderer {
       letterSpacing: -1.4 * u,
     );
     final titlePainter = TextPainter(
-      text: TextSpan(text: 'Pasaporte viajero', style: titleStyle),
+      text: TextSpan(text: tr('Pasaporte viajero'), style: titleStyle),
       textDirection: TextDirection.ltr,
       textAlign: TextAlign.center,
     )..layout(maxWidth: w - 120 * u);
@@ -465,8 +466,11 @@ class PassportStampsRenderer {
     final totalTrips = stamps.isEmpty ? wrapped.trips.length : stamps.length;
     final subtitlePainter = TextPainter(
       text: TextSpan(
-        text:
-            'SELLOS DE ${wrapped.year} · $totalTrips ${totalTrips == 1 ? 'DESTINO' : 'DESTINOS'}',
+        text: tr('SELLOS DE {0} · {1} {2}', [
+          wrapped.year,
+          totalTrips,
+          totalTrips == 1 ? tr('DESTINO') : tr('DESTINOS'),
+        ]),
         style: subtitleStyle,
       ),
       textDirection: TextDirection.ltr,
@@ -675,7 +679,9 @@ class PassportStampsRenderer {
     countPainter.paint(canvas, Offset(-radius * .68, -radius * .32));
     countPainter.dispose();
 
-    final label = placement.overflowCount == 1 ? 'destino más' : 'destinos más';
+    final label = placement.overflowCount == 1
+        ? tr('destino más')
+        : tr('destinos más');
     final labelStyle = TextStyle(
       fontFamily: theme.bodyFontFamily,
       fontSize: math.max(radius * .145, 11.5 * u),

@@ -4,6 +4,7 @@ import '../theme/tripply_empty_state.dart';
 import 'gallery_photo_picker.dart';
 import 'photo_thumbnail.dart';
 import 'trip.dart';
+import '../l10n/tripply_strings.dart';
 
 typedef TripPhotoPicker = Future<List<String>?> Function();
 
@@ -107,9 +108,9 @@ class _TripPhotosScreenState extends State<TripPhotosScreen> {
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
-              'No se pudieron añadir las fotos. Inténtalo de nuevo.',
+              tr('No se pudieron añadir las fotos. Inténtalo de nuevo.'),
             ),
           ),
         );
@@ -136,10 +137,12 @@ class _TripPhotosScreenState extends State<TripPhotosScreen> {
     final sourceIds = _sourceIds;
     final included = _includedIds;
     final coverId = _effectiveCoverId;
-    final countLabel = sourceIds.length == 1 ? 'foto' : 'fotos';
-    final includedLabel = sourceIds.length == 1 ? 'incluida' : 'incluidas';
+    final countLabel = sourceIds.length == 1 ? tr('foto') : tr('fotos');
+    final includedLabel = sourceIds.length == 1
+        ? tr('incluida')
+        : tr('incluidas');
     return Scaffold(
-      appBar: AppBar(title: const Text('Fotos del viaje')),
+      appBar: AppBar(title: Text(tr('Fotos del viaje'))),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -177,14 +180,21 @@ class _TripPhotosScreenState extends State<TripPhotosScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '${included.length} de ${sourceIds.length} $countLabel $includedLabel',
+                                tr('{0} de {1} {2} {3}', [
+                                  included.length,
+                                  sourceIds.length,
+                                  countLabel,
+                                  includedLabel,
+                                ]),
                                 style: theme.textTheme.titleMedium?.copyWith(
                                   fontWeight: FontWeight.w700,
                                 ),
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                'Toca una foto para incluirla o quitarla. Pulsa la estrella para elegir la portada del viaje.',
+                                tr(
+                                  'Toca una foto para incluirla o quitarla. Pulsa la estrella para elegir la portada del viaje.',
+                                ),
                                 style: theme.textTheme.bodySmall?.copyWith(
                                   color: colors.onSurfaceVariant,
                                   height: 1.4,
@@ -208,7 +218,7 @@ class _TripPhotosScreenState extends State<TripPhotosScreen> {
                       ),
                       icon: const Icon(Icons.add_photo_alternate_outlined),
                       label: Text(
-                        _adding ? 'Abriendo galería…' : 'Añadir fotos',
+                        _adding ? tr('Abriendo galería…') : tr('Añadir fotos'),
                       ),
                     ),
                   ),
@@ -218,12 +228,13 @@ class _TripPhotosScreenState extends State<TripPhotosScreen> {
                           padding: const EdgeInsets.all(20),
                           child: TripplyEmptyState(
                             icon: Icons.photo_library_outlined,
-                            title: 'Aún no hay fotos en este viaje',
-                            message:
-                                'Añade fotos de tu galería para elegirlas como recuerdo y portada del viaje.',
+                            title: tr('Aún no hay fotos en este viaje'),
+                            message: tr(
+                              'Añade fotos de tu galería para elegirlas como recuerdo y portada del viaje.',
+                            ),
                             actionLabel: _adding
-                                ? 'Abriendo galería…'
-                                : 'Añadir fotos de la galería',
+                                ? tr('Abriendo galería…')
+                                : tr('Añadir fotos de la galería'),
                             onAction: _adding ? null : _addPhotos,
                           ),
                         )
@@ -268,7 +279,7 @@ class _TripPhotosScreenState extends State<TripPhotosScreen> {
                   minimumSize: const Size.fromHeight(54),
                 ),
                 icon: const Icon(Icons.check_rounded),
-                label: const Text('Guardar fotos'),
+                label: Text(tr('Guardar fotos')),
               ),
             ),
           ),
@@ -355,8 +366,8 @@ class _TripPhotoTile extends StatelessWidget {
                       key: ValueKey('trip-photo-cover-$id'),
                       onPressed: onSetCover,
                       tooltip: isCover
-                          ? 'Portada del viaje'
-                          : 'Usar como portada',
+                          ? tr('Portada del viaje')
+                          : tr('Usar como portada'),
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints.tightFor(
                         width: 34,
@@ -386,7 +397,7 @@ class _TripPhotoTile extends StatelessWidget {
                       borderRadius: BorderRadius.circular(999),
                     ),
                     child: Text(
-                      'Portada',
+                      tr('Portada'),
                       style: TextStyle(
                         color: colors.onPrimary,
                         fontSize: 11,

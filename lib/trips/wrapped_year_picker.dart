@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/tripply_strings.dart';
 
 Future<int?> showWrappedYearPicker(
   BuildContext context, {
@@ -24,14 +25,17 @@ Future<int?> showWrappedYearPicker(
             size: 28,
           ),
         ),
-        title: const Text(
-          '¿De qué año quieres tu Wrapped?',
+        title: Text(
+          tr('¿De qué año quieres tu Wrapped?'),
           textAlign: TextAlign.center,
         ),
         content: Text(
           earliestYear == current
-              ? 'El año actual está disponible.'
-              : 'Puedes elegir desde $earliestYear hasta $current.',
+              ? tr('El año actual está disponible.')
+              : tr('Puedes elegir desde {0} hasta {1}.', [
+                  earliestYear,
+                  current,
+                ]),
           textAlign: TextAlign.center,
         ),
         actionsAlignment: MainAxisAlignment.center,
@@ -39,11 +43,11 @@ Future<int?> showWrappedYearPicker(
           if (earliestYear < current)
             TextButton(
               onPressed: () => Navigator.pop(context, 0),
-              child: const Text('Seleccionar otro año'),
+              child: Text(tr('Seleccionar otro año')),
             ),
           FilledButton(
             onPressed: () => Navigator.pop(context, current),
-            child: Text('Año actual ($current)'),
+            child: Text(tr('Año actual ({0})', [current])),
           ),
         ],
       );
@@ -53,7 +57,7 @@ Future<int?> showWrappedYearPicker(
   return showDialog<int>(
     context: context,
     builder: (context) => AlertDialog(
-      title: const Text('Seleccionar año del Wrapped'),
+      title: Text(tr('Seleccionar año del Wrapped')),
       content: SizedBox(
         width: 300,
         height: 300,
@@ -67,7 +71,7 @@ Future<int?> showWrappedYearPicker(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancelar'),
+          child: Text(tr('Cancelar')),
         ),
       ],
     ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../l10n/tripply_strings.dart';
 
 /// How photos are composed during the destination scenes.
 enum WrappedVideoPhotoLayout { fullscreen, polaroid, splitMapPhoto }
@@ -8,21 +9,26 @@ enum WrappedVideoPhotoLayout { fullscreen, polaroid, splitMapPhoto }
 class WrappedVideoStyle {
   const WrappedVideoStyle({
     required this.id,
-    required this.name,
-    required this.description,
+    required String name,
+    required String description,
     required this.layout,
     required this.recommendedThemeId,
     required this.recommendedMapStyleId,
-    required this.transitionLabel,
-  });
+    required String transitionLabel,
+  }) : _name = name,
+       _description = description,
+       _transitionLabel = transitionLabel;
 
   final String id;
-  final String name;
-  final String description;
+  final String _name;
+  String get name => tr(_name);
+  final String _description;
+  String get description => tr(_description);
   final WrappedVideoPhotoLayout layout;
   final String recommendedThemeId;
   final String recommendedMapStyleId;
-  final String transitionLabel;
+  final String _transitionLabel;
+  String get transitionLabel => tr(_transitionLabel);
 }
 
 const wrappedVideoStyles = <WrappedVideoStyle>[
@@ -68,19 +74,22 @@ WrappedVideoStyle wrappedVideoStyleById(String? id) {
 class WrappedVideoMapStyle {
   const WrappedVideoMapStyle({
     required this.id,
-    required this.name,
-    required this.description,
+    required String name,
+    required String description,
     required this.ocean,
     required this.land,
     required this.shore,
     required this.routeBase,
     required this.ink,
     required this.grid,
-  });
+  }) : _name = name,
+       _description = description;
 
   final String id;
-  final String name;
-  final String description;
+  final String _name;
+  String get name => tr(_name);
+  final String _description;
+  String get description => tr(_description);
   final Color ocean;
   final Color land;
   final Color shore;

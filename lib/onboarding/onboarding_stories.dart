@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/tripply_strings.dart';
 
 class OnboardingStories extends StatefulWidget {
   const OnboardingStories({
@@ -260,7 +261,7 @@ class _OnboardingStoriesState extends State<OnboardingStories>
                             foregroundColor: Colors.white,
                             disabledForegroundColor: Colors.white38,
                           ),
-                          child: const Text('Omitir'),
+                          child: Text(tr('Omitir')),
                         ),
                       ],
                     ),
@@ -309,7 +310,7 @@ class _OnboardingStoriesState extends State<OnboardingStories>
                               Icons.play_circle_outline_rounded,
                               size: 19,
                             ),
-                            label: const Text('Ver un Wrapped de ejemplo'),
+                            label: Text(tr('Ver un Wrapped de ejemplo')),
                           ),
                           const SizedBox(height: 4),
                         ],
@@ -319,7 +320,7 @@ class _OnboardingStoriesState extends State<OnboardingStories>
                               onPressed: _index == 0 || widget.saving
                                   ? null
                                   : () => _go(_index - 1),
-                              tooltip: 'Anterior',
+                              tooltip: tr('Anterior'),
                               style: IconButton.styleFrom(
                                 backgroundColor: Colors.white.withValues(
                                   alpha: 0.14,
@@ -351,7 +352,7 @@ class _OnboardingStoriesState extends State<OnboardingStories>
                                   ),
                                 ),
                                 child: Text(
-                                  last ? 'Empezar' : 'Siguiente',
+                                  last ? tr('Empezar') : tr('Siguiente'),
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w800,
                                     fontSize: 16,
@@ -458,7 +459,7 @@ class _StoryContent extends StatelessWidget {
             ),
             const SizedBox(height: 34),
             Text(
-              story.title,
+              tr(story.title),
               textAlign: TextAlign.center,
               style: const TextStyle(
                 color: Colors.white,
@@ -470,7 +471,7 @@ class _StoryContent extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              story.description,
+              tr(story.description),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.86),

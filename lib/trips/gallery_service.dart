@@ -13,6 +13,7 @@ import 'trip_detection_engine.dart';
 import 'whatsapp_correlation.dart';
 import '../timeline/timeline_history.dart';
 import '../timeline/local_place_resolver.dart';
+import '../l10n/tripply_strings.dart';
 
 enum GalleryAccess { denied, limited, full }
 
@@ -143,10 +144,7 @@ class GalleryService {
 
     final metadataReader = OriginalPhotoMetadataReader();
     onProgress(
-      const GalleryProgress(
-        'Comprobando permiso de ubicación de las fotos.',
-        0,
-      ),
+      GalleryProgress(tr('Comprobando permiso de ubicación de las fotos.'), 0),
     );
     final hasMediaLocationAccess = await metadataReader.requestLocationAccess();
     checkCancelled();
@@ -166,7 +164,10 @@ class GalleryService {
     const pageSize = 100;
     final count = await PhotoManager.getAssetCount(type: RequestType.image);
     onProgress(
-      GalleryProgress('Analizando fotos: 0 de $count', count == 0 ? .8 : 0),
+      GalleryProgress(
+        tr('Analizando fotos: 0 de {0}', [count]),
+        count == 0 ? .8 : 0,
+      ),
     );
     final records = <PhotoMetadata>[];
     final whatsappPhotos = <WhatsAppPhoto>[];
@@ -211,7 +212,7 @@ class GalleryService {
         whatsappPhotos.addAll(metadata.whereType<WhatsAppPhoto>());
         onProgress(
           GalleryProgress(
-            'Analizando fotos: ${seen.length} de $count',
+            tr('Analizando fotos: {0} de {1}', [seen.length, count]),
             .8 * (seen.length / count).clamp(0.0, 1.0),
           ),
         );
@@ -225,10 +226,10 @@ class GalleryService {
     }
 
     checkCancelled();
-    onProgress(const GalleryProgress('Revisando álbumes de la galería.', .8));
+    onProgress(GalleryProgress(tr('Revisando álbumes de la galería.'), .8));
     final albums = await _readAlbums(seen, onProgress);
     checkCancelled();
-    onProgress(const GalleryProgress('Filtrando y agrupando viajes.', .9));
+    onProgress(GalleryProgress(tr('Filtrando y agrupando viajes.'), .9));
     final detection = await compute(
       detectTripsInBackground,
       TripDetectionInput(
@@ -238,7 +239,7 @@ class GalleryService {
       ),
     );
     checkCancelled();
-    onProgress(const GalleryProgress('Identificando viajes.', .94));
+    onProgress(GalleryProgress(tr('Identificando viajes.'), .94));
     final albumTrips = detectAlbumTrips(
       detection.trips,
       albums,
@@ -259,7 +260,10 @@ class GalleryService {
       }
     }
     onProgress(
-      GalleryProgress('Resolviendo destinos: 0 de ${albumTrips.length}', .95),
+      GalleryProgress(
+        tr('Resolviendo destinos: 0 de {0}', [albumTrips.length]),
+        .95,
+      ),
     );
     for (final trip in albumTrips) {
       checkCancelled();
@@ -279,7 +283,10 @@ class GalleryService {
       }
       onProgress(
         GalleryProgress(
-          'Resolviendo destinos: ${trips.length} de ${albumTrips.length}',
+          tr('Resolviendo destinos: {0} de {1}', [
+            trips.length,
+            albumTrips.length,
+          ]),
           .95 + .04 * trips.length / albumTrips.length,
         ),
       );
@@ -292,7 +299,7 @@ class GalleryService {
           await resolver.nameFor(detection.homePoint!);
     }
     checkCancelled();
-    onProgress(const GalleryProgress('Análisis completado', 1));
+    onProgress(GalleryProgress(tr('Análisis completado'), 1));
 
     return GalleryScan(
       access: permission.isLimited ? GalleryAccess.limited : GalleryAccess.full,
@@ -372,7 +379,10 @@ class GalleryService {
         } finally {
           onProgress(
             GalleryProgress(
-              'Revisando álbumes: ${index + 1} de ${candidates.length}',
+              tr('Revisando álbumes: {0} de {1}', [
+                index + 1,
+                candidates.length,
+              ]),
               .8 + .12 * (index + 1) / candidates.length,
             ),
           );
