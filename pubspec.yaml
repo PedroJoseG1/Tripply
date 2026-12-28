@@ -51,6 +51,7 @@ dependencies:
   in_app_purchase: ^3.3.2
   in_app_purchase_android: ^0.5.5
   in_app_purchase_storekit: ^0.4.17+1
+  url_launcher: ^6.3.3
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -75,6 +76,8 @@ flutter:
   # the material Icons class.
   uses-material-design: true
   assets:
+    - assets/brand/pibardos-labs.png
+    - assets/brand/tripply-icon.png
     - android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
     - ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@3x.png
     - assets/maps/land.geojson

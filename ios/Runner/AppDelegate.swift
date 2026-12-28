@@ -1,4 +1,5 @@
 import AVFoundation
+import AppTrackingTransparency
 import Flutter
 import Foundation
 import Photos
@@ -11,6 +12,7 @@ import UIKit
   private var socialShareChannel: FlutterMethodChannel?
   private var videoGalleryChannel: FlutterMethodChannel?
   private var appIconChannel: FlutterMethodChannel?
+  private var trackingChannel: FlutterMethodChannel?
 
   override func application(
     _ application: UIApplication,
@@ -21,6 +23,24 @@ import UIKit
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let tracking = FlutterMethodChannel(
+      name: "tripply/app_tracking",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    trackingChannel = tracking
+    tracking.setMethodCallHandler { call, result in
+      guard call.method == "requestTrackingAuthorization" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      if #available(iOS 14, *) {
+        ATTrackingManager.requestTrackingAuthorization { status in
+          DispatchQueue.main.async { result(Int(status.rawValue)) }
+        }
+      } else {
+        result(3)
+      }
+    }
     let iconChannel = FlutterMethodChannel(
       name: "tripply/app_icon",
       binaryMessenger: engineBridge.applicationRegistrar.messenger()

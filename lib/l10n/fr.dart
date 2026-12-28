@@ -716,4 +716,23 @@ const frMessages = <String, String>{
   "Cambiar vídeo": "Changer de vidéo",
   "Añadir vídeo": "Ajouter une vidéo",
   "VÍDEO": "VIDÉO",
+  "Legal y privacidad": "Mentions légales et confidentialité",
+  "Sobre Tripply": "À propos de Tripply",
+  "Sobre Pibardos Labs": "À propos de Pibardos Labs",
+  "Tripply es una app de Pibardos Labs para convertir tus recuerdos de viaje en vídeos Wrapped.":
+      "Tripply est une application de Pibardos Labs qui transforme vos souvenirs de voyage en vidéos Wrapped.",
+  "Tus fotos, viajes y vídeos se procesan en tu dispositivo. No necesitas cuenta ni enviamos tus recuerdos a servidores propios.":
+      "Vos photos, voyages et vidéos sont traités sur votre appareil. Aucun compte n'est nécessaire et nous n'envoyons pas vos souvenirs sur nos propres serveurs.",
+  "Pibardos Labs es el estudio independiente que crea Tripply. Puedes escribirnos para dudas, sugerencias o incidencias.":
+      "Pibardos Labs est le studio indépendant derrière Tripply. Écrivez-nous pour toute question, suggestion ou problème.",
+  "Contacto": "Contact",
+  "Escríbenos por correo electrónico": "Écrivez-nous par e-mail",
+  "Sitio web": "Site web",
+  "Política de privacidad": "Politique de confidentialité",
+  "Términos de uso": "Conditions d'utilisation",
+  "Aviso legal y soporte": "Mentions légales et assistance",
+  "Licencias de código abierto": "Licences open source",
+  "Versión {0}": "Version {0}",
+  "No se pudo abrir el enlace.": "Impossible d'ouvrir le lien.",
+  "Más opciones": "Plus d'options",
 };

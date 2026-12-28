@@ -851,4 +851,27 @@ void main() {
     expect(find.text('Viajes detectados (1)'), findsNothing);
     expect(store.trips, hasLength(1));
   });
+
+  testWidgets('Home menu opens the legal and privacy page', (tester) async {
+    await tester.pumpWidget(
+      TripplyApp(
+        timelineStore: MemoryTimelineStore(),
+        store: MemoryTripStore(),
+        onboardingStore: MemoryOnboardingStore(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const ValueKey('home-more-menu')));
+    await tester.pumpAndSettle();
+    final legalItem = find.descendant(
+      of: find.byType(PopupMenuItem<String>),
+      matching: find.text('Legal y privacidad'),
+    );
+    expect(legalItem, findsOneWidget);
+    await tester.tap(legalItem);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Sobre Pibardos Labs'), findsOneWidget);
+  });
 }

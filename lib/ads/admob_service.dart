@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'admob_config.dart';
@@ -8,6 +9,7 @@ import 'admob_config.dart';
 abstract final class AdMobService {
   static Future<void>? _initialization;
   static Future<void>? _sdk;
+  static const _trackingChannel = MethodChannel('tripply/app_tracking');
   static final _adsReady = ValueNotifier(false);
   static final _privacyRequired = ValueNotifier(false);
 
@@ -33,9 +35,22 @@ abstract final class AdMobService {
       if (await update.future) {
         await ConsentForm.loadAndShowConsentFormIfRequired((_) {});
       }
+      await _requestTrackingIfNeeded();
       await _refreshPermissions();
     } catch (_) {
       _adsReady.value = false;
+    }
+  }
+
+  /// En iOS pide ATT después del formulario UMP y antes de inicializar los
+  /// anuncios. Si el usuario rechaza, el SDK no recibe el IDFA.
+  static Future<void> _requestTrackingIfNeeded() async {
+    if (defaultTargetPlatform != TargetPlatform.iOS) return;
+    try {
+      await _trackingChannel.invokeMethod<int>('requestTrackingAuthorization');
+    } catch (_) {
+      // El permiso de seguimiento es opcional; los anuncios no personalizados
+      // siguen funcionando si el canal no está disponible.
     }
   }
 

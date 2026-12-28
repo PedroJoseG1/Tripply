@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Privacy Policy — Tripply</title>
+    <meta name="description" content="Tripply privacy policy by Pibardos Labs: your photos and trips are processed on your device, with clear information about ads, purchases and your rights." />
+    <meta name="author" content="Pibardos Labs" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#fff8f3" />
+    <script>
+      (function () {
+        var theme = "light";
+        try {
+          var saved = localStorage.getItem("tripply-theme");
+          if (saved === "dark" || saved === "light") {
+            theme = saved;
+          } else if (
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches
+          ) {
+            theme = "dark";
+          }
+        } catch (error) {}
+        document.documentElement.dataset.theme = theme;
+        var colorMeta = document.querySelector('meta[name="theme-color"]');
+        if (colorMeta) {
+          colorMeta.setAttribute(
+            "content",
+            theme === "dark" ? "#15100d" : "#fff8f3"
+          );
+        }
+      })();
+    </script>
+    <link rel="icon" type="image/png" href="../assets/img/app-icon.png" />
+    <link rel="stylesheet" href="../styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#contenido">Skip to content</a>
+
+    <header class="site-header">
+      <div class="header-inner">
+        <a class="brand" href="../index.html#inicio" aria-label="Tripply, Home">
+          <img
+            src="../assets/img/app-icon.png"
+            alt=""
+            width="40"
+            height="40"
+          />
+          <span>Tripply</span>
+        </a>
+        <nav class="nav" aria-label="Main navigation">
+          <a class="nav-link" href="../index.html#funciones">Features</a>
+          <a class="nav-link" href="../index.html#como-funciona">How it works</a>
+          <button
+            class="theme-toggle"
+            id="theme-toggle"
+            type="button"
+            aria-label="Switch to dark mode"
+            aria-pressed="false"
+            title="Switch to dark mode"
+          >
+            <svg
+              class="icon-moon"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M20.6 14.6A8.6 8.6 0 0 1 9.4 3.4 8.6 8.6 0 1 0 20.6 14.6Z" />
+            </svg>
+            <svg
+              class="icon-sun"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2" />
+              <path d="M12 20v2" />
+              <path d="m4.9 4.9 1.4 1.4" />
+              <path d="m17.7 17.7 1.4 1.4" />
+              <path d="M2 12h2" />
+              <path d="M20 12h2" />
+              <path d="m4.9 19.1 1.4-1.4" />
+              <path d="m17.7 6.3 1.4-1.4" />
+            </svg>
+          </button>
+          <a class="nav-cta" href="../index.html#descargar">Download</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="contenido" class="legal-page">
+      <nav class="legal-breadcrumb" aria-label="Breadcrumb">
+        <a href="../index.html">Home</a> / <span>Privacy Policy</span>
+      </nav>
+      <article class="legal-content">
+<h1>Privacy Policy</h1>
+<p><strong>Last updated:</strong> December 27, 2026</p>
+<p><a href="https://pedrojoseg1.github.io/Tripply/legal/privacidad.html">Versión en español</a></p>
+<h2>1. Controller and scope</h2>
+<p>This policy explains how personal data is processed when you use the <strong>Tripply</strong> mobile app (Android and iOS) and the website <strong>https://pedrojoseg1.github.io/Tripply/</strong>.</p>
+<p>The controller is <strong>Pibardos Labs</strong>. You can contact us at any time at <strong>pibardoslabs@gmail.com</strong>.</p>
+<p>Tripply is intended for users aged <strong>14 or older</strong>. It is not directed to children under that age, and we do not knowingly collect their data.</p>
+<h2>2. Quick summary</h2>
+<ul>
+<li><strong>No account is required.</strong> Tripply has no sign-up, login or user profiles.</li>
+<li><strong>Your photos, trips and videos are processed on your device.</strong> We do not upload them to our own servers or sell them.</li>
+<li><strong>We do not operate our own servers</strong> that store your photos, trips or Wrapped videos.</li>
+<li><strong>The app shows Google AdMob ads</strong> and offers a <strong>one-time purchase</strong> to remove the watermark. These services involve processing by Google or Apple, as explained below.</li>
+<li>Some features consult operating-system or third-party services (geocoding, music search and app stores). Those requests are described in section 3.</li>
+</ul>
+<h2>3. Data we process</h2>
+<h3>3.1. Photos, videos and gallery metadata</h3>
+<p>If you grant gallery access, Tripply reads the photos and videos you allow it to access, together with their metadata (date, GPS location if present, albums and related information), on your device. We use it only to:</p>
+<ul>
+<li>detect possible trips and suggest destinations;</li>
+<li>display thumbnails and choose cover photos;</li>
+<li>create your Wrapped and animated video;</li>
+<li>save the video to your gallery when you ask.</li>
+</ul>
+<p>All of this processing happens <strong>on your device</strong>. We do not send your photos or trips to Pibardos Labs or to our own servers. If you do not grant gallery access, you can still use the app by adding trips manually.</p>
+<h3>3.2. Trips, Wrappeds, settings and data stored on your device</h3>
+<p>Tripply stores trips, Wrappeds, style and video preferences, detection settings, tutorial status and music and format selections in the app's local storage. You can also import a <strong>Google Maps Timeline</strong> file; that file and its analysis are stored locally and are not sent to our servers.</p>
+<p>This data remains on your device until you delete it in the app, clear the app's data or uninstall the app.</p>
+<h3>3.3. Location and place names</h3>
+<p>Tripply <strong>does not request permission to access your device's location</strong>. Photo locations come from the photos' metadata and from any Timeline file you import.</p>
+<p>To display city or country names, the app may use the <strong>operating system's geocoder</strong> (Apple services on iOS or Google services on Android, depending on your device and OS version). In that case, coordinates or search text may be sent to the service provider to resolve the place name. If the geocoder is unavailable or you are offline, the app uses a local place catalogue bundled with the application.</p>
+<h3>3.4. Music search and audio</h3>
+<p>In the background-music feature:</p>
+<ul>
+<li>If you search for a song, your search text is sent to <strong>Apple's iTunes Search API</strong> to return results. Apple may receive your IP address and technical request data under its privacy policy. The 30-second previews are streamed from Apple's servers and are neither downloaded nor embedded in your video.</li>
+<li>If you choose an audio file from your device, it is copied only into the app's sandbox and used to create the video's audio track locally. We do not send it to any server.</li>
+</ul>
+<h3>3.5. Advertising (Google AdMob)</h3>
+<p>Tripply displays ads managed by <strong>Google AdMob</strong> (banners and rewarded ads). The Google Mobile Ads SDK may collect and share the following data with Google:</p>
+<ul>
+<li><strong>Device and advertising identifiers</strong>, such as the Android Advertising ID (AAID), Apple's Identifier for Advertisers (IDFA) when you have given consent, the App Set ID or other app/developer-bounded identifiers;</li>
+<li><strong>IP address</strong>, which may be used to estimate approximate location;</li>
+<li><strong>App and ad interactions</strong>, such as app launches, taps, impressions and video views;</li>
+<li><strong>Diagnostics and performance data</strong>, such as crash logs, launch time, hang rate or energy usage.</li>
+</ul>
+<p>Google uses this data to serve ads, measure their performance, perform analytics and prevent fraud and invalid traffic under its own policies.</p>
+<p>The app uses the <strong>Google User Messaging Platform (UMP) SDK</strong> to refresh consent status at launch and show the relevant form where required. When a form is required, the app requests ads only if the SDK allows it and provides access to <strong>privacy options</strong> on the home screen. On iOS, the app requests tracking permission through <strong>App Tracking Transparency (ATT)</strong> after the consent form; you can accept or decline it and change your choice in system settings. If you decline, the app will not use the IDFA for personalised advertising. You can learn how Google uses data from partner sites and apps at <strong>https://policies.google.com/technologies/partner-sites</strong> and read Google's privacy policy at <strong>https://policies.google.com/privacy</strong>. Google acts as an independent provider in respect of data collected by its advertising services.</p>
+<p>You can reset or delete your advertising ID in your device settings (Android: Settings → Google → Ads; iOS: Settings → Privacy &amp; Security → Apple Advertising and Tracking).</p>
+<h3>3.6. In-app purchases</h3>
+<p>Tripply offers a <strong>one-time, non-consumable purchase</strong> to remove the watermark from videos. Payment is processed entirely by <strong>Google Play</strong> or <strong>Apple's App Store</strong>, depending on the store you installed the app from. We do not receive or store your card, bank account or payment method details. The app asks the store whether you are entitled to the purchase (and restores it when you request it) and stores only your show/hide watermark preference on your device. Stores process payment and account data under their own privacy policies.</p>
+<h3>3.7. Communications with us</h3>
+<p>If you email us at <strong>pibardoslabs@gmail.com</strong>, we receive your email address, the content of your message and any files or screenshots you choose to attach. We use them only to answer your enquiry, resolve issues or improve the app. We do not ask you to send personal photos or sensitive data; if you do, we will delete them once they are no longer needed.</p>
+<h3>3.8. Website</h3>
+<p>Tripply's website is a static site hosted on <strong>GitHub Pages</strong> (GitHub, Inc.). We do not use sign-up forms, our own analytics or advertising or tracking cookies on the website. We only store your <strong>light or dark mode</strong> preference in the browser's local storage (<code>tripply-theme</code>) so it is remembered on future visits. The hosting provider may log technical data (such as IP address and access logs) under its own privacy policy.</p>
+<h3>3.9. Data we do not request</h3>
+<p>We do not request your name, national ID number, date of birth, postal address, contacts, microphone, camera, health data or biometric data. We do not create our own advertising profiles or sell personal data.</p>
+<h2>4. Purposes and legal bases</h2>
+<p>We process data in accordance with the EU General Data Protection Regulation (GDPR) and applicable law:</p>
+<ul>
+<li><strong>Providing the Tripply service</strong> (detecting trips, creating Wrappeds and videos, saving your preferences): performance of the contract and pre-contractual steps you request; access to photos is based on your consent given through system permissions.</li>
+<li><strong>Advertising, measurement and fraud prevention</strong>: consent where required by law (UMP form and, where applicable, ATT) and legitimate interests in security and service operation where consent is not required. The data is processed by Google under its own terms.</li>
+<li><strong>In-app purchases</strong>: performance of the contract and compliance with the stores' legal obligations.</li>
+<li><strong>Enquiries and support</strong>: consent when you contact us and legitimate interest in resolving issues.</li>
+<li><strong>Legal obligations</strong>: where required by law or a competent authority.</li>
+</ul>
+<h2>5. Recipients and international transfers</h2>
+<p>We share data only with the providers needed to operate the app and website:</p>
+<ul>
+<li><strong>Google</strong> (AdMob, Google Play and, where applicable, Android system geocoding): advertising, measurement, fraud prevention, payments and place names.</li>
+<li><strong>Apple</strong> (App Store, StoreKit, iTunes Search API and iOS system geocoding): payments, music search and streaming, and place names.</li>
+<li><strong>GitHub, Inc.</strong>: website and repository hosting.</li>
+<li><strong>Third-party apps you choose</strong> (Instagram, TikTok, WhatsApp or others): only when you share a video through the system share sheet or the relevant app. Their subsequent processing is governed by their own policies.</li>
+<li><strong>Public authorities</strong>: where legally required.</li>
+</ul>
+<p>Some of these providers are located outside the European Economic Area (for example, in the United States). In such cases, transfers are covered by adequacy decisions, the EU-U.S. Data Privacy Framework where the provider is certified, standard contractual clauses or other safeguards under the GDPR.</p>
+<h2>6. Retention and deletion</h2>
+<ul>
+<li><strong>Local app data</strong> (analysed photos, trips, Wrappeds, Timeline, settings, local audio): kept on your device until you delete it. You can delete trips and Wrappeds in the app, remove an imported Timeline or erase all data by uninstalling the app or clearing its storage in system settings. Videos saved to your gallery or shared with other apps are governed by your own storage and those apps' policies.</li>
+<li><strong>Advertising data</strong>: retained by Google under its policies. You can manage your preferences through the app's privacy options where available and through your device settings.</li>
+<li><strong>Purchases</strong>: Google Play or Apple retain purchase records under their policies; the local watermark preference remains on your device until you clear the app's data.</li>
+<li><strong>Support emails</strong>: kept for as long as needed to handle your request and afterwards for any legally required period, or until you request deletion where no retention obligation applies.</li>
+</ul>
+<p>Because Tripply has no accounts or own servers, we cannot remotely delete data that never left your device. If you have questions about your data or a purchase, contact us and we will help.</p>
+<h2>7. Security</h2>
+<p>We apply reasonable technical and organisational measures to protect information: photos and trips are processed on-device, communications with external services use HTTPS and permissions are limited to what is necessary. No system is completely secure; keep your device updated and protected with a screen lock.</p>
+<h2>8. Your rights</h2>
+<p>If you live in the European Economic Area, the United Kingdom or Switzerland, you may exercise your rights of access, rectification, erasure, restriction, portability and objection, and withdraw consent at any time without affecting the lawfulness of prior processing. To exercise them, email <strong>pibardoslabs@gmail.com</strong> stating the right you wish to exercise. You may also lodge a complaint with the <strong>Spanish Data Protection Agency</strong> (https://www.aepd.es) or the supervisory authority in your country of residence. If you live in other jurisdictions, such as California, you may also exercise the rights granted by your local law by writing to the same address. We do not make automated decisions that produce legal effects concerning you.</p>
+<h2>9. Children</h2>
+<p>Tripply is not directed to children under 14. If you are younger, do not use the app or send us personal data. If you believe a child has provided data to us by email, contact us and we will delete it.</p>
+<h2>10. Cookies and similar technologies</h2>
+<p>The website does not use analytics, advertising or tracking cookies. It only uses technical local storage to remember the light or dark theme. The app does not use cookies; its preferences are stored locally and third-party SDKs such as AdMob may use identifiers and technologies as described in section 3.5.</p>
+<h2>11. Changes to this policy</h2>
+<p>We may update this policy to reflect changes in the app, third-party services or applicable law. We will publish the updated version on this page with the &quot;Last updated&quot; date. If the change is significant, we will also indicate it in the app or on the website. Please review this page periodically.</p>
+<h2>12. Contact</h2>
+<p>If you have any questions about this policy or the processing of your data, email <strong>pibardoslabs@gmail.com</strong>.</p>
+<p>You can also read our <a href="https://pedrojoseg1.github.io/Tripply/legal/terms.html">Terms of Use</a> and our <a href="https://pedrojoseg1.github.io/Tripply/legal/legal-notice.html">Legal notice and contact</a>.</p>
+      </article>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <div class="brand footer-brand">
+          <img
+            src="../assets/img/app-icon.png"
+            alt=""
+            width="32"
+            height="32"
+          />
+          <span>Tripply</span>
+        </div>
+        <p>
+          Made for travellers who want to remember every destination.
+          <span class="footer-studio">
+            <img
+              class="studio-avatar"
+              src="../assets/img/pibardos-labs.png"
+              alt=""
+              width="24"
+              height="24"
+            />
+            © 2026 Pibardos Labs
+          </span>
+        </p>
+        <nav class="footer-links" aria-label="Legal notice">
+          <a class="footer-link" href="privacy.html">Privacy</a>
+          <a class="footer-link" href="terms.html">Terms</a>
+          <a class="footer-link" href="legal-notice.html">Legal notice</a>
+          <a class="footer-link" href="mailto:pibardoslabs@gmail.com">Contact</a>
+          <a
+            class="footer-link"
+            href="https://github.com/PedroJoseG1/Tripply"
+            target="_blank"
+            rel="noopener"
+          >
+            GitHub
+          </a>
+        </nav>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var toggle = document.getElementById("theme-toggle");
+        var colorMeta = document.querySelector('meta[name="theme-color"]');
+        var systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+        var storageKey = "tripply-theme";
+
+        function readSavedTheme() {
+          try {
+            var value = localStorage.getItem(storageKey);
+            return value === "dark" || value === "light" ? value : null;
+          } catch (error) {
+            return null;
+          }
+        }
+
+        function applyTheme(theme) {
+          root.dataset.theme = theme;
+          if (colorMeta) {
+            colorMeta.setAttribute(
+              "content",
+              theme === "dark" ? "#15100d" : "#fff8f3"
+            );
+          }
+          if (toggle) {
+            var isDark = theme === "dark";
+            var label = isDark ? "Switch to light mode" : "Switch to dark mode";
+            toggle.setAttribute("aria-label", label);
+            toggle.setAttribute("title", label);
+            toggle.setAttribute("aria-pressed", String(isDark));
+          }
+        }
+
+        applyTheme(root.dataset.theme === "dark" ? "dark" : "light");
+
+        if (toggle) {
+          toggle.addEventListener("click", function () {
+            var next = root.dataset.theme === "dark" ? "light" : "dark";
+            applyTheme(next);
+            try {
+              localStorage.setItem(storageKey, next);
+            } catch (error) {}
+          });
+        }
+
+        if (systemDark && typeof systemDark.addEventListener === "function") {
+          systemDark.addEventListener("change", function (event) {
+            if (!readSavedTheme()) {
+              applyTheme(event.matches ? "dark" : "light");
+            }
+          });
+        }
+      })();
+    </script>
+  </body>
+</html>
