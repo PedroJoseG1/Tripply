@@ -18,6 +18,7 @@ Tripply está pensada para usuarios a partir de **14 años**. No está dirigida 
 - **Tus fotos, viajes y vídeos se procesan en tu dispositivo.** No los subimos a servidores propios ni los vendemos.
 - **No tenemos servidores propios** que almacenen tus fotografías, tus viajes o tus Wrappeds.
 - **La app muestra anuncios de Google AdMob** y ofrece una **compra única** para quitar la marca de agua. Estos servicios implican el tratamiento de ciertos datos por parte de Google o de Apple, que se explican más abajo.
+- **Usamos Firebase Analytics (Google Analytics for Firebase)** para medir el uso de la app y el rendimiento de los anuncios (apartado 3.6). No enviamos tus fotos, viajes ni vídeos a Firebase.
 - Algunas funciones consultan servicios del sistema operativo o de terceros (geocodificación, búsqueda de música en Android y tiendas de aplicaciones). Esas consultas se describen en el apartado 3.
 
 ## 3. Datos que se tratan
@@ -69,19 +70,34 @@ La app utiliza el **SDK de consentimiento de Google (UMP)** para actualizar el e
 
 Puedes restablecer o eliminar tu ID de publicidad en los ajustes de tu dispositivo (Android: Ajustes → Google → Anuncios; iOS: Ajustes → Privacidad y seguridad → Apple Advertising y Seguimiento).
 
-### 3.6. Compras integradas
+### 3.6. Analítica de uso y rendimiento de anuncios (Firebase Analytics)
+
+Para entender cómo se usan Tripply y sus anuncios, la app utiliza **Google Analytics for Firebase (Firebase Analytics)** del proyecto de Firebase de Pibardos Labs. Esta integración permite consultar en Firebase métricas de uso y rendimiento publicitario, por ejemplo aperturas, sesiones, impresiones y clics de anuncios que el SDK de Google Mobile Ads registra automáticamente.
+
+Firebase Analytics puede recopilar:
+
+- **identificadores de la app y del dispositivo**, como el ID de instalación de Firebase, el ID de publicidad de Android o el IDFA cuando lo autorizas;
+- **datos de uso e interacciones** con la app (aperturas, sesiones, pantallas o funciones utilizadas y eventos de uso);
+- **datos técnicos del dispositivo y de la app** (modelo, sistema operativo, versión de la app, idioma y país o región aproximada derivados de la IP);
+- **datos de rendimiento y diagnóstico** asociados al SDK.
+
+No enviamos a Firebase tus fotos, tus viajes, los nombres de tus destinos ni el contenido de tus vídeos: esos datos siguen procesándose en tu dispositivo.
+
+Estos datos se usan para medir el uso y el rendimiento de los anuncios, elaborar estadísticas agregadas y mejorar la app y su monetización. La app inicializa Firebase antes de arrancar el SDK de consentimiento UMP y aplica los consentimientos correspondientes (UMP, modo de consentimiento cuando esté activado y, en iOS, ATT) conforme a la normativa. Puedes consultar cómo trata Google los datos de Firebase en **https://firebase.google.com/support/privacy** y en la política de privacidad de Google. Google actúa como proveedor de estos servicios.
+
+### 3.7. Compras integradas
 
 Tripply ofrece una **compra única no consumible** para quitar la marca de agua de los vídeos. El pago se procesa íntegramente a través de **Google Play** o de la **App Store de Apple**, según la tienda desde la que hayas instalado la app. No recibimos ni almacenamos los datos de tu tarjeta, cuenta bancaria o método de pago. La app consulta a la tienda si tienes derecho a la compra (y la restaura cuando lo pides), y guarda únicamente en tu dispositivo la preferencia de mostrar u ocultar la marca de agua. Las tiendas tratan los datos de pago y de la cuenta conforme a sus propias políticas de privacidad.
 
-### 3.7. Comunicaciones con nosotros
+### 3.8. Comunicaciones con nosotros
 
 Si nos escribes por correo electrónico a **pibardoslabs@gmail.com**, recibiremos tu dirección de correo, el contenido de tu mensaje y los archivos o capturas que decidas adjuntar. Los usamos únicamente para atender tu consulta, resolver incidencias o mejorar la app. No te pedimos que nos envíes fotos personales ni datos sensibles; si lo haces, los eliminaremos cuando ya no sean necesarios.
 
-### 3.8. Sitio web
+### 3.9. Sitio web
 
 La web de Tripply es un sitio estático alojado en **GitHub Pages** (GitHub, Inc.). No tenemos formularios de registro, analítica propia ni cookies publicitarias o de seguimiento en la web. Guardamos en el almacenamiento local del navegador únicamente tu preferencia de **modo claro u oscuro** (`tripply-theme`) para recordarla en futuras visitas. El proveedor de alojamiento puede registrar datos técnicos (como la dirección IP y los registros de acceso) conforme a su propia política de privacidad.
 
-### 3.9. Datos que no solicitamos
+### 3.10. Datos que no solicitamos
 
 No solicitamos tu nombre, DNI, fecha de nacimiento, dirección postal, contactos, micrófono, cámara, salud ni datos biométricos. No creamos perfiles publicitarios propios ni vendemos datos personales.
 
@@ -90,7 +106,7 @@ No solicitamos tu nombre, DNI, fecha de nacimiento, dirección postal, contactos
 Tratamos los datos conforme al Reglamento General de Protección de Datos (RGPD) y a la normativa aplicable:
 
 - **Prestar el servicio de Tripply** (detectar viajes, generar Wrappeds y vídeos, guardar tus preferencias): ejecución de la relación contractual y aplicación de las medidas precontractuales que solicitas; el acceso a fotos se basa en tu consentimiento otorgado a través de los permisos del sistema.
-- **Publicidad, medición y prevención del fraude**: consentimiento cuando la normativa lo exige (formulario UMP y, en su caso, ATT) e interés legítimo en la seguridad y el funcionamiento de los servicios cuando no se requiere consentimiento. Los datos son tratados por Google conforme a sus propias condiciones.
+- **Publicidad, analítica y prevención del fraude**: consentimiento cuando la normativa lo exige (formulario UMP, modo de consentimiento y, en su caso, ATT) e interés legítimo en la seguridad y el funcionamiento de los servicios cuando no se requiere consentimiento. Los datos son tratados por Google conforme a sus propias condiciones.
 - **Compras integradas**: ejecución del contrato y cumplimiento de obligaciones legales de las tiendas.
 - **Atención de consultas y soporte**: consentimiento al contactarnos e interés legítimo en resolver incidencias.
 - **Cumplimiento de obligaciones legales**: cuando resulte exigible por ley o por requerimiento de una autoridad competente.
@@ -99,7 +115,7 @@ Tratamos los datos conforme al Reglamento General de Protección de Datos (RGPD)
 
 Compartimos datos únicamente con los proveedores necesarios para el funcionamiento de la app y de la web:
 
-- **Google** (AdMob, Google Play y, en su caso, geocodificación del sistema Android): publicidad, medición, prevención del fraude, pagos y nombres de lugares.
+- **Google** (AdMob, Firebase Analytics, Google Play y, en su caso, geocodificación del sistema Android): publicidad, analítica, medición, prevención del fraude, pagos y nombres de lugares.
 - **Apple** (App Store, StoreKit, iTunes Search API y geocodificación del sistema iOS): pagos, búsqueda y reproducción de música en Android y nombres de lugares.
 - **GitHub, Inc.**: alojamiento del sitio web y del repositorio.
 - **Aplicaciones de terceros que tú elijas** (Instagram, TikTok, WhatsApp u otras): solo cuando compartes un vídeo mediante el selector del sistema o la app correspondiente. El tratamiento posterior se rige por la política de esa aplicación.
@@ -113,6 +129,7 @@ Algunos de estos proveedores están situados fuera del Espacio Económico Europe
 - **Fotos y vídeos de tu galería.** Se conservan los originales y los vídeos que hayas guardado en la galería. Para eliminar una copia de la galería, hazlo desde la app de fotos de tu dispositivo. Las copias que compartiste con otras apps se gestionan desde esas apps.
 - **Otros datos locales.** Al eliminar un Wrapped se conservan tus viajes, los demás Wrappeds y las preferencias generales, como el estilo predeterminado y la música. Puedes borrar viajes y la Cronología importada por separado. Para borrar todos los datos locales de Tripply, desinstala la app o borra su almacenamiento en los ajustes del sistema.
 - **Datos de publicidad**: se conservan por Google conforme a sus políticas. Puedes gestionar tus preferencias desde las opciones de privacidad de la app cuando estén disponibles y desde los ajustes de tu dispositivo.
+- **Datos de analítica**: se conservan en Firebase/Google Analytics conforme a la configuración de retención del proyecto y a las políticas de Google.
 - **Compras**: los registros de compra los conservan Google Play o Apple según sus políticas; la preferencia local de marca de agua permanece en tu dispositivo hasta que borres los datos de la app.
 - **Correos de soporte**: se conservan durante el tiempo necesario para atender tu solicitud y, después, durante los plazos exigidos por la ley o hasta que solicites su supresión si no existe obligación de conservarlos.
 
@@ -132,7 +149,7 @@ Tripply no está dirigida a menores de 14 años. Si eres menor de esa edad, no u
 
 ## 10. Cookies y tecnologías similares
 
-La web no utiliza cookies de análisis, publicidad o seguimiento. Solo usa almacenamiento local técnico para recordar el tema claro u oscuro. La app no utiliza cookies; sus preferencias se guardan localmente y los SDK de terceros (como AdMob) pueden usar identificadores y tecnologías propias según se describe en el apartado 3.5.
+La web no utiliza cookies de análisis, publicidad o seguimiento. Solo usa almacenamiento local técnico para recordar el tema claro u oscuro. La app no utiliza cookies; sus preferencias se guardan localmente y los SDK de terceros (como AdMob y Firebase Analytics) pueden usar identificadores y tecnologías propias según se describe en los apartados 3.5 y 3.6.
 
 ## 11. Cambios en esta política
 

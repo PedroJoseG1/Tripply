@@ -55,10 +55,10 @@ URLs absolutas que aparecen en los propios documentos.
 ## Contenido de los documentos
 
 - **Privacidad:** responsable, tratamiento local de fotos y viajes, metadatos,
-  geocodificación del sistema, iTunes Search API, AdMob y consentimiento
-  (UMP/ATT), compras integradas, correo de soporte, web, bases jurídicas,
-  destinatarios, transferencias internacionales, conservación, derechos y
-  menores.
+  geocodificación del sistema, iTunes Search API, AdMob, Firebase Analytics
+  (Google Analytics for Firebase) y consentimiento (UMP/ATT), compras
+  integradas, correo de soporte, web, bases jurídicas, destinatarios,
+  transferencias internacionales, conservación, derechos y menores.
 - **Términos de uso:** licencia de uso, propiedad intelectual, contenido del
   usuario, estimaciones de mapas, música, anuncios, compra única para quitar la
   marca de agua, uso aceptable, disponibilidad, garantías, responsabilidad, ley
