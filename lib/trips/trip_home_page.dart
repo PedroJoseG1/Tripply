@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../ads/ad_banner.dart';
 import '../ads/admob_service.dart';
+import '../app_version.dart';
 import '../legal/legal_page.dart';
 import 'detection_settings.dart';
 import 'detection_settings_sheet.dart';
@@ -1050,7 +1051,29 @@ class _TripHomePageState extends State<TripHomePage> {
               ),
             ),
             const SizedBox(width: 10),
-            const Text('Tripply'),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Tripply',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    AppVersionLabel(
+                      compact: true,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ],
         ),
         actions: [

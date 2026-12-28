@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../ads/admob_service.dart';
+import '../app_version.dart';
 import '../l10n/tripply_strings.dart';
 import '../theme/tripply_theme.dart';
 import 'legal_links.dart';
@@ -42,11 +43,13 @@ class LegalPage extends StatelessWidget {
     );
   }
 
-  void _showLicenses(BuildContext context) {
+  Future<void> _showLicenses(BuildContext context) async {
+    final version = await AppVersion.current;
+    if (!context.mounted) return;
     showLicensePage(
       context: context,
       applicationName: 'Tripply',
-      applicationVersion: LegalLinks.appVersion,
+      applicationVersion: version,
       applicationLegalese: '© 2026 ${LegalLinks.studioName}',
     );
   }
@@ -234,8 +237,7 @@ class _AboutHeader extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
-                  tr('Versión {0}', [LegalLinks.appVersion]),
+                AppVersionLabel(
                   style: theme.textTheme.labelMedium?.copyWith(
                     color: Colors.white.withValues(alpha: .82),
                     fontWeight: FontWeight.w600,

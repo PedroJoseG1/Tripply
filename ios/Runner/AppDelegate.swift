@@ -12,6 +12,7 @@ import UIKit
   private var socialShareChannel: FlutterMethodChannel?
   private var videoGalleryChannel: FlutterMethodChannel?
   private var appIconChannel: FlutterMethodChannel?
+  private var appInfoChannel: FlutterMethodChannel?
   private var trackingChannel: FlutterMethodChannel?
 
   override func application(
@@ -40,6 +41,18 @@ import UIKit
       } else {
         result(3)
       }
+    }
+    let infoChannel = FlutterMethodChannel(
+      name: "tripply/app_info",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    appInfoChannel = infoChannel
+    infoChannel.setMethodCallHandler { call, result in
+      guard call.method == "getVersion" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      result(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String)
     }
     let iconChannel = FlutterMethodChannel(
       name: "tripply/app_icon",

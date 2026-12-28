@@ -125,6 +125,14 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tripply/app_info")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "getVersion") {
+                    result.success(packageManager.getPackageInfo(packageName, 0).versionName)
+                } else {
+                    result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tripply/app_icon")
             .setMethodCallHandler { call, result ->
                 if (call.method != "getAppIcon") {

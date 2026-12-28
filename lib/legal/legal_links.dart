@@ -11,7 +11,6 @@ abstract final class LegalLinks {
   static const contactEmail = 'pibardoslabs@gmail.com';
   static const siteBase = 'https://pedrojoseg1.github.io/Tripply';
   static const websiteUrl = '$siteBase/';
-  static const appVersion = '1.0.0';
 
   static const _legalBase = '$siteBase/legal';
 

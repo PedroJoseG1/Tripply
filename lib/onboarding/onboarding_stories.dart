@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../app_version.dart';
 import '../l10n/tripply_strings.dart';
 import 'wrapped_story_preview.dart';
 
@@ -276,6 +277,17 @@ class _OnboardingStoriesState extends State<OnboardingStories>
                             fontSize: 22,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.5,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Flexible(
+                          child: AppVersionLabel(
+                            compact: true,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                         const Spacer(),

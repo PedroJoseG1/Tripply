@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../app_version.dart';
 import '../theme/tripply_theme.dart';
 import '../wrapped/animation/wrapped_animation_page.dart';
 import 'onboarding_store.dart';
@@ -139,7 +140,13 @@ class _BrandedLoading extends StatelessWidget {
                   letterSpacing: -0.8,
                 ),
               ),
-              const SizedBox(height: 22),
+              const SizedBox(height: 4),
+              AppVersionLabel(
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 18),
               SizedBox.square(
                 dimension: 24,
                 child: CircularProgressIndicator(
