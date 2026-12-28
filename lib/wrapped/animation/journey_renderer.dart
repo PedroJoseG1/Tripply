@@ -21,14 +21,25 @@ import 'world_map.dart';
 import '../../l10n/tripply_strings.dart';
 
 class _MomentResources {
-  _MomentResources({required this.photoIds, required this.photos});
+  _MomentResources({
+    required this.photoIds,
+    required this.photos,
+    this.avatar,
+    this.clipFrames = const [],
+  });
 
   final List<String> photoIds;
 
   /// Images loaded by the renderer (owned and disposed with the resources).
   final Map<String, ui.Image> photos;
+  final ui.Image? avatar;
+  final List<ui.Image> clipFrames;
 
   void dispose() {
+    avatar?.dispose();
+    for (final image in clipFrames) {
+      image.dispose();
+    }
     for (final image in photos.values) {
       image.dispose();
     }
@@ -143,6 +154,7 @@ class JourneyRenderer {
       _overviewPicture = null;
     }
     final previousFormat = _options.formatId;
+    final profileChanged = _options.profile != options.profile;
     final previousCover = resolveCoverPhotoId(
       timeline.wrapped,
       _options.coverPhotoId,
@@ -161,7 +173,7 @@ class JourneyRenderer {
         resources.dispose();
       }
       _resources.clear();
-    } else if (previousCover != nextCover) {
+    } else if (previousCover != nextCover || profileChanged) {
       _generation++;
       invalidateMoment(0);
     }
@@ -220,12 +232,23 @@ class JourneyRenderer {
     _appIcon = icon;
   }
 
+  Future<ui.Image?> _loadAvatar() async {
+    final profile = _options.profile;
+    if (profile == null) return null;
+    try {
+      return await decodeVideoImage(profile.avatar);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _loadMoment(int index) async {
     final generation = _generation;
     final iconLoad = _iconLoad ??= _prepareAppIcon();
     final moment = timeline.moments[index];
     final orderedIds = <String>[];
     final loaded = <String, ui.Image>{};
+    final clipFrames = <ui.Image>[];
     if (moment.kind == JourneyMomentKind.cover) {
       for (final id in _coverCandidates()) {
         if (_disposed || generation != _generation) break;
@@ -238,6 +261,15 @@ class JourneyRenderer {
           loaded[id] = image;
           orderedIds.add(id);
           break;
+        }
+      }
+    } else if (moment.clip != null) {
+      for (final bytes in moment.clip!.frames) {
+        if (_disposed || generation != _generation) break;
+        try {
+          clipFrames.add(await decodeVideoImage(bytes));
+        } catch (_) {
+          // A damaged frame should not prevent the rest of the video playing.
         }
       }
     } else if (moment.kind == JourneyMomentKind.destination &&
@@ -261,7 +293,14 @@ class JourneyRenderer {
       }
     }
     await iconLoad;
+    final avatar = moment.kind == JourneyMomentKind.cover
+        ? await _loadAvatar()
+        : null;
     if (_disposed || generation != _generation) {
+      avatar?.dispose();
+      for (final image in clipFrames) {
+        image.dispose();
+      }
       for (final image in loaded.values) {
         image.dispose();
       }
@@ -271,6 +310,8 @@ class JourneyRenderer {
     _resources[index] = _MomentResources(
       photoIds: List.unmodifiable(orderedIds),
       photos: loaded,
+      avatar: avatar,
+      clipFrames: clipFrames,
     );
     _revision++;
   }
@@ -399,6 +440,8 @@ class JourneyRenderer {
         _paintRoute(canvas, theme, moment, progress);
       case JourneyMomentKind.destination:
         _paintDestination(canvas, theme, moment, progress, resources);
+      case JourneyMomentKind.clip:
+        _paintClip(canvas, theme, moment, progress, resources);
       case JourneyMomentKind.stats:
         _paintStats(canvas, theme, moment, progress);
     }
@@ -518,6 +561,11 @@ class JourneyRenderer {
       align: TextAlign.center,
     );
 
+    final profile = _options.profile;
+    if (profile != null) {
+      _paintProfile(canvas, theme, profile.handle, resources?.avatar, entry);
+    }
+
     final title = _options.titleOrDefault(timeline.wrapped.year);
     final titleSize = switch (format.id) {
       'landscape' => 78.0,
@@ -575,6 +623,68 @@ class JourneyRenderer {
       ).copyWith(shadows: _textShadows(blur: 12, alpha: .45)),
       align: TextAlign.center,
     );
+  }
+
+  void _paintProfile(
+    Canvas canvas,
+    WrappedVideoTheme theme,
+    String handle,
+    ui.Image? avatar,
+    double entry,
+  ) {
+    if (entry == 0) return;
+    final diameter = format.id == 'square' ? 100.0 : 84.0;
+    final maxWidth = width - 2 * _pad - diameter - 48;
+    final style = _bodyStyle(
+      theme,
+      size: 30,
+      weight: FontWeight.w800,
+      color: Colors.white,
+    );
+    final label = _layoutText(handle, style, double.infinity, 1);
+    if (label.width > maxWidth) {
+      label.text = TextSpan(
+        text: handle,
+        style: style.copyWith(fontSize: 30 * maxWidth / label.width),
+      );
+      label.layout(maxWidth: maxWidth);
+    }
+    final pill = Rect.fromCenter(
+      center: Offset(
+        width / 2,
+        height * (format.id == 'landscape' ? .27 : .33),
+      ),
+      width: label.width + diameter + 48,
+      height: diameter + 12,
+    );
+    canvas.saveLayer(
+      pill,
+      Paint()..color = Colors.white.withValues(alpha: entry),
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(pill, Radius.circular(pill.height / 2)),
+      Paint()..color = const Color(0xB3000000),
+    );
+    final photo = Rect.fromLTWH(
+      pill.left + 6,
+      pill.top + 6,
+      diameter,
+      diameter,
+    );
+    canvas.save();
+    canvas.clipPath(Path()..addOval(photo));
+    if (avatar != null) {
+      paintImage(canvas: canvas, rect: photo, image: avatar, fit: BoxFit.cover);
+    } else {
+      canvas.drawOval(photo, Paint()..color = theme.accent);
+    }
+    canvas.restore();
+    label.paint(
+      canvas,
+      Offset(photo.right + 14, pill.center.dy - label.height / 2),
+    );
+    label.dispose();
+    canvas.restore();
   }
 
   void _paintFallbackPattern(
@@ -1661,6 +1771,50 @@ class JourneyRenderer {
   // Destination photos
   // -------------------------------------------------------------------------
 
+  void _paintClip(
+    Canvas canvas,
+    WrappedVideoTheme theme,
+    JourneyMoment moment,
+    double progress,
+    _MomentResources? resources,
+  ) {
+    final frames = resources?.clipFrames ?? const <ui.Image>[];
+    final accent = _accentFor(moment.tripNumber, theme);
+    if (frames.isEmpty) {
+      _paintDestinationFallback(
+        canvas,
+        theme,
+        moment,
+        progress,
+        accent,
+        splitMap: false,
+      );
+      return;
+    }
+    final index = (progress * frames.length).floor().clamp(
+      0,
+      frames.length - 1,
+    );
+    final frame = frames[index];
+    final area = Offset.zero & size;
+    paintImage(canvas: canvas, rect: area, image: frame, fit: BoxFit.cover);
+    if ((frame.width / frame.height - size.aspectRatio).abs() > .35) {
+      canvas.drawRect(
+        area,
+        Paint()..color = theme.backgroundDeep.withValues(alpha: .65),
+      );
+      paintImage(canvas: canvas, rect: area, image: frame, fit: BoxFit.contain);
+    }
+    _paintDestinationOverlay(
+      canvas,
+      theme,
+      moment,
+      progress,
+      accent,
+      tr('VÍDEO'),
+    );
+  }
+
   void _paintDestination(
     Canvas canvas,
     WrappedVideoTheme theme,
@@ -1739,15 +1893,12 @@ class JourneyRenderer {
     List<ui.Image> images,
     Color accent,
   ) {
-    final w = width.toDouble();
-    final h = height.toDouble();
     final total = moment.duration.inMilliseconds / 1000;
     final count = images.length;
     final slotSeconds = count == 0 ? 1.0 : total / count;
     final elapsed = progress * total;
     final slotIndex = (elapsed / slotSeconds).floor().clamp(0, count - 1);
     final slotProgress = ((elapsed / slotSeconds) - slotIndex).clamp(0.0, 1.0);
-    final global = (slotIndex + slotProgress) / count;
 
     void drawSlot(int slot, double local, double alpha) {
       final image = images[slot % count];
@@ -1779,6 +1930,39 @@ class JourneyRenderer {
       drawSlot(slotIndex, slotProgress, 1);
     }
 
+    final photoCountBadge = moment.photoIds.isNotEmpty
+        ? moment.photoIds.length
+        : images.length;
+    _paintDestinationOverlay(
+      canvas,
+      theme,
+      moment,
+      progress,
+      accent,
+      '$photoCountBadge ${photoCountBadge == 1 ? tr('FOTO') : tr('FOTOS')}',
+    );
+    if (count > 1) {
+      _drawPhotoDots(
+        canvas,
+        theme,
+        count: count,
+        active: slotIndex,
+        transition: slotProgress,
+        accent: accent,
+      );
+    }
+  }
+
+  void _paintDestinationOverlay(
+    Canvas canvas,
+    WrappedVideoTheme theme,
+    JourneyMoment moment,
+    double progress,
+    Color accent,
+    String label,
+  ) {
+    final w = width.toDouble();
+    final h = height.toDouble();
     // Soft top/bottom gradients for readable typography.
     final topGradient = LinearGradient(
       begin: Alignment.topCenter,
@@ -1809,16 +1993,13 @@ class JourneyRenderer {
       Paint()..shader = bottomGradient,
     );
 
-    final photoCountBadge = moment.photoIds.isNotEmpty
-        ? moment.photoIds.length
-        : images.length;
     final kickerAlpha = Curves.easeOutCubic.transform(
       ((progress - .01) / .16).clamp(0.0, 1.0),
     );
     _drawKicker(
       canvas,
       theme,
-      '${_destinationKicker(moment)} · $photoCountBadge ${photoCountBadge == 1 ? tr('FOTO') : tr('FOTOS')}',
+      '${_destinationKicker(moment)} · $label',
       _kickerOrigin,
       alpha: kickerAlpha,
     );
@@ -1830,16 +2011,6 @@ class JourneyRenderer {
       accent,
       includeKicker: false,
     );
-    if (global >= 0 && count > 1) {
-      _drawPhotoDots(
-        canvas,
-        theme,
-        count: count,
-        active: slotIndex,
-        transition: slotProgress,
-        accent: accent,
-      );
-    }
   }
 
   void _paintPolaroidPhotos(
@@ -1880,7 +2051,7 @@ class JourneyRenderer {
     final captionHeight = cardWidth * .2;
     final cardHeight = imageHeight + captionHeight + padding * 2.4;
     final center = Offset(w / 2, h * (format.id == 'landscape' ? .45 : .44));
-    final visibleCount = math.min(images.length, 4);
+    final visibleCount = math.min(slot + 1, 4);
     final offsets = <Offset>[
       Offset(-cardWidth * .34, cardWidth * .10),
       Offset(cardWidth * .33, -cardWidth * .06),
@@ -1890,8 +2061,9 @@ class JourneyRenderer {
     final angles = <double>[-0.13, 0.10, -0.045, 0.075];
 
     for (var i = 0; i < visibleCount; i++) {
+      final photoIndex = slot - visibleCount + 1 + i;
       final reveal = Curves.easeOutBack.transform(
-        ((progress - .03 - i * .14) / .34).clamp(0.0, 1.0),
+        ((progress * images.length - photoIndex) / .55).clamp(0.0, 1.0),
       );
       if (reveal <= 0) continue;
       final opacity = (reveal.clamp(0.0, 1.0));
@@ -1932,7 +2104,7 @@ class JourneyRenderer {
       );
       _drawPhotoCover(
         canvas,
-        images[i],
+        images[photoIndex],
         imageRect,
         zoom: 1.05 + .06 * progress,
         pan: Offset((progress - .5) * 8, (progress - .5) * -5),

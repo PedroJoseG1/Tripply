@@ -53,10 +53,15 @@ Map<int?, List<String>> photosByStop(Trip trip, TripPath path) {
   return groups;
 }
 
+const maxPhotosPerStop = 6;
+const photoDuration = Duration(milliseconds: 1500);
+const minimumPhotoDuration = Duration(milliseconds: 750);
+const maxWrappedDuration = Duration(seconds: 60);
+
 int photoLimitFor(int tripCount) => tripCount <= 2
-    ? 4
+    ? maxPhotosPerStop
     : tripCount <= 3
-    ? 3
+    ? 5
     : tripCount <= 6
-    ? 2
-    : 1;
+    ? 4
+    : 3;

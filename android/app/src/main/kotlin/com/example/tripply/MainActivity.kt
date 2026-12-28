@@ -13,6 +13,7 @@ import android.media.AudioFormat
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.media.MediaMetadataRetriever
 import android.media.MediaScannerConnection
 import android.net.Uri
 import android.os.Build
@@ -45,6 +46,7 @@ class MainActivity : FlutterActivity() {
     private val exifExecutor = Executors.newFixedThreadPool(2)
     private val shareExecutor = Executors.newSingleThreadExecutor()
     private val audioExecutor = Executors.newSingleThreadExecutor()
+    private val clipExecutor = Executors.newSingleThreadExecutor()
     private val socialExecutor = Executors.newSingleThreadExecutor()
     private val galleryExecutor = Executors.newSingleThreadExecutor()
     private val sharedFiles = ArrayDeque<Uri>()
@@ -157,6 +159,28 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tripply/video_clip")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "extract") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                val path = call.argument<String>("path")
+                val fps = call.argument<Int>("fps") ?: 0
+                val maxFrames = call.argument<Int>("maxFrames") ?: 0
+                if (path.isNullOrEmpty() || fps !in 1..30 || maxFrames !in 2..30) {
+                    result.error("video_clip", "Invalid clip", null)
+                    return@setMethodCallHandler
+                }
+                clipExecutor.execute {
+                    try {
+                        val frames = extractClip(path, fps, maxFrames)
+                        runOnUiThread { result.success(frames) }
+                    } catch (error: Exception) {
+                        runOnUiThread { result.error("video_clip", error.message, null) }
+                    }
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "tripply/audio_decode")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -252,6 +276,48 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private fun extractClip(path: String, fps: Int, maxFrames: Int): List<ByteArray> {
+        val retriever = MediaMetadataRetriever()
+        try {
+            retriever.setDataSource(path)
+            val durationMs = retriever.extractMetadata(
+                MediaMetadataRetriever.METADATA_KEY_DURATION,
+            )?.toLongOrNull() ?: return emptyList()
+            val frames = mutableListOf<ByteArray>()
+            for (index in 0 until maxFrames) {
+                val timeUs = index * 1_000_000L / fps
+                if (timeUs >= durationMs * 1000) break
+                val frame = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                    retriever.getScaledFrameAtTime(
+                        timeUs, MediaMetadataRetriever.OPTION_CLOSEST, 640, 640,
+                    )
+                } else {
+                    retriever.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST)
+                } ?: break
+                val scale = 640.0 / maxOf(frame.width, frame.height)
+                val thumbnail = if (scale < 1) {
+                    Bitmap.createScaledBitmap(
+                        frame,
+                        maxOf(1, (frame.width * scale).toInt()),
+                        maxOf(1, (frame.height * scale).toInt()),
+                        true,
+                    )
+                } else frame
+                try {
+                    val buffer = ByteArrayOutputStream()
+                    if (!thumbnail.compress(Bitmap.CompressFormat.JPEG, 85, buffer)) break
+                    frames.add(buffer.toByteArray())
+                } finally {
+                    if (thumbnail !== frame) thumbnail.recycle()
+                    frame.recycle()
+                }
+            }
+            return frames
+        } finally {
+            retriever.release()
+        }
     }
 
     private fun saveVideoToGallery(path: String, displayName: String): Boolean {
@@ -646,6 +712,7 @@ class MainActivity : FlutterActivity() {
         exifExecutor.shutdown()
         shareExecutor.shutdown()
         audioExecutor.shutdown()
+        clipExecutor.shutdown()
         socialExecutor.shutdown()
         galleryExecutor.shutdown()
         shareChannel?.setMethodCallHandler(null)

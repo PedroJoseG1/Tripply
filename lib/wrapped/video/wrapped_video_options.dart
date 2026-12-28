@@ -1,4 +1,5 @@
 import '../travel_wrapped.dart';
+import 'wrapped_profile.dart';
 import 'wrapped_video_format.dart';
 import 'wrapped_video_style.dart';
 import 'wrapped_video_theme.dart';
@@ -9,6 +10,7 @@ class WrappedVideoOptions {
   const WrappedVideoOptions({
     this.title,
     this.coverPhotoId,
+    this.profile,
     this.themeId = defaultThemeId,
     this.formatId = defaultVideoFormatId,
     this.styleId = defaultVideoStyleId,
@@ -23,6 +25,7 @@ class WrappedVideoOptions {
 
   /// Chosen cover photo id. `null` picks the first available automatically.
   final String? coverPhotoId;
+  final WrappedProfile? profile;
 
   final String themeId;
   final String formatId;
@@ -50,6 +53,7 @@ class WrappedVideoOptions {
               trimmed.length > maxTitleLength ? maxTitleLength : trimmed.length,
             ),
       coverPhotoId: coverPhotoId,
+      profile: profile,
       themeId: themeId,
       formatId: formatId,
       styleId: styleId,
@@ -59,7 +63,18 @@ class WrappedVideoOptions {
 
   WrappedVideoOptions withCoverPhoto(String? photoId) => WrappedVideoOptions(
     title: title,
+    profile: profile,
     coverPhotoId: (photoId == null || photoId.isEmpty) ? null : photoId,
+    themeId: themeId,
+    formatId: formatId,
+    styleId: styleId,
+    mapStyleId: mapStyleId,
+  );
+
+  WrappedVideoOptions withProfile(WrappedProfile? value) => WrappedVideoOptions(
+    title: title,
+    coverPhotoId: coverPhotoId,
+    profile: value,
     themeId: themeId,
     formatId: formatId,
     styleId: styleId,
@@ -68,6 +83,7 @@ class WrappedVideoOptions {
 
   WrappedVideoOptions withTheme(String id) => WrappedVideoOptions(
     title: title,
+    profile: profile,
     coverPhotoId: coverPhotoId,
     themeId: _knownThemeId(id),
     formatId: formatId,
@@ -77,6 +93,7 @@ class WrappedVideoOptions {
 
   WrappedVideoOptions withFormat(String id) => WrappedVideoOptions(
     title: title,
+    profile: profile,
     coverPhotoId: coverPhotoId,
     themeId: themeId,
     formatId: wrappedVideoFormatById(id).id,
@@ -89,6 +106,7 @@ class WrappedVideoOptions {
     final style = wrappedVideoStyleById(id);
     return WrappedVideoOptions(
       title: title,
+      profile: profile,
       coverPhotoId: coverPhotoId,
       themeId: _knownThemeId(style.recommendedThemeId),
       formatId: formatId,
@@ -99,6 +117,7 @@ class WrappedVideoOptions {
 
   WrappedVideoOptions withMapStyle(String id) => WrappedVideoOptions(
     title: title,
+    profile: profile,
     coverPhotoId: coverPhotoId,
     themeId: themeId,
     formatId: formatId,
@@ -111,6 +130,7 @@ class WrappedVideoOptions {
     final ids = wrappedPhotoIds(wrapped);
     return WrappedVideoOptions(
       title: title,
+      profile: profile,
       coverPhotoId: coverPhotoId != null && ids.contains(coverPhotoId)
           ? coverPhotoId
           : null,
@@ -124,6 +144,7 @@ class WrappedVideoOptions {
   Map<String, dynamic> toJson() => {
     if (title != null) 'title': title,
     if (coverPhotoId != null) 'coverPhotoId': coverPhotoId,
+    if (profile != null) 'profile': profile!.toJson(),
     'themeId': themeId,
     'formatId': formatId,
     'styleId': styleId,
@@ -142,6 +163,7 @@ class WrappedVideoOptions {
           ? rawTitle.trim()
           : null,
       coverPhotoId: rawCover is String && rawCover.isNotEmpty ? rawCover : null,
+      profile: WrappedProfile.fromJson(json['profile']),
       themeId: rawTheme is String ? _knownThemeId(rawTheme) : defaultThemeId,
       formatId: rawFormat is String
           ? wrappedVideoFormatById(rawFormat).id
@@ -167,14 +189,22 @@ class WrappedVideoOptions {
       other is WrappedVideoOptions &&
       other.title == title &&
       other.coverPhotoId == coverPhotoId &&
+      other.profile == profile &&
       other.themeId == themeId &&
       other.formatId == formatId &&
       other.styleId == styleId &&
       other.mapStyleId == mapStyleId;
 
   @override
-  int get hashCode =>
-      Object.hash(title, coverPhotoId, themeId, formatId, styleId, mapStyleId);
+  int get hashCode => Object.hash(
+    title,
+    coverPhotoId,
+    profile,
+    themeId,
+    formatId,
+    styleId,
+    mapStyleId,
+  );
 }
 
 /// All photo ids in the Wrapped, preserving order and removing duplicates.

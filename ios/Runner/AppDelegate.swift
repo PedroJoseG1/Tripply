@@ -7,6 +7,7 @@ import UIKit
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var audioDecodeChannel: FlutterMethodChannel?
+  private var videoClipChannel: FlutterMethodChannel?
   private var socialShareChannel: FlutterMethodChannel?
   private var videoGalleryChannel: FlutterMethodChannel?
   private var appIconChannel: FlutterMethodChannel?
@@ -42,6 +43,49 @@ import UIKit
         }
       }
       result(nil)
+    }
+    let clipChannel = FlutterMethodChannel(
+      name: "tripply/video_clip",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger()
+    )
+    videoClipChannel = clipChannel
+    clipChannel.setMethodCallHandler { call, result in
+      guard call.method == "extract" else {
+        result(FlutterMethodNotImplemented)
+        return
+      }
+      guard let arguments = call.arguments as? [String: Any],
+        let path = arguments["path"] as? String, !path.isEmpty,
+        let fps = arguments["fps"] as? Int, (1...30).contains(fps),
+        let maxFrames = arguments["maxFrames"] as? Int, (2...30).contains(maxFrames)
+      else {
+        result(FlutterError(code: "video_clip", message: "Invalid clip", details: nil))
+        return
+      }
+      DispatchQueue.global(qos: .userInitiated).async {
+        let asset = AVURLAsset(url: URL(fileURLWithPath: path))
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 640, height: 640)
+        let tolerance = CMTime(value: 1, timescale: CMTimeScale(fps * 2))
+        generator.requestedTimeToleranceBefore = tolerance
+        generator.requestedTimeToleranceAfter = tolerance
+        var frames: [FlutterStandardTypedData] = []
+        for index in 0..<maxFrames {
+          let time = CMTime(value: CMTimeValue(index), timescale: CMTimeScale(fps))
+          guard CMTimeCompare(time, asset.duration) < 0 else { break }
+          let bytes = autoreleasepool { () -> Data? in
+            guard let image = try? generator.copyCGImage(at: time, actualTime: nil) else {
+              return nil
+            }
+            return UIImage(cgImage: image).jpegData(compressionQuality: 0.85)
+          }
+          guard let bytes else { break }
+          frames.append(FlutterStandardTypedData(bytes: bytes))
+        }
+        let extracted = frames
+        DispatchQueue.main.async { result(extracted) }
+      }
     }
     let channel = FlutterMethodChannel(
       name: "tripply/audio_decode",

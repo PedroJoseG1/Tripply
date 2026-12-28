@@ -2,6 +2,18 @@ import '../trips/trip.dart';
 import '../l10n/tripply_strings.dart';
 import '../wrapped/travel_wrapped.dart';
 
+Trip exampleFlight(int year) => Trip(
+  id: 'example-roma',
+  destination: tr('Roma'),
+  origin: 'Barcelona',
+  startDate: DateTime(year, 6, 5),
+  endDate: DateTime(year, 6, 10),
+  source: TripSource.manual,
+  originPoint: const GeoPoint(41.3874, 2.1686),
+  stops: const [GeoPoint(41.9028, 12.4964)],
+  transportOverride: TripTransport.plane,
+);
+
 /// A small offline sample Wrapped used in onboarding before any permission is
 /// granted. It is never saved to the user's stores.
 TravelWrapped buildExampleWrapped({int? year}) {
@@ -17,16 +29,7 @@ TravelWrapped buildExampleWrapped({int? year}) {
       originPoint: const GeoPoint(40.4168, -3.7038),
       stops: const [GeoPoint(38.7223, -9.1393)],
     ),
-    Trip(
-      id: 'example-roma',
-      destination: tr('Roma'),
-      origin: 'Barcelona',
-      startDate: DateTime(sampleYear, 6, 5),
-      endDate: DateTime(sampleYear, 6, 10),
-      source: TripSource.manual,
-      originPoint: const GeoPoint(41.3874, 2.1686),
-      stops: const [GeoPoint(41.9028, 12.4964)],
-    ),
+    exampleFlight(sampleYear),
     Trip(
       id: 'example-paris',
       destination: tr('París'),

@@ -18,14 +18,18 @@ import '../music/music_selection.dart';
 import '../music/music_selection_store.dart';
 import '../travel_wrapped.dart';
 import '../video/watermark_purchase.dart';
+import '../video/wrapped_clip.dart';
+import '../video/wrapped_clip_store.dart';
 import '../video/wrapped_video_options.dart';
 import '../video/wrapped_video_options_store.dart';
 import 'journey_renderer.dart';
 import 'journey_timeline.dart';
 import 'social_share_service.dart';
 import 'world_map.dart';
+import 'wrapped_clips_sheet.dart';
 import 'wrapped_export_dialog.dart';
 import 'wrapped_music_sheet.dart';
+import 'wrapped_profile_dialog.dart';
 import 'wrapped_share_sheet.dart';
 import 'video_gallery_service.dart';
 import 'wrapped_video_exporter.dart';
@@ -97,7 +101,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     _prepare();
   }
 
-  Future<void> _prepare() async {
+  Future<void> _prepare({Map<String, WrappedClip>? updatedClips}) async {
     setState(() => _loading = true);
     _previewToken++;
     _previewLoadedKey = null;
@@ -108,18 +112,29 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     unawaited(_guardPreview(_preview.stop));
     JourneyRenderer? renderer;
     try {
-      final savedMusic = widget.example
+      final previous = _renderer;
+      final savedMusic = updatedClips != null
+          ? _music
+          : widget.example
           ? MusicSelection.none
           : await _musicStore.load();
-      final savedOptions = widget.example
+      final savedOptions = updatedClips != null
+          ? _videoOptions
+          : widget.example
           ? const WrappedVideoOptions()
           : (await _videoOptionsStore.load(
               widget.wrapped.id,
             )).sanitizedFor(widget.wrapped);
-      final map = await WorldMap.load();
+      final clips =
+          updatedClips ??
+          (widget.example
+              ? const <String, WrappedClip>{}
+              : await const WrappedClipStore().load(widget.wrapped));
+      final map = previous?.map ?? await WorldMap.load();
       final timeline = await JourneyTimeline.prepare(
-        wrapped: widget.wrapped,
+        wrapped: previous?.timeline.wrapped ?? widget.wrapped,
         map: map,
+        clips: clips,
       );
       renderer = JourneyRenderer(
         timeline: timeline,
@@ -128,9 +143,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
       );
       await renderer.prepareMoment(0);
       renderer.showWatermark = widget.example || _watermark.showWatermark;
-      final video = widget.example
-          ? null
-          : await _savedVideo(renderer.showWatermark);
+      final video = widget.example ? null : await _savedVideo(renderer);
       if (!mounted) {
         renderer.dispose();
         return;
@@ -220,11 +233,13 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     setState(() {});
   }
 
-  Future<File?> _savedVideo(bool showWatermark) async {
+  Future<File?> _savedVideo(JourneyRenderer renderer) async {
     try {
       final output = await _exporter.outputFile(
         widget.wrapped,
-        showWatermark: showWatermark,
+        showWatermark: renderer.showWatermark,
+        profileRevision: renderer.options.profile?.revision,
+        clipRevision: renderer.timeline.clipRevision,
       );
       if (await output.exists() && await output.length() > 0) return output;
     } catch (_) {
@@ -253,10 +268,12 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     JourneyRenderer renderer,
     bool visible,
   ) async {
-    final video = await _savedVideo(visible);
+    final revision = renderer.options.profile?.revision;
+    final video = await _savedVideo(renderer);
     if (mounted &&
         !_exporting &&
         identical(renderer, _renderer) &&
+        renderer.options.profile?.revision == revision &&
         renderer.showWatermark == visible &&
         _video == null) {
       setState(() => _video = video);
@@ -336,6 +353,74 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
         );
       },
     );
+  }
+
+  Future<void> _editProfile() async {
+    final renderer = _renderer;
+    if (renderer == null || _exporting || _savingToGallery) return;
+    final wasPlaying = _playback.isAnimating;
+    if (wasPlaying) _togglePlayback();
+    final next = await showDialog<WrappedVideoOptions>(
+      context: context,
+      builder: (_) => WrappedProfileDialog(options: _videoOptions),
+    );
+    if (!mounted) return;
+    if (next != null && next != _videoOptions) {
+      _applyVideoOptions(next);
+      setState(() => _video = null);
+      unawaited(_restoreVideoForMode(renderer, renderer.showWatermark));
+      unawaited(_videoOptionsStore.save(widget.wrapped.id, next));
+      _playback.value = 0;
+      _ensureMoment(0);
+      _togglePlayback();
+    } else if (wasPlaying) {
+      _togglePlayback();
+    }
+  }
+
+  Widget _profileButton() {
+    final profile = _videoOptions.profile;
+    return OutlinedButton.icon(
+      key: const ValueKey('preview-profile'),
+      onPressed: _savingToGallery ? null : _editProfile,
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(0, 50),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+      ),
+      icon: profile == null
+          ? const Icon(Icons.person_add_alt_1_outlined)
+          : CircleAvatar(
+              radius: 13,
+              backgroundImage: MemoryImage(profile.avatar),
+            ),
+      label: Text(tr('Perfil')),
+    );
+  }
+
+  Future<void> _editClips() async {
+    final renderer = _renderer;
+    if (renderer == null || _exporting || _savingToGallery) return;
+    final wasPlaying = _playback.isAnimating;
+    if (wasPlaying) _togglePlayback();
+    Map<String, WrappedClip>? updated;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      enableDrag: false,
+      isDismissible: false,
+      builder: (context) => WrappedClipsSheet(
+        wrapped: widget.wrapped,
+        clips: renderer.timeline.clips,
+        onChanged: (value) => updated = value,
+      ),
+    );
+    if (!mounted) return;
+    if (updated != null) {
+      await _prepare(updatedClips: updated);
+    } else if (wasPlaying) {
+      _togglePlayback();
+    }
   }
 
   Future<void> _openVideoSettings() async {
@@ -1127,7 +1212,13 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
           ] else ...[
             if (!_exporting) ...[
               const SizedBox(height: 10),
-              _watermarkButton(),
+              Row(
+                children: [
+                  Expanded(child: _watermarkButton()),
+                  const SizedBox(width: 8),
+                  _profileButton(),
+                ],
+              ),
             ],
             const SizedBox(height: 10),
             _buildMusicSelector(theme, colors),
@@ -1311,7 +1402,19 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
             ? null
             : [
                 IconButton(
-                  onPressed: _exporting || _renderer == null
+                  key: const ValueKey('preview-clips'),
+                  onPressed:
+                      _exporting ||
+                          _savingToGallery ||
+                          _loading ||
+                          _renderer == null
+                      ? null
+                      : _editClips,
+                  tooltip: tr('Clips de vídeo'),
+                  icon: const Icon(Icons.video_library_outlined),
+                ),
+                IconButton(
+                  onPressed: _exporting || _loading || _renderer == null
                       ? null
                       : _openVideoSettings,
                   tooltip: tr('Personalizar vídeo'),

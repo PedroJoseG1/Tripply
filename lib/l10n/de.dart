@@ -9,14 +9,18 @@ const deMessages = <String, String>{
   "Redescubre los destinos que visitaste y reúne tus recuerdos en un Wrapped anual.":
       "Entdecke deine Reiseziele neu und sammle deine Erinnerungen in einem Jahres-Wrapped.",
   "Tus fotos cuentan la historia": "Deine Fotos erzählen die Geschichte",
-  "Si autorizas el acceso a tu galería, Tripply utiliza las fechas, ubicaciones y álbumes para detectar tus viajes. También puedes añadirlos a mano.":
-      "Mit Zugriff auf deine Galerie erkennt Tripply Reisen anhand von Datum, Ort und Alben. Du kannst Reisen auch manuell hinzufügen.",
+  "Con tu permiso, Tripply detecta viajes en tu galería. También puedes añadirlos a mano.":
+      "Mit deiner Zustimmung erkennt Tripply Reisen in deiner Galerie. Du kannst sie auch manuell hinzufügen.",
+  "No guardamos tus fotos, viajes ni vídeos en servidores de Tripply.":
+      "Wir speichern deine Fotos, Reisen und Videos nicht auf Tripply-Servern.",
+  "El análisis es local. Tu teléfono puede usar Internet para identificar lugares.":
+      "Die Analyse läuft auf deinem Gerät. Dein Smartphone kann Orte online ermitteln.",
   "Elige tu Wrapped": "Wähle dein Wrapped",
   "Selecciona el año, revisa tus viajes y guarda tus destinos. Después podrás ver tu recorrido animado y exportarlo como vídeo para compartirlo. Si quieres verlo antes, prueba un Wrapped de ejemplo sin dar permisos.":
       "Wähle ein Jahr, prüfe deine Reisen und speichere deine Ziele. Sieh dir die animierte Route an und exportiere sie als Video. Ein Beispiel-Wrapped kannst du ohne Berechtigungen ansehen.",
   "Tus recuerdos se quedan contigo": "Deine Erinnerungen bleiben bei dir",
-  "Tus fotografías y viajes se analizan y guardan en tu dispositivo, sin servidores de Tripply. Para identificar destinos, el teléfono puede consultar nombres de lugares por Internet.":
-      "Deine Fotos und Reisen werden auf deinem Gerät verarbeitet und gespeichert, ohne Tripply-Server. Dein Smartphone kann Ortsnamen online nachschlagen, um Ziele zu erkennen.",
+  "Tus fotos, viajes y vídeos se guardan en tu dispositivo. La búsqueda de música y los anuncios utilizan servicios externos.":
+      "Deine Fotos, Reisen und Videos bleiben auf deinem Gerät. Die Musiksuche und die Werbung nutzen externe Dienste.",
   "Omitir": "Überspringen",
   "Ver un Wrapped de ejemplo": "Beispiel-Wrapped ansehen",
   "Anterior": "Zurück",
@@ -687,4 +691,22 @@ const deMessages = <String, String>{
   "Crear con marca de agua": "Mit Wasserzeichen erstellen",
   "El anuncio se cerró antes de obtener la recompensa. Puedes volver a intentarlo.":
       "Die Anzeige wurde geschlossen, bevor du die Belohnung erhalten hast. Du kannst es erneut versuchen.",
+  "Perfil": "Profil",
+  "Perfil del Wrapped": "Wrapped-Profil",
+  "Elegir foto de la galería": "Foto aus der Galerie wählen",
+  "Cambiar foto": "Foto ändern",
+  "No se pudo leer la foto. Elige otra.":
+      "Das Foto konnte nicht gelesen werden. Wähle ein anderes aus.",
+  "Nombre de usuario": "Benutzername",
+  "Escribe tu usuario sin espacios ni @.":
+      "Gib deinen Benutzernamen ohne Leerzeichen oder @ ein.",
+  "Quitar perfil": "Profil entfernen",
+  "Clips de vídeo": "Videoclips",
+  "Elige un vídeo por viaje. Se mostrarán los primeros 2 segundos sin sonido después de las fotos.":
+      "Wähle ein Video pro Reise. Nach den Fotos werden die ersten 2 Sekunden ohne Ton abgespielt.",
+  "No se pudo actualizar el clip. Inténtalo de nuevo.":
+      "Der Clip konnte nicht aktualisiert werden. Versuche es erneut.",
+  "Cambiar vídeo": "Video ändern",
+  "Añadir vídeo": "Video hinzufügen",
+  "VÍDEO": "VIDEO",
 };

@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../l10n/tripply_strings.dart';
+import 'wrapped_story_preview.dart';
 
 class OnboardingStories extends StatefulWidget {
   const OnboardingStories({
@@ -11,7 +14,7 @@ class OnboardingStories extends StatefulWidget {
 
   final VoidCallback onFinish;
   final bool saving;
-  final VoidCallback? onShowExample;
+  final FutureOr<void> Function()? onShowExample;
 
   @override
   State<OnboardingStories> createState() => _OnboardingStoriesState();
@@ -23,8 +26,10 @@ class _OnboardingStoriesState extends State<OnboardingStories>
   late final AnimationController _progress;
   int _index = 0;
   bool _moving = false;
+  bool _showingExample = false;
 
   bool get _autoplay =>
+      !_showingExample &&
       !MediaQuery.of(context).disableAnimations &&
       !MediaQuery.of(context).accessibleNavigation;
 
@@ -42,8 +47,12 @@ class _OnboardingStoriesState extends State<OnboardingStories>
     _Story(
       title: 'Tus fotos cuentan la historia',
       description:
-          'Si autorizas el acceso a tu galería, Tripply utiliza las fechas, ubicaciones y álbumes para detectar tus viajes. También puedes añadirlos a mano.',
-      icon: Icons.photo_library_rounded,
+          'Con tu permiso, Tripply detecta viajes en tu galería. También puedes añadirlos a mano.',
+      privacy:
+          'No guardamos tus fotos, viajes ni vídeos en servidores de Tripply.',
+      connection:
+          'El análisis es local. Tu teléfono puede usar Internet para identificar lugares.',
+      icon: Icons.lock_rounded,
       colors: [Color(0xFF402112), Color(0xFF1C0E08)],
       accent: Color(0xFFFF9E5E),
       buttonBackground: Color(0xFFFF9E5E),
@@ -62,7 +71,7 @@ class _OnboardingStoriesState extends State<OnboardingStories>
     _Story(
       title: 'Tus recuerdos se quedan contigo',
       description:
-          'Tus fotografías y viajes se analizan y guardan en tu dispositivo, sin servidores de Tripply. Para identificar destinos, el teléfono puede consultar nombres de lugares por Internet.',
+          'Tus fotos, viajes y vídeos se guardan en tu dispositivo. La búsqueda de música y los anuncios utilizan servicios externos.',
       icon: Icons.lock_rounded,
       colors: [Color(0xFF20140F), Color(0xFF3B1E0E)],
       accent: Color(0xFFFF8A4C),
@@ -139,6 +148,21 @@ class _OnboardingStoriesState extends State<OnboardingStories>
     setState(() => _index = index);
     _progress.reset();
     if (_autoplay && !_moving && !widget.saving) _progress.forward();
+  }
+
+  Future<void> _showExample() async {
+    final open = widget.onShowExample;
+    if (open == null || _showingExample || _moving || widget.saving) return;
+    _showingExample = true;
+    _progress.stop();
+    try {
+      await open();
+    } finally {
+      _showingExample = false;
+      if (mounted && _autoplay && !widget.saving && !_progress.isCompleted) {
+        _progress.forward();
+      }
+    }
   }
 
   void _finish() {
@@ -290,7 +314,17 @@ class _OnboardingStoriesState extends State<OnboardingStories>
                               _progress.forward();
                             }
                           },
-                          child: _StoryContent(story: _stories[index]),
+                          child: _StoryContent(
+                            story: _stories[index],
+                            preview: index == 1
+                                ? WrappedStoryPreview(
+                                    progress: _progress,
+                                    onTap: widget.onShowExample == null
+                                        ? null
+                                        : _showExample,
+                                  )
+                                : null,
+                          ),
                         ),
                       ),
                     ),
@@ -302,7 +336,7 @@ class _OnboardingStoriesState extends State<OnboardingStories>
                       children: [
                         if (_index == 2 && widget.onShowExample != null) ...[
                           TextButton.icon(
-                            onPressed: widget.onShowExample,
+                            onPressed: _showExample,
                             style: TextButton.styleFrom(
                               foregroundColor: Colors.white,
                             ),
@@ -384,10 +418,14 @@ class _Story {
     required this.accent,
     required this.buttonBackground,
     required this.buttonForeground,
+    this.privacy,
+    this.connection,
   });
 
   final String title;
   final String description;
+  final String? privacy;
+  final String? connection;
   final IconData icon;
   final List<Color> colors;
   final Color accent;
@@ -415,13 +453,17 @@ class _AmbientGlow extends StatelessWidget {
 }
 
 class _StoryContent extends StatelessWidget {
-  const _StoryContent({required this.story});
+  const _StoryContent({required this.story, this.preview});
   final _Story story;
+  final Widget? preview;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) => SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
+      padding: EdgeInsets.symmetric(
+        horizontal: preview == null ? 28 : 12,
+        vertical: 16,
+      ),
       child: ConstrainedBox(
         constraints: BoxConstraints(
           minHeight: (constraints.maxHeight - 32).clamp(0, double.infinity),
@@ -430,55 +472,101 @@ class _StoryContent extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Container(
-              width: 140,
-              height: 140,
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    Colors.white.withValues(alpha: 0.22),
-                    Colors.white.withValues(alpha: 0.05),
+            if (preview == null) ...[
+              Container(
+                width: 140,
+                height: 140,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Colors.white.withValues(alpha: 0.22),
+                      Colors.white.withValues(alpha: 0.05),
+                    ],
+                  ),
+                  border: Border.all(
+                    color: story.accent.withValues(alpha: 0.45),
+                    width: 1.5,
+                  ),
+                  borderRadius: BorderRadius.circular(44),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.2),
+                      blurRadius: 32,
+                      offset: const Offset(0, 18),
+                    ),
                   ],
                 ),
-                border: Border.all(
-                  color: story.accent.withValues(alpha: 0.45),
-                  width: 1.5,
-                ),
-                borderRadius: BorderRadius.circular(44),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.2),
-                    blurRadius: 32,
-                    offset: const Offset(0, 18),
-                  ),
-                ],
+                child: Icon(story.icon, size: 70, color: story.accent),
               ),
-              child: Icon(story.icon, size: 70, color: story.accent),
-            ),
-            const SizedBox(height: 34),
+              const SizedBox(height: 34),
+            ],
             Text(
               tr(story.title),
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 color: Colors.white,
-                fontSize: 33,
+                fontSize: preview == null ? 33 : 27,
                 fontWeight: FontWeight.w800,
                 height: 1.12,
                 letterSpacing: -0.8,
               ),
             ),
-            const SizedBox(height: 16),
+            SizedBox(height: preview == null ? 16 : 10),
             Text(
               tr(story.description),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Colors.white.withValues(alpha: 0.86),
-                fontSize: 16.5,
-                height: 1.5,
+                fontSize: preview == null ? 16.5 : 15,
+                height: preview == null ? 1.5 : 1.35,
               ),
             ),
+            if (story.privacy != null) ...[
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: story.accent.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: story.accent.withValues(alpha: .5)),
+                ),
+                child: Column(
+                  children: [
+                    Text(
+                      tr(story.privacy!),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: story.accent,
+                        fontSize: 17,
+                        height: 1.25,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      tr(story.connection!),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+            if (preview != null) ...[
+              const SizedBox(height: 16),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: (constraints.maxHeight * .6).clamp(260.0, 480.0),
+                ),
+                child: AspectRatio(aspectRatio: 1, child: preview),
+              ),
+            ],
           ],
         ),
       ),

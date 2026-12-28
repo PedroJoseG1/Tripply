@@ -32,11 +32,15 @@ class WrappedVideoExporter {
   Future<File> outputFile(
     TravelWrapped wrapped, {
     bool showWatermark = true,
+    int? profileRevision,
+    int? clipRevision,
   }) async {
     final directory = await getApplicationDocumentsDirectory();
     final id = wrapped.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
     final folder = showWatermark ? 'wrappeds' : 'wrappeds/without-watermark';
-    return File('${directory.path}/$folder/$id.mp4');
+    final suffix = profileRevision == null ? '' : '-profile-$profileRevision';
+    final clips = clipRevision == null ? '' : '-clips-$clipRevision';
+    return File('${directory.path}/$folder/$id$suffix$clips.mp4');
   }
 
   /// Renders the Wrapped video to an MP4.
@@ -57,6 +61,8 @@ class WrappedVideoExporter {
       final output = await outputFile(
         renderer.timeline.wrapped,
         showWatermark: renderer.showWatermark,
+        profileRevision: renderer.options.profile?.revision,
+        clipRevision: renderer.timeline.clipRevision,
       );
       await output.parent.create(recursive: true);
       partial = File(

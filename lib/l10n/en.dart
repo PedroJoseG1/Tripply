@@ -9,14 +9,18 @@ const enMessages = <String, String>{
   "Redescubre los destinos que visitaste y reúne tus recuerdos en un Wrapped anual.":
       "Rediscover the places you visited and bring your memories together in an annual Wrapped.",
   "Tus fotos cuentan la historia": "Your photos tell the story",
-  "Si autorizas el acceso a tu galería, Tripply utiliza las fechas, ubicaciones y álbumes para detectar tus viajes. También puedes añadirlos a mano.":
-      "With access to your gallery, Tripply uses dates, locations and albums to detect your trips. You can also add trips manually.",
+  "Con tu permiso, Tripply detecta viajes en tu galería. También puedes añadirlos a mano.":
+      "With your permission, Tripply finds trips in your gallery. You can also add them manually.",
+  "No guardamos tus fotos, viajes ni vídeos en servidores de Tripply.":
+      "We don’t store your photos, trips or videos on Tripply’s servers.",
+  "El análisis es local. Tu teléfono puede usar Internet para identificar lugares.":
+      "Analysis runs on your device. Your phone may use the internet to identify places.",
   "Elige tu Wrapped": "Choose your Wrapped",
   "Selecciona el año, revisa tus viajes y guarda tus destinos. Después podrás ver tu recorrido animado y exportarlo como vídeo para compartirlo. Si quieres verlo antes, prueba un Wrapped de ejemplo sin dar permisos.":
       "Choose a year, review your trips and save your destinations. Watch your animated route and export it as a video to share. Try a sample Wrapped first without granting permissions.",
   "Tus recuerdos se quedan contigo": "Your memories stay with you",
-  "Tus fotografías y viajes se analizan y guardan en tu dispositivo, sin servidores de Tripply. Para identificar destinos, el teléfono puede consultar nombres de lugares por Internet.":
-      "Your photos and trips are processed and stored on your device, without Tripply servers. Your phone may look up place names online to identify destinations.",
+  "Tus fotos, viajes y vídeos se guardan en tu dispositivo. La búsqueda de música y los anuncios utilizan servicios externos.":
+      "Your photos, trips and videos stay on your device. Music searches and ads use external services.",
   "Omitir": "Skip",
   "Ver un Wrapped de ejemplo": "View a sample Wrapped",
   "Anterior": "Previous",
@@ -680,4 +684,22 @@ const enMessages = <String, String>{
   "Crear con marca de agua": "Create with watermark",
   "El anuncio se cerró antes de obtener la recompensa. Puedes volver a intentarlo.":
       "The ad closed before you earned the reward. You can try again.",
+  "Perfil": "Profile",
+  "Perfil del Wrapped": "Wrapped profile",
+  "Elegir foto de la galería": "Choose photo from gallery",
+  "Cambiar foto": "Change photo",
+  "No se pudo leer la foto. Elige otra.":
+      "Could not read the photo. Choose another one.",
+  "Nombre de usuario": "Username",
+  "Escribe tu usuario sin espacios ni @.":
+      "Enter your username without spaces or @.",
+  "Quitar perfil": "Remove profile",
+  "Clips de vídeo": "Video clips",
+  "Elige un vídeo por viaje. Se mostrarán los primeros 2 segundos sin sonido después de las fotos.":
+      "Choose one video per trip. The first 2 seconds will play without sound after the photos.",
+  "No se pudo actualizar el clip. Inténtalo de nuevo.":
+      "Could not update the clip. Try again.",
+  "Cambiar vídeo": "Change video",
+  "Añadir vídeo": "Add video",
+  "VÍDEO": "VIDEO",
 };

@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:flutter_test/flutter_test.dart';
@@ -11,6 +12,7 @@ import 'package:tripply/wrapped/animation/journey_renderer.dart';
 import 'package:tripply/wrapped/animation/journey_timeline.dart';
 import 'package:tripply/wrapped/animation/world_map.dart';
 import 'package:tripply/wrapped/travel_wrapped.dart';
+import 'package:tripply/wrapped/video/wrapped_clip.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -477,8 +479,8 @@ void main() {
       JourneyMomentKind.stats,
     ]);
     final destination = timeline.moments[3];
-    expect(destination.photoIds, ['p1', 'p2', 'p3', 'p4']);
-    expect(destination.duration, JourneyTimeline.destinationPhotoDuration * 4);
+    expect(destination.photoIds, ['p1', 'p2', 'p3', 'p4', 'p5']);
+    expect(destination.duration, JourneyTimeline.destinationPhotoDuration * 5);
     expect(destination.scene, isNotNull);
     expect(
       timeline.duration,
@@ -511,9 +513,9 @@ void main() {
   });
 
   test(
-    'Three trips fit the 30-40 s budget and many trips use fewer photos',
+    'Shorter Wrappeds show more photos and longer ones fit the 60 s budget',
     () {
-      Trip trip(int index, {int photos = 4}) => Trip(
+      Trip trip(int index, {int photos = 7}) => Trip(
         id: 'trip-$index',
         destination: 'Destino $index',
         startDate: DateTime(2025, 1 + index),
@@ -535,11 +537,11 @@ void main() {
         three.moments.where((moment) => moment.kind == JourneyMomentKind.route),
         hasLength(3),
       );
-      expect(three.duration.inSeconds, inInclusiveRange(30, 40));
+      expect(three.duration.inSeconds, inInclusiveRange(30, 60));
       expect(
         three.moments
             .where((moment) => moment.kind == JourneyMomentKind.destination)
-            .every((moment) => moment.photoIds.length == 3),
+            .every((moment) => moment.photoIds.length == 5),
         isTrue,
       );
       expect(
@@ -555,16 +557,56 @@ void main() {
         ),
         map: map,
       );
-      expect(many.duration.inSeconds, lessThanOrEqualTo(40));
+      expect(many.duration.inSeconds, lessThanOrEqualTo(60));
       expect(
         many.moments
             .where((moment) => moment.kind == JourneyMomentKind.destination)
-            .every((moment) => moment.photoIds.length == 2),
+            .every((moment) => moment.photoIds.length == 4),
         isTrue,
       );
       expect(
         many.moments.every((moment) => moment.duration > Duration.zero),
         isTrue,
+      );
+    },
+  );
+
+  test(
+    'A clip follows its own trip and retains its duration in a long Wrapped',
+    () {
+      final trips = [
+        for (var i = 0; i < 6; i++)
+          Trip(
+            id: 'trip-$i',
+            destination: 'Destino $i',
+            startDate: DateTime(2025, i + 1),
+            endDate: DateTime(2025, i + 1, 3),
+            source: TripSource.gallery,
+            originPoint: madrid,
+            stops: const [barcelona],
+            photoIds: const ['p1', 'p2', 'p3', 'p4'],
+          ),
+      ];
+      final clip = WrappedClip(
+        frames: List.generate(WrappedClip.maxFrames, (_) => Uint8List(1)),
+        revision: 1,
+      );
+      final timeline = JourneyTimeline(
+        wrapped: TravelWrapped.create(year: 2025, confirmedTrips: trips),
+        map: map,
+        clips: {'trip-1': clip},
+      );
+      final scene = timeline.moments.singleWhere(
+        (m) => m.kind == JourneyMomentKind.clip,
+      );
+      final index = timeline.moments.indexOf(scene);
+      expect(scene.trip?.id, 'trip-1');
+      expect(timeline.moments[index - 1].kind, JourneyMomentKind.destination);
+      expect(timeline.moments[index + 1].trip?.id, 'trip-2');
+      expect(scene.duration, const Duration(seconds: 2));
+      expect(
+        timeline.duration,
+        lessThanOrEqualTo(JourneyTimeline.maxTotalDuration),
       );
     },
   );

@@ -57,8 +57,8 @@ class _OnboardingGateState extends State<OnboardingGate> {
     if (mounted) setState(() => _completed = true);
   }
 
-  void _openExample() {
-    Navigator.of(context).push(
+  Future<void> _openExample() async {
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) =>
             WrappedAnimationPage(wrapped: buildExampleWrapped(), example: true),

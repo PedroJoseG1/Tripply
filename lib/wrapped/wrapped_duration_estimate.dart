@@ -35,15 +35,17 @@ Duration estimateWrappedDuration(
       final photos = math.min(ids.length, photoLimit);
       drafts.add(
         _EstimatedDraft(
-          baseMs: photos == 0 ? 2600 : 2250 * photos,
-          floorMs: 1200,
+          baseMs: photos == 0 ? 2600 : photoDuration.inMilliseconds * photos,
+          floorMs: photos == 0
+              ? 1200
+              : minimumPhotoDuration.inMilliseconds * photos,
         ),
       );
     }
   }
   drafts.add(_EstimatedDraft(baseMs: 5500, floorMs: 2200));
 
-  const maxUs = 40 * 1000 * 1000;
+  final maxUs = maxWrappedDuration.inMicroseconds;
   int totalUs() => drafts.fold(0, (sum, draft) => sum + draft.durationUs);
   var total = totalUs();
   var guard = 0;

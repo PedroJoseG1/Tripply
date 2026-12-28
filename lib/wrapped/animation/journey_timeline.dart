@@ -5,6 +5,7 @@ import '../../trips/trip_path.dart';
 import '../../trips/trip_route_cleaner.dart';
 import '../travel_wrapped.dart';
 import '../stop_photos.dart';
+import '../video/wrapped_clip.dart';
 import 'journey_track.dart';
 import 'globe_flight.dart';
 import 'local_transport_planner.dart';
@@ -232,7 +233,7 @@ class JourneyScene {
       index == null ? tr('Recuerdos del viaje') : route.stopLabel(index);
 }
 
-enum JourneyMomentKind { cover, timeline, route, destination, stats }
+enum JourneyMomentKind { cover, timeline, route, destination, clip, stats }
 
 /// A timed segment of the Wrapped video.
 class JourneyMoment {
@@ -244,6 +245,7 @@ class JourneyMoment {
     this.trip,
     this.tripNumber = 0,
     this.photoIds = const [],
+    this.clip,
     this.stopIndex,
   });
 
@@ -254,8 +256,9 @@ class JourneyMoment {
   final Trip? trip;
   final int tripNumber;
 
-  /// Candidate photos for a destination moment (up to 4, cover first).
+  /// Candidate photos for a destination moment, cover first.
   final List<String> photoIds;
+  final WrappedClip? clip;
 
   /// Target stop of a route leg or the location of the photo sequence.
   final int? stopIndex;
@@ -285,6 +288,7 @@ class _MomentDraft {
     this.trip,
     this.tripNumber = 0,
     this.photoIds = const [],
+    this.clip,
     this.stopIndex,
   });
 
@@ -294,12 +298,17 @@ class _MomentDraft {
   final Trip? trip;
   final int tripNumber;
   final List<String> photoIds;
+  final WrappedClip? clip;
   final int? stopIndex;
 }
 
 class JourneyTimeline {
-  JourneyTimeline({required this.wrapped, required WorldMap map}) {
-    _moments = List.unmodifiable(_buildMoments(wrapped, map));
+  JourneyTimeline({
+    required this.wrapped,
+    required WorldMap map,
+    this.clips = const {},
+  }) {
+    _moments = List.unmodifiable(_buildMoments(wrapped, map, clips));
   }
 
   /// Older Wrappeds stored approximate geometry. Rebuild only for playback,
@@ -307,18 +316,22 @@ class JourneyTimeline {
   static Future<JourneyTimeline> prepare({
     required TravelWrapped wrapped,
     required WorldMap map,
+    Map<String, WrappedClip> clips = const {},
   }) async {
     if (wrapped.hasNetworkRoutes) {
-      return JourneyTimeline(wrapped: wrapped, map: map);
+      return JourneyTimeline(wrapped: wrapped, map: map, clips: clips);
     }
     final requests = <String, (TripPath, List<Transport>)>{};
     for (final route in buildTripRoutes(wrapped)) {
       if (route.path.stops.length < 2) continue;
       requests[route.trip.id] = (route.path, _modes(wrapped, route, map));
     }
-    if (requests.isEmpty) return JourneyTimeline(wrapped: wrapped, map: map);
+    if (requests.isEmpty) {
+      return JourneyTimeline(wrapped: wrapped, map: map, clips: clips);
+    }
     final legs = await planLocalRoutes(requests, map: map);
     return JourneyTimeline(
+      clips: clips,
       wrapped: TravelWrapped(
         id: wrapped.id,
         year: wrapped.year,
@@ -353,13 +366,22 @@ class JourneyTimeline {
   static const coverDuration = Duration(seconds: 2);
   static const timelineDuration = Duration(milliseconds: 2200);
   static const sceneDuration = Duration(milliseconds: 2200);
-  static const destinationPhotoDuration = Duration(milliseconds: 2250);
+  static const destinationPhotoDuration = photoDuration;
   static const destinationFallbackDuration = Duration(milliseconds: 2600);
   static const statsDuration = Duration(milliseconds: 5500);
-  static const maxPhotosPerDestination = 4;
-  static const maxTotalDuration = Duration(seconds: 40);
+  static const maxPhotosPerDestination = maxPhotosPerStop;
+  static const maxTotalDuration = maxWrappedDuration;
 
   final TravelWrapped wrapped;
+  final Map<String, WrappedClip> clips;
+  // Stable across launches and independent of the order clips were selected.
+  late final int? clipRevision = clips.isEmpty
+      ? null
+      : wrapped.trips.fold<int>(
+          0,
+          (key, trip) =>
+              (key * 31 + (clips[trip.id]?.revision ?? 0)) & 0x7fffffffffffffff,
+        );
   late final List<JourneyMoment> _moments;
 
   List<JourneyMoment> get moments => _moments;
@@ -404,6 +426,7 @@ class JourneyTimeline {
   static List<JourneyMoment> _buildMoments(
     TravelWrapped wrapped,
     WorldMap map,
+    Map<String, WrappedClip> clips,
   ) {
     final routes = buildTripRoutes(wrapped);
     if (routes.isEmpty) {
@@ -442,13 +465,16 @@ class JourneyTimeline {
         visitedDestinations: List.unmodifiable(visited),
       );
       final groups = photosByStop(trip, route.path);
+      final clip = clips[trip.id];
       final last = route.path.stopIndices.length - 1;
       void addPhotos(int? stop) {
         final ids = (groups[stop] ?? const <String>[])
             .take(photoLimit)
             .toList();
         if (ids.isEmpty &&
-            (stop != last || groups.values.any((ids) => ids.isNotEmpty))) {
+            (clip != null ||
+                stop != last ||
+                groups.values.any((ids) => ids.isNotEmpty))) {
           return;
         }
         drafts.add(
@@ -481,6 +507,19 @@ class JourneyTimeline {
         addPhotos(stop);
       }
       if (groups.containsKey(null)) addPhotos(null);
+      if (clip != null) {
+        drafts.add(
+          _MomentDraft(
+            kind: JourneyMomentKind.clip,
+            duration: clip.duration,
+            scene: scene,
+            trip: trip,
+            tripNumber: index + 1,
+            stopIndex: last,
+            clip: clip,
+          ),
+        );
+      }
     }
 
     drafts.add(
@@ -500,6 +539,7 @@ class JourneyTimeline {
           trip: draft.trip,
           tripNumber: draft.tripNumber,
           photoIds: draft.photoIds,
+          clip: draft.clip,
           stopIndex: draft.stopIndex,
         ),
       );
@@ -515,7 +555,8 @@ class JourneyTimeline {
     int totalUs() =>
         drafts.fold(0, (sum, draft) => sum + draft.duration.inMicroseconds);
 
-    int floorUs(JourneyMomentKind kind) => switch (kind) {
+    int floorUs(_MomentDraft draft) => switch (draft.kind) {
+      JourneyMomentKind.clip => draft.duration.inMicroseconds,
       JourneyMomentKind.cover => const Duration(
         milliseconds: 1200,
       ).inMicroseconds,
@@ -525,9 +566,10 @@ class JourneyTimeline {
       JourneyMomentKind.route => const Duration(
         milliseconds: 900,
       ).inMicroseconds,
-      JourneyMomentKind.destination => const Duration(
-        milliseconds: 1200,
-      ).inMicroseconds,
+      JourneyMomentKind.destination =>
+        draft.photoIds.isEmpty
+            ? const Duration(milliseconds: 1200).inMicroseconds
+            : minimumPhotoDuration.inMicroseconds * draft.photoIds.length,
       JourneyMomentKind.stats => const Duration(
         milliseconds: 2200,
       ).inMicroseconds,
@@ -537,20 +579,19 @@ class JourneyTimeline {
     var guard = 0;
     while (total > maxUs && guard++ < 10) {
       final reducible = drafts
-          .where((draft) => draft.duration.inMicroseconds > floorUs(draft.kind))
+          .where((draft) => draft.duration.inMicroseconds > floorUs(draft))
           .toList(growable: false);
       if (reducible.isEmpty) break;
       final excess = total - maxUs;
       final capacity = reducible.fold<int>(
         0,
-        (sum, draft) =>
-            sum + (draft.duration.inMicroseconds - floorUs(draft.kind)),
+        (sum, draft) => sum + (draft.duration.inMicroseconds - floorUs(draft)),
       );
       if (capacity <= 0) break;
       final fraction = math.min(1.0, excess / capacity);
       for (final draft in reducible) {
         final current = draft.duration.inMicroseconds;
-        final floor = floorUs(draft.kind);
+        final floor = floorUs(draft);
         final reduction = ((current - floor) * fraction).round();
         final next = math.max(floor, current - reduction);
         draft.duration = Duration(microseconds: next);

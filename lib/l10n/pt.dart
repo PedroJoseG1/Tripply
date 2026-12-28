@@ -7,14 +7,18 @@ const ptMessages = <String, String>{
   "Redescubre los destinos que visitaste y reúne tus recuerdos en un Wrapped anual.":
       "Redescubra os destinos que visitou e reúna as suas memórias num Wrapped anual.",
   "Tus fotos cuentan la historia": "As suas fotos contam a história",
-  "Si autorizas el acceso a tu galería, Tripply utiliza las fechas, ubicaciones y álbumes para detectar tus viajes. También puedes añadirlos a mano.":
-      "Com acesso à galeria, o Tripply usa datas, localizações e álbuns para detetar as suas viagens. Também pode adicioná-las manualmente.",
+  "Con tu permiso, Tripply detecta viajes en tu galería. También puedes añadirlos a mano.":
+      "Com a sua autorização, o Tripply deteta viagens na sua galeria. Também pode adicioná-las manualmente.",
+  "No guardamos tus fotos, viajes ni vídeos en servidores de Tripply.":
+      "Não guardamos as suas fotos, viagens ou vídeos nos servidores do Tripply.",
+  "El análisis es local. Tu teléfono puede usar Internet para identificar lugares.":
+      "A análise é local. O telemóvel pode usar a Internet para identificar lugares.",
   "Elige tu Wrapped": "Escolha o seu Wrapped",
   "Selecciona el año, revisa tus viajes y guarda tus destinos. Después podrás ver tu recorrido animado y exportarlo como vídeo para compartirlo. Si quieres verlo antes, prueba un Wrapped de ejemplo sin dar permisos.":
       "Escolha o ano, reveja as viagens e guarde os destinos. Veja o percurso animado e exporte-o como vídeo para partilhar. Pode experimentar um Wrapped de exemplo sem dar permissões.",
   "Tus recuerdos se quedan contigo": "As suas memórias ficam consigo",
-  "Tus fotografías y viajes se analizan y guardan en tu dispositivo, sin servidores de Tripply. Para identificar destinos, el teléfono puede consultar nombres de lugares por Internet.":
-      "As fotos e viagens são analisadas e guardadas no dispositivo, sem servidores do Tripply. O telemóvel pode consultar nomes de lugares na Internet para identificar destinos.",
+  "Tus fotos, viajes y vídeos se guardan en tu dispositivo. La búsqueda de música y los anuncios utilizan servicios externos.":
+      "As suas fotos, viagens e vídeos ficam no seu dispositivo. A pesquisa de música e os anúncios usam serviços externos.",
   "Omitir": "Saltar",
   "Ver un Wrapped de ejemplo": "Ver um Wrapped de exemplo",
   "Empezar": "Começar",
@@ -624,4 +628,22 @@ const ptMessages = <String, String>{
   "Crear con marca de agua": "Criar com marca de água",
   "El anuncio se cerró antes de obtener la recompensa. Puedes volver a intentarlo.":
       "O anúncio foi fechado antes de receber a recompensa. Pode tentar novamente.",
+  "Perfil": "Perfil",
+  "Perfil del Wrapped": "Perfil do Wrapped",
+  "Elegir foto de la galería": "Escolher foto da galeria",
+  "Cambiar foto": "Alterar foto",
+  "No se pudo leer la foto. Elige otra.":
+      "Não foi possível ler a foto. Escolha outra.",
+  "Nombre de usuario": "Nome de utilizador",
+  "Escribe tu usuario sin espacios ni @.":
+      "Introduza o nome de utilizador sem espaços nem @.",
+  "Quitar perfil": "Remover perfil",
+  "Clips de vídeo": "Clipes de vídeo",
+  "Elige un vídeo por viaje. Se mostrarán los primeros 2 segundos sin sonido después de las fotos.":
+      "Escolha um vídeo por viagem. Os primeiros 2 segundos serão reproduzidos sem som após as fotos.",
+  "No se pudo actualizar el clip. Inténtalo de nuevo.":
+      "Não foi possível atualizar o clipe. Tente novamente.",
+  "Cambiar vídeo": "Alterar vídeo",
+  "Añadir vídeo": "Adicionar vídeo",
+  "VÍDEO": "VÍDEO",
 };

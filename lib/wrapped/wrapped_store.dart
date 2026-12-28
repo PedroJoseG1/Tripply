@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'travel_wrapped.dart';
+import 'video/wrapped_clip_store.dart';
 
 class WrappedStore {
   static const _key = 'tripply.wrappeds.v1';
@@ -34,5 +35,14 @@ class WrappedStore {
       _key,
       jsonEncode(updated.map((item) => item.toJson()).toList()),
     );
+    for (final wrapped in existing.where((item) => item.id == id)) {
+      for (final trip in wrapped.trips) {
+        try {
+          await const WrappedClipStore().remove(id, trip.id);
+        } on Exception {
+          // The Wrapped is already removed from the library.
+        }
+      }
+    }
   }
 }
