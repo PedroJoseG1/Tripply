@@ -20,7 +20,7 @@ La app incluye el acceso a los textos legales en **Inicio → Legal y privacidad
 
 ## Privacidad
 
-Las fotografías, la detección de viajes y el almacenamiento de los viajes se gestionan localmente en el dispositivo. Tripply no utiliza servidores propios para recibir fotografías ni historiales de viajes. Para identificar destinos, el geocodificador del sistema operativo puede consultar servicios externos con nombres de lugares o coordenadas. En Android, al buscar música de fondo, la app consulta la iTunes Search API y reproduce los previews desde los servidores de Apple; las canciones elegidas en el dispositivo se guardan solo en el sandbox de la app. La app puede mostrar anuncios mediante el SDK de Google AdMob, que puede recopilar identificadores del dispositivo y datos de uso según la configuración de privacidad de cada plataforma.
+Las fotografías, la detección de viajes y el almacenamiento de los viajes se gestionan localmente en el dispositivo. Tripply no utiliza servidores propios para recibir fotografías ni historiales de viajes. Para identificar destinos, el geocodificador del sistema operativo puede consultar servicios externos con nombres de lugares o coordenadas. En Android, al buscar música de fondo, la app consulta la iTunes Search API y reproduce los previews desde los servidores de Apple; las canciones elegidas en el dispositivo se guardan solo en el sandbox de la app. La app puede mostrar anuncios mediante el SDK de Google AdMob, que puede recopilar identificadores del dispositivo y datos de uso según la configuración de privacidad de cada plataforma. También utiliza Firebase Analytics (Google Analytics for Firebase) para medir el uso de la app y el rendimiento de los anuncios; el detalle está en la política de privacidad.
 
 ## Historias de usuario
 
@@ -120,6 +120,20 @@ El [SDK de consentimiento de Google](https://developers.google.com/admob/flutter
 Al crear o volver a exportar un Wrapped, la opción gratuita usa un [anuncio recompensado](https://developers.google.com/admob/flutter/rewarded). En AdMob, crea un bloque de tipo «Recompensado» para cada plataforma. En Release, pasa sus IDs con `--dart-define=ADMOB_ANDROID_REWARDED_ID=...` y `--dart-define=ADMOB_IOS_REWARDED_ID=...`. Debug y Profile usan los bloques de prueba de Google. Si falta el ID, el consentimiento impide solicitar anuncios o falla la carga, se puede crear el vídeo con marca de agua.
 
 Para desactivar los anuncios en una compilación, usa `--dart-define=ADMOB_ENABLED=false`.
+
+### Firebase Analytics y medición de anuncios
+
+La app inicializa Firebase y Google Analytics for Firebase (`firebase_core` y
+`firebase_analytics`) con el proyecto `tripply-a2d49` para medir el uso y el
+rendimiento de los anuncios (eventos automáticos del SDK de Google Mobile Ads
+como `ad_impression` y `ad_click`). La configuración está en
+`lib/firebase_options.dart`, `android/app/google-services.json`,
+`ios/Runner/GoogleService-Info.plist` y `firebase.json`.
+
+En Firebase/AdMob hay que vincular las apps de AdMob (Android e iOS) al proyecto
+`tripply-a2d49`, activar las métricas de usuario y activar el modo de
+consentimiento de AdMob. La privacidad de este tratamiento se describe en
+`docs/legal/es/privacidad.md` y `docs/legal/en/privacy.md`.
 
 ## Desarrollo local
 
