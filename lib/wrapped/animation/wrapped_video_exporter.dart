@@ -95,15 +95,9 @@ class WrappedVideoExporter {
       started = true;
       int? preparedMoment;
       int? previousMoment;
-      // Keep at most two frames in flight so Dart can paint the next frame
-      // while the platform converts and feeds the previous one to MediaCodec.
-      const maxFramesInFlight = 2;
-      final pendingFrames = <_PendingFrame>[];
-      Future<void> waitOldestPending() async {
-        while (pendingFrames.length >= maxFramesInFlight) {
-          await pendingFrames.removeAt(0).wait();
-        }
-      }
+      _PendingWork? nextScene;
+      // Overlap GPU readback and native encoding, but submit frames in order.
+      final pendingFrames = <_PendingWork>[];
 
       try {
         for (var index = 0; index < frames; index++) {
@@ -111,13 +105,15 @@ class WrappedVideoExporter {
           final time = index / (frames - 1);
           final frame = renderer.timeline.at(time);
           if (preparedMoment != frame.index) {
-            await renderer.prepareMoment(frame.index);
+            if (nextScene != null) {
+              await nextScene.wait();
+              nextScene = null;
+            } else {
+              await renderer.prepareMoment(frame.index);
+            }
             previousMoment = preparedMoment;
             preparedMoment = frame.index;
-            renderer.retainMoments({
-              frame.index,
-              if (previousMoment != null) previousMoment,
-            });
+            renderer.retainMoments({frame.index, ?previousMoment});
             if (isCancelled()) throw const VideoExportCancelled();
           }
           if (previousMoment != null) {
@@ -125,53 +121,28 @@ class WrappedVideoExporter {
                 (frame.moment.duration.inMicroseconds * frame.progress).round();
             if (elapsedUs >=
                 JourneyRenderer.sceneTransitionDuration.inMicroseconds) {
-              renderer.retainMoments({frame.index});
               previousMoment = null;
             }
           }
-          final recorder = ui.PictureRecorder();
-          final canvas = ui.Canvas(recorder);
-          renderer.paint(canvas, renderer.size, time);
-          final picture = recorder.endRecording();
-          try {
-            final image = await picture.toImage(
-              renderer.width,
-              renderer.height,
-            );
-            try {
-              final bytes = await image.toByteData(
-                format: ui.ImageByteFormat.rawRgba,
-              );
-              if (bytes == null) {
-                throw StateError(tr('No se pudo renderizar un fotograma.'));
-              }
-              final List<Future<void>> calls = [
-                FlutterQuickVideoEncoder.appendVideoFrame(
-                  bytes.buffer.asUint8List(
-                    bytes.offsetInBytes,
-                    bytes.lengthInBytes,
-                  ),
-                ),
-              ];
-              if (audioPcm != null) {
-                final start = index * audioFrameBytes;
-                calls.add(
-                  FlutterQuickVideoEncoder.appendAudioFrame(
-                    audioPcm.sublist(start, start + audioFrameBytes),
-                  ),
-                );
-              }
-              pendingFrames.add(
-                _PendingFrame(Future.wait<void>(calls).then((_) {})),
-              );
-              await waitOldestPending();
-            } finally {
-              image.dispose();
+          if (previousMoment == null && nextScene == null) {
+            final next = frame.index + 1;
+            if (next < renderer.timeline.moments.length) {
+              renderer.retainMoments({frame.index, next});
+              nextScene = _PendingWork(renderer.prepareMoment(next));
+            } else if (renderer.hasMomentResources(frame.index - 1)) {
+              renderer.retainMoments({frame.index});
             }
-          } finally {
-            picture.dispose();
           }
-          if (index % 5 == 0) onProgress((index + 1) / frames);
+          final previous = pendingFrames.lastOrNull;
+          pendingFrames.add(
+            _PendingWork(
+              _appendFrame(renderer, time, index, audioPcm, previous),
+            ),
+          );
+          if (pendingFrames.length == 2) {
+            await pendingFrames.removeAt(0).wait();
+          }
+          if (index % 5 == 0) onProgress(index / frames);
         }
         while (pendingFrames.isNotEmpty) {
           await pendingFrames.removeAt(0).wait();
@@ -209,10 +180,47 @@ class WrappedVideoExporter {
       }
     }
   }
+
+  Future<void> _appendFrame(
+    JourneyRenderer renderer,
+    double time,
+    int index,
+    Uint8List? audioPcm,
+    _PendingWork? previous,
+  ) async {
+    final recorder = ui.PictureRecorder();
+    renderer.paint(ui.Canvas(recorder), renderer.size, time);
+    final picture = recorder.endRecording();
+    final ui.Image image;
+    try {
+      image = picture.toImageSync(renderer.width, renderer.height);
+    } finally {
+      picture.dispose();
+    }
+    final ByteData? bytes;
+    try {
+      bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    } finally {
+      image.dispose();
+    }
+    if (bytes == null) {
+      throw StateError(tr('No se pudo renderizar un fotograma.'));
+    }
+    await previous?.wait();
+    final pixels = Uint8List.sublistView(bytes);
+    final start = index * audioFrameBytes;
+    await Future.wait<void>([
+      FlutterQuickVideoEncoder.appendVideoFrame(pixels),
+      if (audioPcm != null)
+        FlutterQuickVideoEncoder.appendAudioFrame(
+          Uint8List.sublistView(audioPcm, start, start + audioFrameBytes),
+        ),
+    ]);
+  }
 }
 
-class _PendingFrame {
-  _PendingFrame(Future<void> future) {
+class _PendingWork {
+  _PendingWork(Future<void> future) {
     future
         .then<void>(
           (_) {},

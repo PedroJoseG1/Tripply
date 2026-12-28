@@ -1,5 +1,6 @@
 #import "FlutterQuickVideoEncoderPlugin.h"
 #import <Foundation/Foundation.h>
+#import <Accelerate/Accelerate.h>
 
 #import <AVFoundation/AVFoundation.h>
 #import <AVFoundation/AVAssetWriter.h>
@@ -14,7 +15,6 @@
 #define NAMESPACE @"flutter_quick_video_encoder" 
 
 // forward define
-CMSampleBufferRef createVideoSampleBuffer(int fps, int videoFrameIdx, int width, int height, NSData *videoFrameData);
 CMSampleBufferRef createAudioSampleBuffer(int fps, int audioFrameIdx, int audioChannels, int sampleRate, NSData *audioSampleData);
 
 typedef NS_ENUM(NSUInteger, LogLevel) {
@@ -31,6 +31,7 @@ typedef NS_ENUM(NSUInteger, LogLevel) {
 @property(nonatomic) AVAssetWriter *mAssetWriter;
 @property(nonatomic) AVAssetWriterInput *mAudioInput;
 @property(nonatomic) AVAssetWriterInput *mVideoInput;
+@property(nonatomic, strong) AVAssetWriterInputPixelBufferAdaptor *videoAdaptor;
 @property(nonatomic) int videoFrameIdx;
 @property(nonatomic) int audioFrameIdx;
 @property(nonatomic) int width;
@@ -45,9 +46,12 @@ typedef NS_ENUM(NSUInteger, LogLevel) {
 + (void)registerWithRegistrar:(NSObject<FlutterPluginRegistrar> *)registrar
 {
     // method channel
+    NSObject<FlutterBinaryMessenger> *messenger = registrar.messenger;
     FlutterMethodChannel *methodChannel =
-        [FlutterMethodChannel methodChannelWithName:@"flutter_quick_video_encoder/methods"
-                                    binaryMessenger:[registrar messenger]];
+        [[FlutterMethodChannel alloc] initWithName:@"flutter_quick_video_encoder/methods"
+                                   binaryMessenger:messenger
+                                             codec:[FlutterStandardMethodCodec sharedInstance]
+                                         taskQueue:[messenger makeBackgroundTaskQueue]];
 
     // instance
     FlutterQuickVideoEncoderPlugin *instance = [[FlutterQuickVideoEncoderPlugin alloc] init];
@@ -164,6 +168,14 @@ typedef NS_ENUM(NSUInteger, LogLevel) {
                 }
 
                 [self.mAssetWriter addInput:self.mVideoInput];
+                self.videoAdaptor = [AVAssetWriterInputPixelBufferAdaptor
+                    assetWriterInputPixelBufferAdaptorWithAssetWriterInput:self.mVideoInput
+                    sourcePixelBufferAttributes:@{
+                        (id)kCVPixelBufferPixelFormatTypeKey: @(kCVPixelFormatType_32BGRA),
+                        (id)kCVPixelBufferWidthKey: @(self.width),
+                        (id)kCVPixelBufferHeightKey: @(self.height),
+                        (id)kCVPixelBufferIOSurfacePropertiesKey: @{},
+                    }];
             }
 
             // setup audio?
@@ -240,42 +252,14 @@ typedef NS_ENUM(NSUInteger, LogLevel) {
                 [self.mAssetWriter startSessionAtSourceTime:kCMTimeZero];
             }
 
-            // Create video sample buffer from the provided data
-            CMSampleBufferRef sampleBuffer = createVideoSampleBuffer(
-                self.fps, self.videoFrameIdx, self.width, self.height, videoFrameData);
-
-            if (!sampleBuffer) {
-                result([FlutterError errorWithCode:@"SampleBufferCreationFailed"
-                                        message:@"Failed to create video sample buffer"
-                                        details:nil]);
-                return;
-            }
-
-            // wait until ready
-            while (self.mVideoInput.readyForMoreMediaData == FALSE) {
-                NSDate *maxDate = [NSDate dateWithTimeIntervalSinceNow:0.1];
-                [[NSRunLoop currentRunLoop] runUntilDate:maxDate];
-            }
-
-            // wait until ready
-            while (CMSampleBufferDataIsReady(sampleBuffer) == FALSE) {
-                NSDate *maxDate = [NSDate dateWithTimeIntervalSinceNow:0.1];
-                [[NSRunLoop currentRunLoop] runUntilDate:maxDate];
-            }
-
-            // Append the sample buffer
-            if (![self.mVideoInput appendSampleBuffer:sampleBuffer]) {
+            if (![self waitForInput:self.mVideoInput] || ![self appendPixels:videoFrameData]) {
                 NSError *error = self.mAssetWriter.error;
                 NSString *errorDetails = error ? [error localizedDescription] : @"Unknown error";
                 result([FlutterError errorWithCode:@"SampleBufferAppendFailed"
                                         message:@"Failed to append video sample buffer"
                                         details:errorDetails]);
-                CFRelease(sampleBuffer);
                 return;
             }
-
-            // Release the sample buffer
-            CFRelease(sampleBuffer);
 
             // increment counter
             self.videoFrameIdx += 1;
@@ -329,20 +313,9 @@ typedef NS_ENUM(NSUInteger, LogLevel) {
                 return;
             }
 
-            // wait until ready
-            while (self.mAudioInput.readyForMoreMediaData == FALSE) {
-                NSDate *maxDate = [NSDate dateWithTimeIntervalSinceNow:0.1];
-                [[NSRunLoop currentRunLoop] runUntilDate:maxDate];
-            }
-
-            // wait until ready
-            while (CMSampleBufferDataIsReady(sampleBuffer) == FALSE) {
-                NSDate *maxDate = [NSDate dateWithTimeIntervalSinceNow:0.1];
-                [[NSRunLoop currentRunLoop] runUntilDate:maxDate];
-            }
-
             // Append the sample buffer
-            if (![self.mAudioInput appendSampleBuffer:sampleBuffer]) {
+            if (![self waitForInput:self.mAudioInput] ||
+                ![self.mAudioInput appendSampleBuffer:sampleBuffer]) {
                 NSError *error = self.mAssetWriter.error;
                 NSString *errorDetails = error ? [error localizedDescription] : @"Unknown error";
                 result([FlutterError errorWithCode:@"SampleBufferAppendFailed"
@@ -370,6 +343,19 @@ typedef NS_ENUM(NSUInteger, LogLevel) {
                 return;
             }
 
+            if (self.mAssetWriter.status == AVAssetWriterStatusUnknown) {
+                [self.mAssetWriter cancelWriting];
+                self.videoAdaptor = nil;
+                result(@(true));
+                return;
+            }
+            if (self.mAssetWriter.status != AVAssetWriterStatusWriting) {
+                self.videoAdaptor = nil;
+                result([FlutterError errorWithCode:@"AssetWriterFinishFailed"
+                                           message:@"Writer stopped"
+                                           details:self.mAssetWriter.error.localizedDescription]);
+                return;
+            }
             // Mark audio as finished
             if (self.audioChannels != 0 && self.sampleRate != 0) {
                 [self.mAudioInput markAsFinished];
@@ -378,32 +364,22 @@ typedef NS_ENUM(NSUInteger, LogLevel) {
             // Mark video as finished
             if (self.width != 0 && self.height != 0) {
                 [self.mVideoInput markAsFinished];
+                // The pixel adaptor supplies timestamps, not sample durations.
+                [self.mAssetWriter endSessionAtSourceTime:CMTimeMake(self.videoFrameIdx, self.fps)];
             }
             
 
-            // Setup a dispatch group to wait for the finishWriting completion
-            dispatch_group_t dispatchGroup = dispatch_group_create();
-            dispatch_group_enter(dispatchGroup);
-
             [self.mAssetWriter finishWritingWithCompletionHandler:^{
-                // This block is executed when writing is finished
-                dispatch_group_leave(dispatchGroup);
-            }];
-
-            // Wait for the completion handler to finish
-            dispatch_group_wait(dispatchGroup, DISPATCH_TIME_FOREVER);
-
-            // After writing is complete, check for any errors
-            if (self.mAssetWriter.status == AVAssetWriterStatusFailed) {
+                self.videoAdaptor = nil;
                 NSError *error = self.mAssetWriter.error;
-                NSString *errorDetails = error ? [error localizedDescription] : @"Unknown error";
-                result([FlutterError errorWithCode:@"AssetWriterFinishFailed"
-                                        message:@"Failed to finish writing"
-                                        details:errorDetails]);
-                return;
-            }
-
-            result(@(true));
+                if (self.mAssetWriter.status != AVAssetWriterStatusCompleted) {
+                    result([FlutterError errorWithCode:@"AssetWriterFinishFailed"
+                                               message:@"Failed to finish writing"
+                                               details:error.localizedDescription]);
+                    return;
+                }
+                result(@(true));
+            }];
         }
         else
         {
@@ -416,6 +392,43 @@ typedef NS_ENUM(NSUInteger, LogLevel) {
         NSDictionary *details = @{@"stackTrace": stackTrace};
         result([FlutterError errorWithCode:@"iosException" message:[e reason] details:details]);
     }
+}
+
+- (BOOL)waitForInput:(AVAssetWriterInput *)input {
+    while (!input.readyForMoreMediaData) {
+        if (self.mAssetWriter.status != AVAssetWriterStatusWriting) return NO;
+        [NSThread sleepForTimeInterval:0.002];
+    }
+    return YES;
+}
+
+- (BOOL)appendPixels:(NSData *)data {
+    const size_t rowBytes = (size_t)self.width * 4;
+    CVPixelBufferPoolRef pool = self.videoAdaptor.pixelBufferPool;
+    if (!pool || data.length != rowBytes * self.height) return NO;
+    CVPixelBufferRef buffer = NULL;
+    if (CVPixelBufferPoolCreatePixelBuffer(kCFAllocatorDefault, pool, &buffer) != kCVReturnSuccess) {
+        return NO;
+    }
+    if (CVPixelBufferLockBaseAddress(buffer, 0) != kCVReturnSuccess) {
+        CVPixelBufferRelease(buffer);
+        return NO;
+    }
+    vImage_Buffer source = {(void *)data.bytes, self.height, self.width, rowBytes};
+    vImage_Buffer target = {
+        CVPixelBufferGetBaseAddress(buffer), self.height, self.width,
+        CVPixelBufferGetBytesPerRow(buffer)
+    };
+    const uint8_t rgbaToBgra[] = {2, 1, 0, 3};
+    vImage_Error status = vImagePermuteChannels_ARGB8888(
+        &source, &target, rgbaToBgra, kvImageNoFlags
+    );
+    CVPixelBufferUnlockBaseAddress(buffer, 0);
+    BOOL appended = status == kvImageNoError &&
+        [self.videoAdaptor appendPixelBuffer:buffer
+                        withPresentationTime:CMTimeMake(self.videoFrameIdx, self.fps)];
+    CVPixelBufferRelease(buffer);
+    return appended;
 }
 
 - (NSString*)parseProfileLevel:(NSString*)str {
@@ -436,101 +449,16 @@ typedef NS_ENUM(NSUInteger, LogLevel) {
 @end
 
 
-CMSampleBufferRef createVideoSampleBuffer(int fps, int frameIdx, int width, int height, NSData *videoFrameData)
-{
-#if TARGET_OS_IOS
-    NSDictionary *attributes = @{(id)kCVPixelBufferIOSurfacePropertiesKey: @{}};
-#else
-    NSDictionary *attributes = NULL;
-#endif
-
-    CVPixelBufferRef pixelBuffer = NULL;
-    CVReturn cvReturn = CVPixelBufferCreate(
-                            kCFAllocatorDefault,
-                            width,
-                            height,
-                            kCVPixelFormatType_32BGRA,
-                            (__bridge CFDictionaryRef) attributes,
-                            &pixelBuffer);
-    
-    if (cvReturn != kCVReturnSuccess) {
-        NSLog(@"Failed to create pixel buffer: %d", cvReturn);
-        return NULL;
-    }
-    
-    CVPixelBufferLockBaseAddress(pixelBuffer, 0);
-    
-    void *bgraData = CVPixelBufferGetBaseAddress(pixelBuffer);
-    uint8_t *rgbaData = (uint8_t *)[videoFrameData bytes];
-
-    // convert RGBA to BGRA and copy to pixel buffer
-    size_t bytesPerRow = CVPixelBufferGetBytesPerRow(pixelBuffer);
-    for (int y = 0; y < height; y++) {
-        uint8_t *rgbaRow = rgbaData + y * width * 4;
-        uint8_t *bgraRow = bgraData + y * bytesPerRow;
-        for (int x = 0; x < width; x++) {
-            size_t pixelIndex = x * 4;
-            bgraRow[pixelIndex]     = rgbaRow[pixelIndex + 2]; // Blue
-            bgraRow[pixelIndex + 1] = rgbaRow[pixelIndex + 1]; // Green
-            bgraRow[pixelIndex + 2] = rgbaRow[pixelIndex];     // Red
-            bgraRow[pixelIndex + 3] = rgbaRow[pixelIndex + 3]; // Alpha
-        }
-    }
-    
-    CVPixelBufferUnlockBaseAddress(pixelBuffer, 0);
-
-    CMVideoFormatDescriptionRef formatDescription;
-    OSStatus status = CMVideoFormatDescriptionCreateForImageBuffer(
-                            kCFAllocatorDefault,
-                            pixelBuffer,
-                            &formatDescription);
-    
-    if (status != noErr) {
-        NSLog(@"Failed to create format description: %d", status);
-        CVPixelBufferRelease(pixelBuffer);
-        return NULL;
-    }
-
-    CMSampleTimingInfo timingInfo = {0};
-    timingInfo.duration = CMTimeMake(1, fps);
-    timingInfo.decodeTimeStamp = kCMTimeInvalid;
-    timingInfo.presentationTimeStamp = CMTimeMake(frameIdx, fps);
-    
-    CMSampleBufferRef sampleBuffer = NULL;
-
-    status = CMSampleBufferCreateForImageBuffer(
-                          kCFAllocatorDefault, // allocator
-                          pixelBuffer, // cvImage
-                          true, // dataReady
-                          NULL, // makeDataReadyCallback
-                          NULL, // makeDataReadyRefContext
-                          formatDescription, // formatDescription
-                          &timingInfo, // sampleTiming
-                          &sampleBuffer ); // out
-    
-    if (status != noErr) {
-        NSLog(@"Failed to create sample buffer: %d", status);
-        CVPixelBufferRelease(pixelBuffer);
-        CFRelease(formatDescription);
-        return NULL;
-    }
-
-    CVPixelBufferRelease(pixelBuffer);
-    
-    return sampleBuffer;
-}
-
-
 CMSampleBufferRef createAudioSampleBuffer(int fps, int frameIdx, int audioChannels, int sampleRate, NSData *audioSampleData)
 {
-    int numSamples = (int)[audioSampleData length] / sizeof(int16_t);
+    int numSamples = (int)[audioSampleData length] / (sizeof(int16_t) * audioChannels);
 
     CMBlockBufferRef blockBuffer = NULL;
     OSStatus status = CMBlockBufferCreateWithMemoryBlock(
                          kCFAllocatorDefault,
-                         (void *)[audioSampleData bytes],
+                         NULL,
                          [audioSampleData length],
-                         kCFAllocatorNull,
+                         kCFAllocatorDefault,
                          NULL,
                          0,
                          [audioSampleData length],
@@ -539,6 +467,11 @@ CMSampleBufferRef createAudioSampleBuffer(int fps, int frameIdx, int audioChanne
 
     if (status != kCMBlockBufferNoErr) {
         NSLog(@"Failed to create block buffer: %d", status);
+        return NULL;
+    }
+    status = CMBlockBufferReplaceDataBytes(audioSampleData.bytes, blockBuffer, 0, audioSampleData.length);
+    if (status != kCMBlockBufferNoErr) {
+        CFRelease(blockBuffer);
         return NULL;
     }
 
@@ -573,7 +506,7 @@ CMSampleBufferRef createAudioSampleBuffer(int fps, int frameIdx, int audioChanne
     }
 
     CMSampleTimingInfo timingInfo = {
-        .duration = CMTimeMake(1, fps),
+        .duration = CMTimeMake(1, sampleRate),
         .decodeTimeStamp = kCMTimeInvalid,
         .presentationTimeStamp = CMTimeMake(frameIdx, fps),
     };
@@ -601,6 +534,7 @@ CMSampleBufferRef createAudioSampleBuffer(int fps, int frameIdx, int audioChanne
     }
 
     CFRelease(blockBuffer);
+    CFRelease(formatDescription);
     return sampleBuffer;
 }
 

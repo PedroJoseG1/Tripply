@@ -83,7 +83,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
   bool _choosingExport = false;
   bool _preparingExportAudio = false;
   bool _cancelled = false;
-  double _progress = 0;
+  final _progress = ValueNotifier<double>(0);
   MusicSelection _music = MusicSelection.none;
   WrappedVideoOptions _videoOptions = const WrappedVideoOptions();
   final Set<int> _loadingMoments = {};
@@ -645,7 +645,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
       _exporting = true;
       _preparingExportAudio = false;
       _cancelled = false;
-      _progress = 0;
+      _progress.value = 0;
     });
     try {
       Uint8List? audioPcm;
@@ -680,7 +680,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
         _renderer!,
         audioPcm: audioPcm,
         onProgress: (progress) {
-          if (mounted) setState(() => _progress = progress);
+          if (mounted) _progress.value = progress;
         },
         isCancelled: () => _cancelled || !mounted,
       );
@@ -715,6 +715,8 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
           _preparingExportAudio = false;
         });
         _applyWatermark();
+        _keptMoments = {};
+        _onPlaybackTick();
       }
     }
   }
@@ -829,6 +831,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     _cancelled = true;
     _previewToken++;
     _playback.dispose();
+    _progress.dispose();
     _renderer?.dispose();
     _search.dispose();
     unawaited(_guardPreview(_preview.dispose));
@@ -1248,23 +1251,31 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(8),
-                      child: LinearProgressIndicator(
-                        value: _preparingExportAudio ? null : _progress,
-                        minHeight: 7,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      _preparingExportAudio
-                          ? tr('Preparando la canción…')
-                          : tr('Exportando MP4 · {0} %', [
-                              (_progress * 100).round(),
-                            ]),
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w700,
+                    ValueListenableBuilder<double>(
+                      valueListenable: _progress,
+                      builder: (context, progress, _) => Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: LinearProgressIndicator(
+                              value: _preparingExportAudio ? null : progress,
+                              minHeight: 7,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            _preparingExportAudio
+                                ? tr('Preparando la canción…')
+                                : tr('Exportando MP4 · {0} %', [
+                                    (progress * 100).round(),
+                                  ]),
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.labelLarge?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                     if (selection is LocalMusicSelection) ...[

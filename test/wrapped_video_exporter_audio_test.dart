@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -85,102 +84,115 @@ void main() {
     );
   });
 
-  testWidgets('Exporter writes a silent video when no audio is provided', (
-    tester,
-  ) async {
-    final (_, calls) = await mockChannels(TestWidgetsFlutterBinding.instance);
-    final renderer = createRenderer();
-    try {
-      final exported = await tester.runAsync(
-        () => WrappedVideoExporter().export(
-          renderer,
-          onProgress: (_) {},
-          isCancelled: () => false,
-        ),
-      );
-      expect(exported, isNotNull);
-      expect(exported!.existsSync(), isTrue);
-
-      final setup = calls.firstWhere((call) => call.method == 'setup');
-      final setupArgs = setup.arguments as Map<Object?, Object?>;
-      expect(setupArgs['audioChannels'], 0);
-      expect(setupArgs['sampleRate'], 0);
-      expect(setupArgs['audioBitrate'], 0);
-      expect(calls.where((call) => call.method == 'appendAudioFrame'), isEmpty);
-      expect(calls.last.method, 'finish');
-    } finally {
-      renderer.dispose();
-    }
-  }, timeout: const Timeout(Duration(minutes: 2)));
-
-  testWidgets('Exporter muxes frame-aligned PCM when audio is provided', (
-    tester,
-  ) async {
-    final (_, calls) = await mockChannels(TestWidgetsFlutterBinding.instance);
-    final renderer = createRenderer();
-    try {
-      final frames = WrappedVideoExporter.frameCountFor(
-        renderer.timeline.duration,
-      );
-      final pcm = Uint8List(
-        WrappedVideoExporter.audioSampleCountFor(renderer.timeline.duration) *
-            4,
-      );
-      final exported = await tester.runAsync(
-        () => WrappedVideoExporter().export(
-          renderer,
-          audioPcm: pcm,
-          onProgress: (_) {},
-          isCancelled: () => false,
-        ),
-      );
-      expect(exported, isNotNull);
-      expect(exported!.existsSync(), isTrue);
-
-      final setup = calls.firstWhere((call) => call.method == 'setup');
-      final setupArgs = setup.arguments as Map<Object?, Object?>;
-      expect(setupArgs['audioChannels'], 2);
-      expect(setupArgs['sampleRate'], 44100);
-      expect(setupArgs['audioBitrate'], 128000);
-
-      final videoFrames = calls
-          .where((call) => call.method == 'appendVideoFrame')
-          .length;
-      final audioFrames = calls
-          .where((call) => call.method == 'appendAudioFrame')
-          .toList();
-      expect(videoFrames, frames);
-      expect(audioFrames.length, frames);
-      for (final call in audioFrames) {
-        final args = call.arguments as Map<Object?, Object?>;
-        final chunk = args['rawPcm'] as Uint8List;
-        expect(chunk.length, WrappedVideoExporter.audioFrameBytes);
-      }
-      expect(calls.last.method, 'finish');
-    } finally {
-      renderer.dispose();
-    }
-  }, timeout: const Timeout(Duration(minutes: 2)));
-
-  testWidgets('Exporter rejects PCM that does not match the video length', (
-    tester,
-  ) async {
-    final (_, _) = await mockChannels(TestWidgetsFlutterBinding.instance);
-    final renderer = createRenderer();
-    try {
-      await tester.runAsync(() async {
-        await expectLater(
-          WrappedVideoExporter().export(
+  testWidgets(
+    'Exporter writes a silent video when no audio is provided',
+    (tester) async {
+      final (_, calls) = await mockChannels(TestWidgetsFlutterBinding.instance);
+      final renderer = createRenderer();
+      try {
+        final exported = await tester.runAsync(
+          () => WrappedVideoExporter().export(
             renderer,
-            audioPcm: Uint8List(8),
             onProgress: (_) {},
             isCancelled: () => false,
           ),
-          throwsA(isA<StateError>()),
         );
-      });
-    } finally {
-      renderer.dispose();
-    }
-  }, timeout: const Timeout(Duration(minutes: 2)));
+        expect(exported, isNotNull);
+        expect(exported!.existsSync(), isTrue);
+
+        final setup = calls.firstWhere((call) => call.method == 'setup');
+        final setupArgs = setup.arguments as Map<Object?, Object?>;
+        expect(setupArgs['audioChannels'], 0);
+        expect(setupArgs['sampleRate'], 0);
+        expect(setupArgs['audioBitrate'], 0);
+        expect(
+          calls.where((call) => call.method == 'appendAudioFrame'),
+          isEmpty,
+        );
+        expect(calls.last.method, 'finish');
+      } finally {
+        renderer.dispose();
+      }
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
+
+  testWidgets(
+    'Exporter muxes frame-aligned PCM when audio is provided',
+    (tester) async {
+      final (_, calls) = await mockChannels(TestWidgetsFlutterBinding.instance);
+      final renderer = createRenderer();
+      try {
+        final frames = WrappedVideoExporter.frameCountFor(
+          renderer.timeline.duration,
+        );
+        final pcm = Uint8List(
+          WrappedVideoExporter.audioSampleCountFor(renderer.timeline.duration) *
+              4,
+        );
+        for (var index = 0; index < frames; index++) {
+          pcm[index * WrappedVideoExporter.audioFrameBytes] = index % 256;
+        }
+        final exported = await tester.runAsync(
+          () => WrappedVideoExporter().export(
+            renderer,
+            audioPcm: pcm,
+            onProgress: (_) {},
+            isCancelled: () => false,
+          ),
+        );
+        expect(exported, isNotNull);
+        expect(exported!.existsSync(), isTrue);
+
+        final setup = calls.firstWhere((call) => call.method == 'setup');
+        final setupArgs = setup.arguments as Map<Object?, Object?>;
+        expect(setupArgs['audioChannels'], 2);
+        expect(setupArgs['sampleRate'], 44100);
+        expect(setupArgs['audioBitrate'], 128000);
+
+        final videoFrames = calls
+            .where((call) => call.method == 'appendVideoFrame')
+            .length;
+        final audioFrames = calls
+            .where((call) => call.method == 'appendAudioFrame')
+            .toList();
+        expect(videoFrames, frames);
+        expect(audioFrames.length, frames);
+        for (var index = 0; index < frames; index++) {
+          final args = audioFrames[index].arguments as Map<Object?, Object?>;
+          final chunk = args['rawPcm'] as Uint8List;
+          expect(chunk.length, WrappedVideoExporter.audioFrameBytes);
+          expect(chunk.first, index % 256);
+        }
+        expect(calls.last.method, 'finish');
+      } finally {
+        renderer.dispose();
+      }
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
+
+  testWidgets(
+    'Exporter rejects PCM that does not match the video length',
+    (tester) async {
+      final (_, _) = await mockChannels(TestWidgetsFlutterBinding.instance);
+      final renderer = createRenderer();
+      try {
+        await tester.runAsync(() async {
+          await expectLater(
+            WrappedVideoExporter().export(
+              renderer,
+              audioPcm: Uint8List(8),
+              onProgress: (_) {},
+              isCancelled: () => false,
+            ),
+            throwsA(isA<StateError>()),
+          );
+        });
+      } finally {
+        renderer.dispose();
+      }
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }

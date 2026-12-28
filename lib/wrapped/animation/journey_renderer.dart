@@ -34,8 +34,12 @@ class _MomentResources {
   final Map<String, ui.Image> photos;
   final ui.Image? avatar;
   final List<ui.Image> clipFrames;
+  ui.Image? exitFrame;
+  ui.Image? arrivalMap;
 
   void dispose() {
+    exitFrame?.dispose();
+    arrivalMap?.dispose();
     avatar?.dispose();
     for (final image in clipFrames) {
       image.dispose();
@@ -78,7 +82,9 @@ class JourneyRenderer {
   final WorldMap map;
   GlobeSurface? _globeSurface;
   late final _overview = JourneyOverview(timeline);
-  ui.Picture? _overviewPicture;
+  ui.Image? _overviewImage;
+  ui.Shader? _backgroundShader;
+  ui.Shader? _vignetteShader;
   Future<void>? _iconLoad;
   ui.Image? _appIcon;
   TextPainter? _watermark;
@@ -142,16 +148,31 @@ class JourneyRenderer {
   set showWatermark(bool visible) {
     if (_showWatermark == visible) return;
     _showWatermark = visible;
+    _clearSceneImages();
     _revision++;
+  }
+
+  void _clearSceneImages() {
+    for (final resources in _resources.values) {
+      resources.exitFrame?.dispose();
+      resources.exitFrame = null;
+      resources.arrivalMap?.dispose();
+      resources.arrivalMap = null;
+    }
   }
 
   void updateOptions(WrappedVideoOptions options) {
     if (options == _options) return;
+    _clearSceneImages();
     if (options.formatId != _options.formatId ||
         options.mapStyleId != _options.mapStyleId ||
         options.themeId != _options.themeId) {
-      _overviewPicture?.dispose();
-      _overviewPicture = null;
+      _overviewImage?.dispose();
+      _overviewImage = null;
+      _backgroundShader?.dispose();
+      _backgroundShader = null;
+      _vignetteShader?.dispose();
+      _vignetteShader = null;
     }
     final previousFormat = _options.formatId;
     final profileChanged = _options.profile != options.profile;
@@ -364,18 +385,22 @@ class JourneyRenderer {
       final raw = (elapsedUs / transitionUs).clamp(0.0, 1.0);
       final blend = Curves.easeInOutCubic.transform(raw);
       final previous = timeline.moments[frame.index - 1];
-      _paintScaled(
-        canvas,
-        1.0 + .03 * blend,
-        () => _paintMomentContent(
-          canvas,
-          theme,
-          previous,
-          1.0,
-          _resources[frame.index - 1],
-          normalized,
-        ),
-      );
+      final resources = _resources[frame.index - 1];
+      _paintScaled(canvas, 1.0 + .03 * blend, () {
+        if (resources == null || target != size) {
+          _paintMomentContent(canvas, theme, previous, 1, resources);
+          return;
+        }
+        // Only the zoom changes during the outgoing half of a transition.
+        final image = resources.exitFrame ??= _rasterize(size, (layer) {
+          _paintMomentContent(layer, theme, previous, 1, resources);
+        });
+        canvas.drawImage(
+          image,
+          Offset.zero,
+          Paint()..filterQuality = FilterQuality.low,
+        );
+      });
       canvas.saveLayer(
         Offset.zero & size,
         Paint()..color = Colors.white.withValues(alpha: blend),
@@ -389,7 +414,6 @@ class JourneyRenderer {
           frame.moment,
           frame.progress,
           _resources[frame.index],
-          normalized,
         ),
       );
       canvas.restore();
@@ -400,13 +424,23 @@ class JourneyRenderer {
         frame.moment,
         frame.progress,
         _resources[frame.index],
-        normalized,
       );
     }
-    _paintVignetteAndGrain(canvas, theme, normalized);
+    _paintVignetteAndGrain(canvas, normalized);
     _paintStoryProgress(canvas, theme, normalized);
     if (showWatermark) _paintWatermark(canvas, theme, normalized);
     canvas.restore();
+  }
+
+  ui.Image _rasterize(Size bounds, void Function(Canvas) draw) {
+    final recorder = ui.PictureRecorder();
+    draw(Canvas(recorder));
+    final picture = recorder.endRecording();
+    try {
+      return picture.toImageSync(bounds.width.ceil(), bounds.height.ceil());
+    } finally {
+      picture.dispose();
+    }
   }
 
   void _paintScaled(Canvas canvas, double scale, VoidCallback paint) {
@@ -428,7 +462,6 @@ class JourneyRenderer {
     JourneyMoment moment,
     double progress,
     _MomentResources? resources,
-    double normalizedTime,
   ) {
     _paintBackground(canvas, theme);
     switch (moment.kind) {
@@ -451,7 +484,10 @@ class JourneyRenderer {
     final rect = Offset.zero & size;
     canvas.drawRect(
       rect,
-      Paint()..shader = theme.backgroundGradient.createShader(rect),
+      Paint()
+        ..shader = _backgroundShader ??= theme.backgroundGradient.createShader(
+          rect,
+        ),
     );
   }
 
@@ -1194,7 +1230,10 @@ class JourneyRenderer {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.1 / camera.scale
       ..color = mapStyle.shore.withValues(alpha: .8);
+    // Only draw the wrapped copies that intersect the visible longitude range.
+    final halfSpan = area.width / (2 * camera.scale);
     for (final shift in const [-360.0, 0.0, 360.0]) {
+      if ((shift - camera.center.longitude).abs() > 180 + halfSpan) continue;
       canvas.save();
       canvas.translate(shift, 0);
       canvas.drawPath(map.land, landPaint);
@@ -1859,7 +1898,15 @@ class JourneyRenderer {
           _paintPolaroidPhotos(canvas, theme, moment, progress, images, accent);
         }
       case WrappedVideoPhotoLayout.splitMapPhoto:
-        _paintSplitPhotos(canvas, theme, moment, progress, images, accent);
+        _paintSplitPhotos(
+          canvas,
+          theme,
+          moment,
+          progress,
+          images,
+          accent,
+          resources,
+        );
     }
   }
 
@@ -2189,6 +2236,7 @@ class JourneyRenderer {
     double progress,
     List<ui.Image> images,
     Color accent,
+    _MomentResources? resources,
   ) {
     final w = width.toDouble();
     final scene = moment.scene;
@@ -2252,17 +2300,30 @@ class JourneyRenderer {
 
     if (scene != null) {
       final view = moment.view;
-      if (view.flight != null) {
-        _drawGlobeMap(canvas, mapRect, view, moment.arrivalProgress, accent);
+      void drawMap(Canvas layer) {
+        if (view.flight != null) {
+          _drawGlobeMap(layer, mapRect, view, moment.arrivalProgress, accent);
+        } else {
+          _drawFlatMap(
+            layer,
+            mapRect,
+            view,
+            moment.arrivalProgress,
+            accent,
+            attribution: false,
+          );
+        }
+      }
+
+      if (resources == null) {
+        drawMap(canvas);
       } else {
-        _drawFlatMap(
-          canvas,
-          mapRect,
-          view,
-          moment.arrivalProgress,
-          accent,
-          attribution: false,
-        );
+        final bounds = mapRect.inflate(2);
+        final image = resources.arrivalMap ??= _rasterize(bounds.size, (layer) {
+          layer.translate(-bounds.left, -bounds.top);
+          drawMap(layer);
+        });
+        canvas.drawImage(image, bounds.topLeft, Paint());
       }
     } else {
       final palette = _options.mapStyle;
@@ -2550,28 +2611,26 @@ class JourneyRenderer {
   // Stats
   // -------------------------------------------------------------------------
 
-  /// The summary is static after its reveal. Record the land and all tracks
-  /// once, rather than rebuilding the world path for every exported frame.
+  /// Rasterize the static map once, including all route lines and pins.
   void _drawOverview(Canvas canvas, Rect area, double progress) {
     if (_overview.routes.isEmpty) return;
     final reveal = Curves.easeOutCubic.transform(
       ((progress - .18) / .32).clamp(0.0, 1.0),
     );
     if (reveal == 0) return;
-    final picture = _overviewPicture ??= _recordOverview(area);
-    if (reveal < 1) {
-      canvas.saveLayer(
-        area,
-        Paint()..color = Colors.white.withValues(alpha: reveal),
-      );
-    }
-    canvas.drawPicture(picture);
-    if (reveal < 1) canvas.restore();
+    final bounds = area.inflate(2);
+    final image = _overviewImage ??= _rasterize(bounds.size, (layer) {
+      layer.translate(-bounds.left, -bounds.top);
+      _recordOverview(layer, area);
+    });
+    canvas.drawImage(
+      image,
+      bounds.topLeft,
+      Paint()..color = Colors.white.withValues(alpha: reveal),
+    );
   }
 
-  ui.Picture _recordOverview(Rect area) {
-    final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder);
+  void _recordOverview(Canvas canvas, Rect area) {
     final frame = RRect.fromRectAndRadius(area, const Radius.circular(24));
     final camera = _overview.cameraFor(area);
     canvas.save();
@@ -2628,7 +2687,6 @@ class JourneyRenderer {
         ..color = theme.textPrimary.withValues(alpha: .2),
     );
     _drawAttribution(canvas, area, mapStyle);
-    return recorder.endRecording();
   }
 
   void _paintStats(
@@ -3463,13 +3521,9 @@ class JourneyRenderer {
   // Chrome: grain, vignette and stories progress
   // -------------------------------------------------------------------------
 
-  void _paintVignetteAndGrain(
-    Canvas canvas,
-    WrappedVideoTheme theme,
-    double time,
-  ) {
+  void _paintVignetteAndGrain(Canvas canvas, double time) {
     final rect = Offset.zero & size;
-    final vignette = RadialGradient(
+    final vignette = _vignetteShader ??= RadialGradient(
       center: Alignment.center,
       radius: 1.05,
       colors: [
@@ -3693,8 +3747,12 @@ class JourneyRenderer {
 
   void dispose() {
     _disposed = true;
-    _overviewPicture?.dispose();
-    _overviewPicture = null;
+    _overviewImage?.dispose();
+    _overviewImage = null;
+    _backgroundShader?.dispose();
+    _backgroundShader = null;
+    _vignetteShader?.dispose();
+    _vignetteShader = null;
     _appIcon?.dispose();
     _appIcon = null;
     _watermark?.dispose();

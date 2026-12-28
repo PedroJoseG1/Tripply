@@ -12,9 +12,10 @@ import java.nio.ByteBuffer;
 import java.io.PrintWriter;
 import java.io.StringWriter;
 import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ExecutionException;
 import java.util.LinkedList;
 import java.util.Queue;
 
@@ -22,6 +23,7 @@ import io.flutter.embedding.engine.plugins.FlutterPlugin;
 import io.flutter.plugin.common.BinaryMessenger;
 import io.flutter.plugin.common.MethodCall;
 import io.flutter.plugin.common.MethodChannel;
+import io.flutter.plugin.common.StandardMethodCodec;
 
 class InputData {
     enum DataType { VIDEO, AUDIO, STOP }
@@ -69,7 +71,10 @@ public class FlutterQuickVideoEncoderPlugin implements
     private Queue<EncodedData> audioQueue = new LinkedList<>();
 
     // input queue for video, audio, and stop signals
-    private BlockingQueue<InputData> inputQueue = new LinkedBlockingQueue<>(5);
+    private final BlockingQueue<InputData> inputQueue = new LinkedBlockingQueue<>(5);
+    // A buffer is owned by the producer until queued, then by the encoder
+    // until its contents have been copied into MediaCodec's input image.
+    private final Queue<byte[]> freeYuvBuffers = new ConcurrentLinkedQueue<>();
 
     // signal encoding success or error
     private CompletableFuture<Void> processingResult;
@@ -79,7 +84,10 @@ public class FlutterQuickVideoEncoderPlugin implements
     @Override
     public void onAttachedToEngine(FlutterPluginBinding binding) {
         BinaryMessenger messenger = binding.getBinaryMessenger();
-        mMethodChannel = new MethodChannel(messenger, CHANNEL_NAME);
+        mMethodChannel = new MethodChannel(
+            messenger, CHANNEL_NAME, StandardMethodCodec.INSTANCE,
+            messenger.makeBackgroundTaskQueue()
+        );
         mMethodChannel.setMethodCallHandler(this);
     }
 
@@ -99,13 +107,12 @@ public class FlutterQuickVideoEncoderPlugin implements
                 }
                 case "setup":
                 {
-                    // Clear queues
+                    stopProcessingThread();
+                    // Clear queues only after the previous writer has stopped.
                     inputQueue.clear();
+                    freeYuvBuffers.clear();
                     videoQueue.clear();
                     audioQueue.clear();
-
-                    // reset
-                    stopProcessingThread();
 
                     // Extract parameters
                     int width =         call.argument("width");
@@ -216,16 +223,19 @@ public class FlutterQuickVideoEncoderPlugin implements
 
                     byte[] rawRgba = call.argument("rawRgba");
 
-                    // Convert RGBA to YUV420
-                    // Perf: we get better results doing this here on the Platform thread,
-                    // as opposed to doing it in the processing thread.
+                    if (rawRgba == null || rawRgba.length != mWidth * mHeight * 4) {
+                        result.error("InvalidFrame", "Unexpected RGBA frame size", null);
+                        return;
+                    }
+                    // Convert on the serial background channel while the writer
+                    // feeds the previous frame to the codec.
                     byte[] yuv420 = rgbaToYuv420Planar(rawRgba, mWidth, mHeight);
 
                     // Create InputData
                     InputData inputData = new InputData(InputData.DataType.VIDEO, yuv420);
 
                     // Put InputData into inputQueue (blocks if full)
-                    inputQueue.put(inputData);
+                    enqueue(inputData);
 
                     // Return immediately
                     result.success(null);
@@ -244,7 +254,7 @@ public class FlutterQuickVideoEncoderPlugin implements
                     InputData inputData = new InputData(InputData.DataType.AUDIO, rawPcmArray);
 
                     // Put InputData into inputQueue (blocks if full)
-                    inputQueue.put(inputData);
+                    enqueue(inputData);
 
                     // Return immediately
                     result.success(null);
@@ -258,7 +268,7 @@ public class FlutterQuickVideoEncoderPlugin implements
                     }
 
                     // Send STOP signal
-                    inputQueue.put(new InputData(InputData.DataType.STOP, null));
+                    enqueue(new InputData(InputData.DataType.STOP, null));
 
                     // Wait for processingResult to complete
                     processingResult.get();
@@ -277,6 +287,12 @@ public class FlutterQuickVideoEncoderPlugin implements
             String stackTrace = sw.toString();
             result.error("androidException", e.toString(), stackTrace);
             return;
+        }
+    }
+
+    private void enqueue(InputData data) throws Exception {
+        while (!inputQueue.offer(data, 50, TimeUnit.MILLISECONDS)) {
+            if (processingResult.isDone()) processingResult.get();
         }
     }
 
@@ -299,6 +315,7 @@ public class FlutterQuickVideoEncoderPlugin implements
                     } else if (inputData.type == InputData.DataType.VIDEO) {
                         byte[] yuv420 = inputData.data;
                         feedVideoEncoder(yuv420);
+                        freeYuvBuffers.offer(yuv420);
                         drainEncoder(mVideoEncoder, false);
                     } else if (inputData.type == InputData.DataType.AUDIO) {
                         byte[] rawPcmArray = inputData.data;
@@ -327,6 +344,7 @@ public class FlutterQuickVideoEncoderPlugin implements
                     mMediaMuxer = null;
                 }
 
+                freeYuvBuffers.clear();
                 // Complete successfully
                 processingResult.complete(null);
 
@@ -334,6 +352,7 @@ public class FlutterQuickVideoEncoderPlugin implements
                 Log.e(TAG, "Error in processing thread", e);
                 processingResult.completeExceptionally(e);
                 inputQueue.clear();  // release input threads
+                freeYuvBuffers.clear();
             }
         });
         processingThread.start();
@@ -457,11 +476,11 @@ public class FlutterQuickVideoEncoderPlugin implements
     private byte[] rgbaToYuv420Planar(byte[] rgba, int width, int height) {
         final int frameSize = width * height;
         final int quarter = frameSize / 4;
-        byte[] yuv420 = new byte[frameSize + quarter * 2];
-
         if ((width & 1) != 0 || (height & 1) != 0) {
             return rgbaToYuv420PlanarSlow(rgba, width, height);
         }
+        byte[] yuv420 = freeYuvBuffers.poll();
+        if (yuv420 == null) yuv420 = new byte[frameSize + quarter * 2];
 
         int uIndex = frameSize;
         int vIndex = frameSize + quarter;
@@ -538,6 +557,11 @@ public class FlutterQuickVideoEncoderPlugin implements
         int pixelStride
     ) {
         if (pixelStride == 1) {
+            if (rowStride == planeWidth) {
+                buffer.position(0);
+                buffer.put(yuv420, offset, planeWidth * planeHeight);
+                return;
+            }
             for (int row = 0; row < planeHeight; row++) {
                 buffer.position(row * rowStride);
                 buffer.put(yuv420, offset, planeWidth);
@@ -665,6 +689,7 @@ public class FlutterQuickVideoEncoderPlugin implements
                     Log.i(TAG, "calling mMediaMuxer.start()");
                     mMediaMuxer.start();
                     mMuxerStarted = true;
+                    processQueues();
                 }
             }
             else if (encoderStatus < 0)
@@ -685,14 +710,20 @@ public class FlutterQuickVideoEncoderPlugin implements
                 }
 
                 if (bufferInfo.size != 0) {
-                    EncodedData data = new EncodedData(encodedData, bufferInfo);
-                    if (encoder == mVideoEncoder) {
-                        videoQueue.add(data);
-                    } else {
-                        audioQueue.add(data);
-                    }
                     if (mMuxerStarted) {
-                        processQueues();
+                        int track = encoder == mVideoEncoder ? mVideoTrackIndex : mAudioTrackIndex;
+                        mMediaMuxer.writeSampleData(track, encodedData, bufferInfo);
+                    } else {
+                        // Only the samples waiting for the second track need a
+                        // copy. The codec reuses its buffer after release.
+                        ByteBuffer copy = ByteBuffer.allocateDirect(bufferInfo.size);
+                        encodedData.position(bufferInfo.offset);
+                        encodedData.limit(bufferInfo.offset + bufferInfo.size);
+                        copy.put(encodedData);
+                        MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
+                        info.set(0, bufferInfo.size, bufferInfo.presentationTimeUs, bufferInfo.flags);
+                        Queue<EncodedData> queue = encoder == mVideoEncoder ? videoQueue : audioQueue;
+                        queue.add(new EncodedData(copy, info));
                     }
                 }
 
