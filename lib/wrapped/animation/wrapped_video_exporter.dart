@@ -7,6 +7,7 @@ import 'package:flutter_quick_video_encoder/flutter_quick_video_encoder.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../travel_wrapped.dart';
+import '../video/wrapped_files.dart';
 import 'journey_renderer.dart';
 import '../../l10n/tripply_strings.dart';
 
@@ -36,11 +37,11 @@ class WrappedVideoExporter {
     int? clipRevision,
   }) async {
     final directory = await getApplicationDocumentsDirectory();
-    final id = wrapped.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-    final folder = showWatermark ? 'wrappeds' : 'wrappeds/without-watermark';
-    final suffix = profileRevision == null ? '' : '-profile-$profileRevision';
-    final clips = clipRevision == null ? '' : '-clips-$clipRevision';
-    return File('${directory.path}/$folder/$id$suffix$clips.mp4');
+    return WrappedFiles(directory, wrapped.id).video(
+      showWatermark: showWatermark,
+      profileRevision: profileRevision,
+      clipRevision: clipRevision,
+    );
   }
 
   /// Renders the Wrapped video to an MP4.

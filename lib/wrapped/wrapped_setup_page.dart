@@ -11,8 +11,11 @@ import '../trips/trip_path.dart';
 import '../trips/trip_route_cleaner.dart';
 import '../trips/trip_transport_icon.dart';
 import 'animation/local_transport_planner.dart';
+import 'animation/wrapped_profile_dialog.dart';
 import 'generic_style_preview.dart';
 import 'travel_wrapped.dart';
+import 'video/wrapped_profile.dart';
+import 'video/wrapped_video_options.dart';
 import 'video/wrapped_video_style.dart';
 import 'wrapped_duration_estimate.dart';
 import '../l10n/tripply_strings.dart';
@@ -22,11 +25,13 @@ class WrappedSetupSelection {
     required this.wrapped,
     required this.styleId,
     required this.remember,
+    this.profile,
   });
 
   final TravelWrapped wrapped;
   final String styleId;
   final bool remember;
+  final WrappedProfile? profile;
 }
 
 /// Review the trips, their transport and the video style before generation.
@@ -68,6 +73,7 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
   bool _loadingPlaces = false;
   bool _planning = false;
   late String _selectedStyleId;
+  WrappedProfile? _profile;
   late bool _remember;
   bool _reduceMotion = false;
   bool _accessibilitySynced = false;
@@ -215,6 +221,61 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
     setState(() => _selectedStyleId = normalized);
   }
 
+  Future<void> _editProfile() async {
+    final result = await showDialog<WrappedVideoOptions>(
+      context: context,
+      builder: (_) =>
+          WrappedProfileDialog(options: WrappedVideoOptions(profile: _profile)),
+    );
+    if (!mounted || result == null) return;
+    setState(() => _profile = result.profile);
+  }
+
+  Widget _profileTile(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final profile = _profile;
+    return Material(
+      color: colors.surfaceContainerLow,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      child: ListTile(
+        key: const ValueKey('setup-profile'),
+        onTap: _planning ? null : _editProfile,
+        leading: CircleAvatar(
+          backgroundColor: colors.primaryContainer,
+          foregroundColor: colors.onPrimaryContainer,
+          backgroundImage: profile == null ? null : MemoryImage(profile.avatar),
+          child: profile == null
+              ? const Icon(Icons.person_add_alt_1_outlined)
+              : null,
+        ),
+        title: Text(
+          profile?.handle ?? tr('Perfil del Wrapped'),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        subtitle: Text(
+          profile == null
+              ? tr('Añade tu foto y nombre de usuario a la portada (opcional).')
+              : tr('Perfil del Wrapped'),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+        trailing: Icon(
+          profile == null ? Icons.add_rounded : Icons.edit_outlined,
+        ),
+      ),
+    );
+  }
+
   Future<void> _confirm() async {
     final plan = _plan;
     if (plan == null || _hasMissingTransport || _planning) return;
@@ -293,6 +354,7 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
         ),
         styleId: _selectedStyleId,
         remember: widget.showStyle && _remember,
+        profile: _profile,
       ),
     );
   }
@@ -339,6 +401,8 @@ class _WrappedSetupPageState extends State<WrappedSetupPage>
               key: const ValueKey('setup-scroll'),
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
               children: [
+                _profileTile(context),
+                const SizedBox(height: 16),
                 Text(
                   tr('Revisa tus viajes y elige el transporte de cada tramo.'),
                   style: theme.textTheme.bodyMedium?.copyWith(

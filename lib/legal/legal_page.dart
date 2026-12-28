@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../ads/admob_service.dart';
+import '../ads/admob_config.dart';
+import '../ads/ad_support.dart';
 import '../app_version.dart';
 import '../l10n/tripply_strings.dart';
 import '../theme/tripply_theme.dart';
@@ -135,6 +137,28 @@ class LegalPage extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (AdMobConfig.bannerUnitId != null ||
+                    AdMobConfig.rewardedUnitId != null) ...[
+                  const SizedBox(height: 16),
+                  _LinksCard(
+                    children: [
+                      _LegalTile(
+                        key: const ValueKey('legal-ad-information'),
+                        icon: Icons.info_outline,
+                        title: tr('¿Por qué este anuncio?'),
+                        onTap: () => showAdSupport(context),
+                        external: false,
+                      ),
+                      _LegalTile(
+                        key: const ValueKey('legal-ad-report'),
+                        icon: Icons.flag_outlined,
+                        title: tr('Denunciar anuncio'),
+                        onTap: () => showAdSupport(context, report: true),
+                        external: false,
+                      ),
+                    ],
+                  ),
+                ],
                 ValueListenableBuilder<bool>(
                   valueListenable: AdMobService.privacyRequired,
                   builder: (context, privacyRequired, _) {
@@ -343,12 +367,14 @@ class _LegalTile extends StatelessWidget {
     required this.title,
     required this.onTap,
     this.subtitle,
+    this.external = true,
   });
 
   final IconData icon;
   final String title;
   final String? subtitle;
   final VoidCallback onTap;
+  final bool external;
 
   @override
   Widget build(BuildContext context) {
@@ -358,7 +384,7 @@ class _LegalTile extends StatelessWidget {
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: subtitle == null ? null : Text(subtitle!),
       trailing: Icon(
-        Icons.open_in_new_rounded,
+        external ? Icons.open_in_new_rounded : Icons.chevron_right_rounded,
         size: 18,
         color: colors.onSurfaceVariant,
       ),

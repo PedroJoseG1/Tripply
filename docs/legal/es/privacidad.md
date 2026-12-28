@@ -1,6 +1,6 @@
 # Política de privacidad
 
-**Última actualización:** 27 de diciembre de 2026
+**Última actualización:** 28 de diciembre de 2026
 
 [English version](https://pedrojoseg1.github.io/Tripply/legal/privacy.html)
 
@@ -14,11 +14,11 @@ Tripply está pensada para usuarios a partir de **14 años**. No está dirigida 
 
 ## 2. Resumen rápido
 
-- **No necesitas crear una cuenta.** Tripply no tiene registro, inicio de sesión ni perfiles de usuario.
+- **No necesitas crear una cuenta.** Puedes añadir un nombre de usuario y una foto a la portada de cada Wrapped. Este perfil es opcional y se guarda en tu dispositivo.
 - **Tus fotos, viajes y vídeos se procesan en tu dispositivo.** No los subimos a servidores propios ni los vendemos.
 - **No tenemos servidores propios** que almacenen tus fotografías, tus viajes o tus Wrappeds.
 - **La app muestra anuncios de Google AdMob** y ofrece una **compra única** para quitar la marca de agua. Estos servicios implican el tratamiento de ciertos datos por parte de Google o de Apple, que se explican más abajo.
-- Algunas funciones consultan servicios del sistema operativo o de terceros (geocodificación, búsqueda de música y tiendas de aplicaciones). Esas consultas se describen en el apartado 3.
+- Algunas funciones consultan servicios del sistema operativo o de terceros (geocodificación, búsqueda de música en Android y tiendas de aplicaciones). Esas consultas se describen en el apartado 3.
 
 ## 3. Datos que se tratan
 
@@ -37,6 +37,8 @@ Todo este tratamiento se realiza **en tu dispositivo**. No enviamos tus fotos ni
 
 Tripply guarda en el almacenamiento local de la app los viajes, los Wrappeds, las preferencias de estilo y vídeo, los ajustes de detección, el estado del tutorial y las selecciones de música y formato. También puedes importar un archivo de **Cronología de Google Maps**; ese archivo y su análisis se guardan localmente y no se envían a nuestros servidores.
 
+Para cada Wrapped, Tripply guarda sus ajustes de vídeo y las versiones que generas dentro de la app. Si añades un perfil, el nombre de usuario y una miniatura de la foto se guardan con esos ajustes. Si eliges vídeos de tu galería para incluirlos en la animación, Tripply guarda los fragmentos seleccionados en el dispositivo.
+
 Estos datos permanecen en tu dispositivo hasta que los eliminas dentro de la app, borras los datos de la aplicación o la desinstalas.
 
 ### 3.3. Ubicación y nombres de lugares
@@ -49,8 +51,8 @@ Para mostrar nombres de ciudades o países, la app puede usar el **geocodificado
 
 En la función de música de fondo:
 
-- Si buscas una canción, el texto de búsqueda se envía a la **iTunes Search API de Apple** para obtener resultados. Apple puede recibir tu dirección IP y los datos técnicos de la petición conforme a su política de privacidad. Los fragmentos de 30 segundos se reproducen en streaming desde los servidores de Apple y no se descargan ni se incrustan en tu vídeo.
-- Si eliges un archivo de audio de tu dispositivo, se copia únicamente al espacio de la app y se usa para generar la pista de audio del vídeo localmente. No lo enviamos a ningún servidor.
+- En Android, si buscas una canción, el texto de búsqueda se envía a la **iTunes Search API de Apple** para obtener resultados. Apple puede recibir tu dirección IP y los datos técnicos de la petición conforme a su política de privacidad. Los fragmentos de 30 segundos se reproducen en streaming desde los servidores de Apple y no se descargan ni se incrustan en tu vídeo.
+- En iOS y Android, si eliges un archivo de audio de tu dispositivo, se copia únicamente al espacio de la app y se usa para generar la pista de audio del vídeo localmente. No lo enviamos a ningún servidor.
 
 ### 3.5. Anuncios (Google AdMob)
 
@@ -63,7 +65,7 @@ Tripply muestra anuncios gestionados por **Google AdMob** (banners y anuncios re
 
 Estos datos se usan para mostrar anuncios, medir su rendimiento, realizar análisis y prevenir el fraude y el tráfico inválido, conforme a las políticas de Google.
 
-La app utiliza el **SDK de consentimiento de Google (UMP)** para actualizar el estado de consentimiento al iniciar y mostrar el formulario correspondiente cuando la normativa lo exige. Cuando el formulario es obligatorio, la app solo solicita anuncios si el SDK lo permite y ofrece un acceso a las **opciones de privacidad** en la pantalla de inicio. En iOS, la app solicita permiso para rastrear mediante el marco **App Tracking Transparency (ATT)** después del formulario de consentimiento; puedes aceptarlo o rechazarlo y cambiar tu decisión en los ajustes del sistema. Si lo rechazas, la app no usará el IDFA para publicidad personalizada. Puedes consultar cómo usa Google los datos de los sitios y apps asociados en **https://policies.google.com/technologies/partner-sites** y la política de privacidad de Google en **https://policies.google.com/privacy**. Google actúa como proveedor independiente respecto de los datos que recopilan sus servicios publicitarios.
+La app utiliza el **SDK de consentimiento de Google (UMP)** para actualizar el estado de consentimiento al iniciar y mostrar el formulario correspondiente cuando la normativa lo exige. Cuando el formulario es obligatorio, la app solo solicita anuncios si el SDK lo permite y ofrece un acceso a las **opciones de privacidad** en la pantalla de inicio. En iOS, la app solicita permiso para rastrear mediante el marco **App Tracking Transparency (ATT)** después del formulario de consentimiento; puedes aceptarlo o rechazarlo y cambiar tu decisión en los ajustes del sistema. En iOS, Tripply solicita anuncios no personalizados. Con tu permiso, Google puede usar el IDFA para limitar la frecuencia de los anuncios y medir su rendimiento. Desde «Denunciar anuncio» puedes preparar un correo a Pibardos Labs con el motivo, la descripción que escribas y los datos disponibles del anuncio (ubicación en la app, fecha, fuente e identificador de respuesta). Tú decides si lo envías. Puedes consultar cómo usa Google los datos de los sitios y apps asociados en **https://policies.google.com/technologies/partner-sites** y la política de privacidad de Google en **https://policies.google.com/privacy**. Google actúa como proveedor independiente respecto de los datos que recopilan sus servicios publicitarios.
 
 Puedes restablecer o eliminar tu ID de publicidad en los ajustes de tu dispositivo (Android: Ajustes → Google → Anuncios; iOS: Ajustes → Privacidad y seguridad → Apple Advertising y Seguimiento).
 
@@ -98,7 +100,7 @@ Tratamos los datos conforme al Reglamento General de Protección de Datos (RGPD)
 Compartimos datos únicamente con los proveedores necesarios para el funcionamiento de la app y de la web:
 
 - **Google** (AdMob, Google Play y, en su caso, geocodificación del sistema Android): publicidad, medición, prevención del fraude, pagos y nombres de lugares.
-- **Apple** (App Store, StoreKit, iTunes Search API y geocodificación del sistema iOS): pagos, búsqueda y reproducción de música, y nombres de lugares.
+- **Apple** (App Store, StoreKit, iTunes Search API y geocodificación del sistema iOS): pagos, búsqueda y reproducción de música en Android y nombres de lugares.
 - **GitHub, Inc.**: alojamiento del sitio web y del repositorio.
 - **Aplicaciones de terceros que tú elijas** (Instagram, TikTok, WhatsApp u otras): solo cuando compartes un vídeo mediante el selector del sistema o la app correspondiente. El tratamiento posterior se rige por la política de esa aplicación.
 - **Autoridades públicas**: cuando exista una obligación legal.
@@ -107,7 +109,9 @@ Algunos de estos proveedores están situados fuera del Espacio Económico Europe
 
 ## 6. Conservación y eliminación de datos
 
-- **Datos locales de la app** (fotos analizadas, viajes, Wrappeds, Cronología, ajustes, audio local): se conservan en tu dispositivo hasta que los eliminas. Puedes borrar viajes y Wrappeds desde la propia app, eliminar la Cronología importada o borrar todos los datos desinstalando la app o limpiando su almacenamiento en los ajustes del sistema. Los vídeos guardados en tu galería o compartidos con otras apps se rigen por tu propio almacenamiento y por las políticas de esas apps.
+- **Eliminar un Wrapped.** En «Mis Wrappeds», pulsa «Eliminar Wrapped» y confirma. Tripply borra el Wrapped, todas sus versiones de vídeo almacenadas en la app, los fragmentos de vídeo, el nombre de usuario, la miniatura de la foto de perfil, los ajustes de ese Wrapped y sus archivos temporales.
+- **Fotos y vídeos de tu galería.** Se conservan los originales y los vídeos que hayas guardado en la galería. Para eliminar una copia de la galería, hazlo desde la app de fotos de tu dispositivo. Las copias que compartiste con otras apps se gestionan desde esas apps.
+- **Otros datos locales.** Al eliminar un Wrapped se conservan tus viajes, los demás Wrappeds y las preferencias generales, como el estilo predeterminado y la música. Puedes borrar viajes y la Cronología importada por separado. Para borrar todos los datos locales de Tripply, desinstala la app o borra su almacenamiento en los ajustes del sistema.
 - **Datos de publicidad**: se conservan por Google conforme a sus políticas. Puedes gestionar tus preferencias desde las opciones de privacidad de la app cuando estén disponibles y desde los ajustes de tu dispositivo.
 - **Compras**: los registros de compra los conservan Google Play o Apple según sus políticas; la preferencia local de marca de agua permanece en tu dispositivo hasta que borres los datos de la app.
 - **Correos de soporte**: se conservan durante el tiempo necesario para atender tu solicitud y, después, durante los plazos exigidos por la ley o hasta que solicites su supresión si no existe obligación de conservarlos.

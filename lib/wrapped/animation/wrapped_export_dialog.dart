@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../ads/admob_service.dart';
+import '../../ads/ad_information.dart';
+import '../../ads/ad_support.dart';
 import '../../ads/rewarded_export_ad.dart';
 import '../../l10n/tripply_strings.dart';
 import '../video/watermark_purchase.dart';
@@ -113,6 +115,8 @@ class _WrappedExportDialogState extends State<WrappedExportDialog> {
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
+              if (AdInformation.lastFor(AdPlacement.rewarded) case final ad?)
+                AdSupportActions(ad: ad, placement: AdPlacement.rewarded),
             ],
           );
         },

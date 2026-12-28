@@ -4,6 +4,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'admob_config.dart';
 import 'admob_service.dart';
+import 'ad_information.dart';
 
 enum ExportAdResult { earned, dismissed, unavailable }
 
@@ -27,7 +28,7 @@ abstract final class RewardedExportAd {
     unawaited(
       RewardedAd.load(
         adUnitId: unitId,
-        request: const AdRequest(),
+        request: AdMobConfig.request,
         rewardedAdLoadCallback: RewardedAdLoadCallback(
           onAdLoaded: (ad) {
             if (loaded.isCompleted) {
@@ -54,6 +55,9 @@ abstract final class RewardedExportAd {
       }
 
       ad.fullScreenContentCallback = FullScreenContentCallback<RewardedAd>(
+        onAdShowedFullScreenContent: (ad) {
+          AdInformation.record(AdPlacement.rewarded, ad.responseInfo);
+        },
         onAdDismissedFullScreenContent: (_) =>
             finish(earned ? ExportAdResult.earned : ExportAdResult.dismissed),
         onAdFailedToShowFullScreenContent: (_, _) =>

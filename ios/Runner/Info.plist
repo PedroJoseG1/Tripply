@@ -238,7 +238,7 @@
 		</dict>
 	</array>
 	<key>NSUserTrackingUsageDescription</key>
-	<string>Tripply puede usar este identificador para mostrarte anuncios personalizados.</string>
+	<string>Tripply permite a Google usar este identificador para limitar la repetición de anuncios y medir su rendimiento.</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>LSApplicationQueriesSchemes</key>

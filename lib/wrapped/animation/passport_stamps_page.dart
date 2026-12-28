@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -7,6 +6,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../travel_wrapped.dart';
 import '../video/wrapped_video_format.dart';
+import '../video/wrapped_files.dart';
 import '../video/wrapped_video_options.dart';
 import '../video/wrapped_video_options_store.dart';
 import 'passport_stamps_renderer.dart';
@@ -69,14 +69,12 @@ class _PassportStampsPageState extends State<PassportStampsPage> {
     try {
       final bytes = await png;
       final directory = await getTemporaryDirectory();
-      final safeId = widget.wrapped.id.replaceAll(
-        RegExp(r'[^a-zA-Z0-9_-]'),
-        '_',
-      );
-      final file = File(
-        '${directory.path}/tripply_sellos_${safeId}_${_options.formatId}.png',
-      );
+      final file = WrappedFiles(
+        directory,
+        widget.wrapped.id,
+      ).stamps(_options.formatId);
       await file.writeAsBytes(bytes, flush: true);
+      if (!buttonContext.mounted) return;
       final box = buttonContext.findRenderObject() as RenderBox?;
       final origin = box == null
           ? null

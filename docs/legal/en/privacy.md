@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** December 27, 2026
+**Last updated:** December 28, 2026
 
 [Versión en español](https://pedrojoseg1.github.io/Tripply/legal/privacidad.html)
 
@@ -14,11 +14,11 @@ Tripply is intended for users aged **14 or older**. It is not directed to childr
 
 ## 2. Quick summary
 
-- **No account is required.** Tripply has no sign-up, login or user profiles.
+- **No account is required.** You can add a username and photo to each Wrapped cover. This optional profile is stored on your device.
 - **Your photos, trips and videos are processed on your device.** We do not upload them to our own servers or sell them.
 - **We do not operate our own servers** that store your photos, trips or Wrapped videos.
 - **The app shows Google AdMob ads** and offers a **one-time purchase** to remove the watermark. These services involve processing by Google or Apple, as explained below.
-- Some features consult operating-system or third-party services (geocoding, music search and app stores). Those requests are described in section 3.
+- Some features consult operating-system or third-party services (geocoding, music search on Android and app stores). Those requests are described in section 3.
 
 ## 3. Data we process
 
@@ -37,6 +37,8 @@ All of this processing happens **on your device**. We do not send your photos or
 
 Tripply stores trips, Wrappeds, style and video preferences, detection settings, tutorial status and music and format selections in the app's local storage. You can also import a **Google Maps Timeline** file; that file and its analysis are stored locally and are not sent to our servers.
 
+For each Wrapped, Tripply stores its video settings and the versions you generate in the app. If you add a profile, your username and a thumbnail of your photo are stored with those settings. If you choose videos from your gallery for the animation, Tripply stores the selected clips on your device.
+
 This data remains on your device until you delete it in the app, clear the app's data or uninstall the app.
 
 ### 3.3. Location and place names
@@ -49,8 +51,8 @@ To display city or country names, the app may use the **operating system's geoco
 
 In the background-music feature:
 
-- If you search for a song, your search text is sent to **Apple's iTunes Search API** to return results. Apple may receive your IP address and technical request data under its privacy policy. The 30-second previews are streamed from Apple's servers and are neither downloaded nor embedded in your video.
-- If you choose an audio file from your device, it is copied only into the app's sandbox and used to create the video's audio track locally. We do not send it to any server.
+- On Android, if you search for a song, your search text is sent to **Apple's iTunes Search API** to return results. Apple may receive your IP address and technical request data under its privacy policy. The 30-second previews are streamed from Apple's servers and are neither downloaded nor embedded in your video.
+- On iOS and Android, if you choose an audio file from your device, it is copied only into the app's sandbox and used to create the video's audio track locally. We do not send it to any server.
 
 ### 3.5. Advertising (Google AdMob)
 
@@ -63,7 +65,7 @@ Tripply displays ads managed by **Google AdMob** (banners and rewarded ads). The
 
 Google uses this data to serve ads, measure their performance, perform analytics and prevent fraud and invalid traffic under its own policies.
 
-The app uses the **Google User Messaging Platform (UMP) SDK** to refresh consent status at launch and show the relevant form where required. When a form is required, the app requests ads only if the SDK allows it and provides access to **privacy options** on the home screen. On iOS, the app requests tracking permission through **App Tracking Transparency (ATT)** after the consent form; you can accept or decline it and change your choice in system settings. If you decline, the app will not use the IDFA for personalised advertising. You can learn how Google uses data from partner sites and apps at **https://policies.google.com/technologies/partner-sites** and read Google's privacy policy at **https://policies.google.com/privacy**. Google acts as an independent provider in respect of data collected by its advertising services.
+The app uses the **Google User Messaging Platform (UMP) SDK** to refresh consent status at launch and show the relevant form where required. When a form is required, the app requests ads only if the SDK allows it and provides access to **privacy options** on the home screen. On iOS, the app requests tracking permission through **App Tracking Transparency (ATT)** after the consent form; you can accept or decline it and change your choice in system settings. On iOS, Tripply requests non-personalised ads. With your permission, Google may use the IDFA to limit ad frequency and measure performance. From “Report ad”, you can prepare an email to Pibardos Labs with your reason, any description you write and the available ad details (placement, date, source and response ID). You decide whether to send it. You can learn how Google uses data from partner sites and apps at **https://policies.google.com/technologies/partner-sites** and read Google's privacy policy at **https://policies.google.com/privacy**. Google acts as an independent provider in respect of data collected by its advertising services.
 
 You can reset or delete your advertising ID in your device settings (Android: Settings → Google → Ads; iOS: Settings → Privacy & Security → Apple Advertising and Tracking).
 
@@ -98,7 +100,7 @@ We process data in accordance with the EU General Data Protection Regulation (GD
 We share data only with the providers needed to operate the app and website:
 
 - **Google** (AdMob, Google Play and, where applicable, Android system geocoding): advertising, measurement, fraud prevention, payments and place names.
-- **Apple** (App Store, StoreKit, iTunes Search API and iOS system geocoding): payments, music search and streaming, and place names.
+- **Apple** (App Store, StoreKit, iTunes Search API and iOS system geocoding): payments, music search and streaming on Android, and place names.
 - **GitHub, Inc.**: website and repository hosting.
 - **Third-party apps you choose** (Instagram, TikTok, WhatsApp or others): only when you share a video through the system share sheet or the relevant app. Their subsequent processing is governed by their own policies.
 - **Public authorities**: where legally required.
@@ -107,7 +109,9 @@ Some of these providers are located outside the European Economic Area (for exam
 
 ## 6. Retention and deletion
 
-- **Local app data** (analysed photos, trips, Wrappeds, Timeline, settings, local audio): kept on your device until you delete it. You can delete trips and Wrappeds in the app, remove an imported Timeline or erase all data by uninstalling the app or clearing its storage in system settings. Videos saved to your gallery or shared with other apps are governed by your own storage and those apps' policies.
+- **Deleting a Wrapped.** In “My Wrappeds”, tap “Delete Wrapped” and confirm. Tripply deletes the Wrapped, all versions of its video stored in the app, video clips, the username, the profile photo thumbnail, that Wrapped’s settings and its temporary files.
+- **Photos and videos in your gallery.** Your originals and videos saved to your gallery are kept. To remove a gallery copy, use your device’s photos app. Copies shared with other apps are managed in those apps.
+- **Other local data.** Deleting a Wrapped keeps your trips, other Wrappeds and general preferences, including your default style and music. You can delete trips and imported Timeline data separately. To remove all local Tripply data, uninstall the app or clear its storage in system settings.
 - **Advertising data**: retained by Google under its policies. You can manage your preferences through the app's privacy options where available and through your device settings.
 - **Purchases**: Google Play or Apple retain purchase records under their policies; the local watermark preference remains on your device until you clear the app's data.
 - **Support emails**: kept for as long as needed to handle your request and afterwards for any legally required period, or until you request deletion where no retention obligation applies.

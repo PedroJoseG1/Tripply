@@ -1,6 +1,6 @@
 # Legal notice, about us and contact
 
-**Last updated:** December 27, 2026
+**Last updated:** December 28, 2026
 
 [Versión en español](https://pedrojoseg1.github.io/Tripply/legal/aviso-legal.html)
 
@@ -49,9 +49,9 @@ Need help with Tripply? Email **pibardoslabs@gmail.com**. We reply as soon as po
 ### Frequently asked questions
 
 - **Do I need an account?** No. Tripply has no sign-up or login.
-- **Where are my photos and trips stored?** On your device. The app does not upload them to our servers. Some features consult third-party services (geocoding, iTunes or AdMob) as explained in the Privacy Policy.
+- **Where are my photos and trips stored?** On your device. The app does not upload them to our servers. Some features consult third-party services (geocoding, iTunes on Android or AdMob) as explained in the Privacy Policy.
 - **How do I delete my data?** You can delete trips and Wrappeds in the app, remove an imported Timeline or erase all data by uninstalling the app or clearing its storage in system settings. Videos saved to your gallery are deleted from the gallery itself.
 - **How do I remove the watermark?** In "Customise video" you can make the one-time purchase to remove the watermark. If you already purchased it, tap "Restore purchase" using the same store account.
 - **How do I manage ad privacy?** Where required by law, the app shows a consent form and an ad privacy option on the home screen. You can also reset your advertising ID in your device settings.
-- **Can I use Tripply offline?** Trip detection, editing and video generation work on the device. Music search, reverse geocoding and ads require a connection.
+- **Can I use Tripply offline?** Trip detection, editing and video generation work on the device. Music search on Android, reverse geocoding and ads require a connection.
 - **How do I report a bug or suggest an improvement?** Email pibardoslabs@gmail.com explaining what happened and, if possible, how to reproduce it.

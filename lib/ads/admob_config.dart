@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 abstract final class AdMobConfig {
   static const _androidBannerId = String.fromEnvironment(
@@ -25,6 +26,12 @@ abstract final class AdMobConfig {
     'ADMOB_ENABLED',
     defaultValue: true,
   );
+
+  /// iOS uses contextual requests for both ad formats. The disclosure reads
+  /// the same request settings as the ad loaders.
+  static AdRequest get request => defaultTargetPlatform == TargetPlatform.iOS
+      ? const AdRequest(nonPersonalizedAds: true)
+      : const AdRequest();
 
   static String? get bannerUnitId {
     if (!enabled || kIsWeb) return null;

@@ -75,7 +75,7 @@ class WrappedMusicSheet extends StatefulWidget {
   });
 
   final MusicSelection selected;
-  final MusicSearchService search;
+  final MusicSearchService? search;
   final Future<LocalMusicSelection?> Function() onPickLocalFile;
 
   @override
@@ -83,6 +83,9 @@ class WrappedMusicSheet extends StatefulWidget {
 }
 
 class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
+  MusicSearchService? get _search =>
+      MusicSelection.supportsItunes ? widget.search : null;
+
   static const _debounceDelay = Duration(milliseconds: 450);
 
   final _controller = TextEditingController();
@@ -117,15 +120,16 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
   }
 
   Future<void> _runSearch(String term) async {
+    final search = _search;
     final query = term.trim();
-    if (query.length < 2) return;
+    if (search == null || query.length < 2) return;
     final token = ++_searchToken;
     setState(() {
       _searching = true;
       _error = null;
     });
     try {
-      final results = await widget.search.search(query);
+      final results = await search.search(query);
       if (!mounted || token != _searchToken) return;
       setState(() {
         _results = results;
@@ -216,16 +220,18 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
                             fontWeight: FontWeight.w800,
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          tr(
-                            'Elige qué suena en tu Wrapped o añade una canción al publicarlo.',
+                        if (_search != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            tr(
+                              'Elige qué suena en tu Wrapped o añade una canción al publicarlo.',
+                            ),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                              height: 1.35,
+                            ),
                           ),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                            height: 1.35,
-                          ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
@@ -237,32 +243,33 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-              child: TextField(
-                controller: _controller,
-                onChanged: _onQueryChanged,
-                onSubmitted: (value) {
-                  _debounce?.cancel();
-                  _runSearch(value);
-                },
-                textInputAction: TextInputAction.search,
-                decoration: InputDecoration(
-                  hintText: tr('Busca una canción o artista'),
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  suffixIcon: _controller.text.isEmpty
-                      ? null
-                      : IconButton(
-                          tooltip: tr('Borrar búsqueda'),
-                          icon: const Icon(Icons.close_rounded),
-                          onPressed: () {
-                            _controller.clear();
-                            _onQueryChanged('');
-                          },
-                        ),
+            if (_search != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                child: TextField(
+                  controller: _controller,
+                  onChanged: _onQueryChanged,
+                  onSubmitted: (value) {
+                    _debounce?.cancel();
+                    _runSearch(value);
+                  },
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: tr('Busca una canción o artista'),
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _controller.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: tr('Borrar búsqueda'),
+                            icon: const Icon(Icons.close_rounded),
+                            onPressed: () {
+                              _controller.clear();
+                              _onQueryChanged('');
+                            },
+                          ),
+                  ),
                 ),
               ),
-            ),
             Expanded(child: _buildBody(theme, colors)),
           ],
         ),
@@ -384,7 +391,7 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
   }
 
   List<Widget> _defaultOptions(ThemeData theme, ColorScheme colors) {
-    final selected = widget.selected;
+    final selected = widget.selected.forCurrentPlatform;
     final localSelected = selected is LocalMusicSelection ? selected : null;
     return [
       if (selected is ItunesMusicSelection) ...[
@@ -496,29 +503,31 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
           ],
         ),
       ),
-      const SizedBox(height: 16),
-      Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(
-            Icons.lightbulb_outline_rounded,
-            size: 17,
-            color: colors.onSurfaceVariant,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              tr(
-                'Busca arriba para escuchar un preview de 30 s mientras ves la animación.',
-              ),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-                height: 1.4,
+      if (_search != null) ...[
+        const SizedBox(height: 16),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              Icons.lightbulb_outline_rounded,
+              size: 17,
+              color: colors.onSurfaceVariant,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                tr(
+                  'Busca arriba para escuchar un preview de 30 s mientras ves la animación.',
+                ),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  height: 1.4,
+                ),
               ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
+      ],
     ];
   }
 }

@@ -9,6 +9,8 @@ import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../ads/ad_information.dart';
+import '../../ads/ad_support.dart';
 import '../../theme/tripply_theme.dart';
 import '../music/audio_track_pcm.dart';
 import '../music/itunes_music_search.dart';
@@ -70,7 +72,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
   final _musicStore = MusicSelectionStore();
   late final WrappedVideoOptionsStore _videoOptionsStore =
       widget.videoOptionsStore ?? WrappedVideoOptionsStore();
-  final _search = ItunesMusicSearch();
+  final _search = MusicSelection.supportsItunes ? ItunesMusicSearch() : null;
   final MusicPreviewPlayer _preview = JustAudioPreviewPlayer();
   final _localDecoder = LocalMusicDecoder();
   final _socialShare = const MethodChannelSocialShareService();
@@ -833,7 +835,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     _playback.dispose();
     _progress.dispose();
     _renderer?.dispose();
-    _search.dispose();
+    _search?.dispose();
     unawaited(_guardPreview(_preview.dispose));
     super.dispose();
   }
@@ -1412,6 +1414,18 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
         actions: widget.example
             ? null
             : [
+                if (AdInformation.lastFor(AdPlacement.rewarded) case final ad?)
+                  IconButton(
+                    key: const ValueKey('rewarded-ad-report'),
+                    tooltip: tr('Denunciar anuncio'),
+                    icon: const Icon(Icons.flag_outlined),
+                    onPressed: () => showAdSupport(
+                      context,
+                      ad: ad,
+                      placement: AdPlacement.rewarded,
+                      report: true,
+                    ),
+                  ),
                 IconButton(
                   key: const ValueKey('preview-clips'),
                   onPressed:

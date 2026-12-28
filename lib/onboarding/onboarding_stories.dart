@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../app_version.dart';
 import '../l10n/tripply_strings.dart';
+import '../wrapped/music/music_selection.dart';
 import 'wrapped_story_preview.dart';
 
 class OnboardingStories extends StatefulWidget {
@@ -34,8 +35,8 @@ class _OnboardingStoriesState extends State<OnboardingStories>
       !MediaQuery.of(context).disableAnimations &&
       !MediaQuery.of(context).accessibleNavigation;
 
-  static const _stories = [
-    _Story(
+  static final _stories = [
+    const _Story(
       title: 'Tu año, en un viaje',
       description:
           'Redescubre los destinos que visitaste y reúne tus recuerdos en un Wrapped anual.',
@@ -45,7 +46,7 @@ class _OnboardingStoriesState extends State<OnboardingStories>
       buttonBackground: Colors.white,
       buttonForeground: Color(0xFFB03500),
     ),
-    _Story(
+    const _Story(
       title: 'Tus fotos cuentan la historia',
       description:
           'Con tu permiso, Tripply detecta viajes en tu galería. También puedes añadirlos a mano.',
@@ -59,7 +60,7 @@ class _OnboardingStoriesState extends State<OnboardingStories>
       buttonBackground: Color(0xFFFF9E5E),
       buttonForeground: Color(0xFF2A1206),
     ),
-    _Story(
+    const _Story(
       title: 'Elige tu Wrapped',
       description:
           'Selecciona el año, revisa tus viajes y guarda tus destinos. Después podrás ver tu recorrido animado y exportarlo como vídeo para compartirlo. Si quieres verlo antes, prueba un Wrapped de ejemplo sin dar permisos.',
@@ -71,8 +72,9 @@ class _OnboardingStoriesState extends State<OnboardingStories>
     ),
     _Story(
       title: 'Tus recuerdos se quedan contigo',
-      description:
-          'Tus fotos, viajes y vídeos se guardan en tu dispositivo. La búsqueda de música y los anuncios utilizan servicios externos.',
+      description: MusicSelection.supportsItunes
+          ? 'Tus fotos, viajes y vídeos se guardan en tu dispositivo. La búsqueda de música y los anuncios utilizan servicios externos.'
+          : 'Tus fotos, viajes y vídeos se guardan en tu dispositivo. Los anuncios utilizan servicios externos.',
       icon: Icons.lock_rounded,
       colors: [Color(0xFF20140F), Color(0xFF3B1E0E)],
       accent: Color(0xFFFF8A4C),

@@ -1,8 +1,11 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tripply/trips/trip.dart';
 import 'package:tripply/wrapped/travel_wrapped.dart';
+import 'package:tripply/wrapped/video/wrapped_files.dart';
+import 'package:tripply/wrapped/video/wrapped_profile.dart';
 import 'package:tripply/wrapped/video/wrapped_video_format.dart';
 import 'package:tripply/wrapped/video/wrapped_video_options.dart';
 import 'package:tripply/wrapped/video/wrapped_video_options_store.dart';
@@ -190,6 +193,72 @@ void main() {
     );
     expect(wrappedVideoFormatById('nope').id, 'vertical');
   });
+
+  test(
+    'Deleting a Wrapped removes its private files and keeps gallery copies',
+    () async {
+      final root = await Directory.systemTemp.createTemp(
+        'tripply_wrapped_files_',
+      );
+      addTearDown(() => root.delete(recursive: true));
+      final documents = Directory('${root.path}/documents');
+      final cache = Directory('${root.path}/cache');
+      final files = WrappedFiles(documents, 'wrapped-1');
+      final other = WrappedFiles(documents, 'wrapped-12');
+      final options = WrappedVideoOptionsStore(
+        directoryProvider: () async => documents,
+      );
+      final profile = WrappedProfile(
+        username: 'viajero',
+        avatar: Uint8List.fromList([1, 2]),
+      );
+      await options.save(
+        files.wrappedId,
+        WrappedVideoOptions(profile: profile),
+      );
+      expect((await options.load(files.wrappedId)).profile, profile);
+
+      final remove = [
+        files.video(showWatermark: true),
+        files.video(showWatermark: false),
+        files.video(showWatermark: true, profileRevision: 10),
+        files.video(showWatermark: false, clipRevision: 11),
+        files.video(showWatermark: true, profileRevision: 12, clipRevision: 13),
+        File(
+          '${documents.path}/wrappeds/wrapped-1-profile-12-clips-13.mp4.14.partial.mp4',
+        ),
+        File('${cache.path}/wrapped_share/wrapped-1.mp4'),
+        WrappedFiles(cache, files.wrappedId).stamps('square'),
+        File('${files.settings.path}.15.tmp'),
+        File('${files.clips.path}/trip.clip'),
+      ];
+      final keep = [
+        File('${root.path}/gallery/wrapped-1.mp4'),
+        other.video(showWatermark: true),
+        other.video(showWatermark: false, profileRevision: 12),
+        other.settings,
+        File('${other.clips.path}/trip.clip'),
+        File('${documents.path}/wrapped_video_settings/preferences.json'),
+        File('${documents.path}/wrapped_music/local_1.mp3'),
+      ];
+      for (final file in [...remove, ...keep]) {
+        await file.parent.create(recursive: true);
+        await file.writeAsBytes([1, 2]);
+      }
+
+      await files.deleteAll(cache);
+      await files.deleteAll(cache);
+      expect(await files.settings.exists(), isFalse);
+      expect(await files.clips.exists(), isFalse);
+      expect((await options.load(files.wrappedId)).profile, isNull);
+      for (final file in remove) {
+        expect(await file.exists(), isFalse, reason: file.path);
+      }
+      for (final file in keep) {
+        expect(await file.readAsBytes(), [1, 2], reason: file.path);
+      }
+    },
+  );
 
   test('Store persists options in a sidecar JSON file', () async {
     final directory = Directory.systemTemp.createTempSync(

@@ -45,7 +45,7 @@ vigentes de Apple antes de enviar.
 Notas importantes para responder:
 
 - Marca **Data Used to Track You** si el SDK declara Device ID con tracking
-  (Apple lo exige cuando se usa el IDFA para publicidad personalizada). La app
+  (Apple lo exige para el seguimiento publicitario). La app
   ya solicita ATT antes de inicializar anuncios mediante
   `ATTrackingManager.requestTrackingAuthorization` (implementado en
   `ios/Runner/AppDelegate.swift` y en `AdMobService`); si el usuario rechaza,
@@ -71,6 +71,12 @@ Notas importantes para responder:
   anuncios deben funcionar sin IDFA.
 - En la nota de revisión indica que la app usa ATT para publicidad y que el
   usuario puede rechazarlo sin perder funcionalidad.
+- En iOS, los banners y anuncios recompensados solicitan publicidad no
+  personalizada. Comprueba «¿Por qué este anuncio?» y «Denunciar anuncio»
+  debajo de los banners y en Legal y privacidad. El correo se prepara con
+  el identificador de respuesta disponible y el usuario confirma el envío.
+  Verifica los controles tras cerrar un anuncio recompensado, el copiado
+  sin cliente de correo y los datos de segmentación accesibles en la app.
 
 ## 4. Compras integradas
 
@@ -123,8 +129,9 @@ Notas importantes para responder:
 - **Contenido de ejemplo:** si el revisor no tiene fotos de viaje, indicar cómo
   crear un viaje manual y probar la edición y exportación.
 - **Derechos de contenido:** la app usa mapas de Natural Earth (dominio
-  público), fuentes OFL y previews de iTunes; no incluye música comercial en los
-  vídeos.
+  público) y fuentes OFL. En iOS, el usuario puede elegir un archivo de audio
+  del dispositivo para la simulación y el vídeo. El selector muestra un aviso
+  sobre los derechos de autor.
 - **Publicidad:** declarar que la app contiene anuncios en la ficha (App Store
   Connect no tiene un campo separado como Play, pero debe figurar en la
   descripción y en la política).

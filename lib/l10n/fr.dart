@@ -19,6 +19,8 @@ const frMessages = <String, String>{
   "Selecciona el año, revisa tus viajes y guarda tus destinos. Después podrás ver tu recorrido animado y exportarlo como vídeo para compartirlo. Si quieres verlo antes, prueba un Wrapped de ejemplo sin dar permisos.":
       "Choisissez l’année, vérifiez vos voyages et enregistrez vos destinations. Regardez le trajet animé et exportez-le en vidéo pour le partager. Un exemple est disponible sans autorisation.",
   "Tus recuerdos se quedan contigo": "Vos souvenirs restent avec vous",
+  "Tus fotos, viajes y vídeos se guardan en tu dispositivo. Los anuncios utilizan servicios externos.":
+      "Vos photos, voyages et vidéos restent sur votre appareil. Les publicités utilisent des services externes.",
   "Tus fotos, viajes y vídeos se guardan en tu dispositivo. La búsqueda de música y los anuncios utilizan servicios externos.":
       "Vos photos, voyages et vidéos restent sur votre appareil. La recherche de musique et les publicités utilisent des services externes.",
   "Omitir": "Passer",
@@ -589,8 +591,8 @@ const frMessages = <String, String>{
   "Guardar Wrapped": "Enregistrer le Wrapped",
   "Desde {0}": "Depuis {0}",
   "¿Eliminar este Wrapped?": "Supprimer ce Wrapped ?",
-  "Se eliminará «Wrapped {0}» de tu dispositivo. Tus viajes y fotos no se borrarán.":
-      "« Wrapped {0} » sera supprimé de votre appareil. Vos voyages et photos seront conservés.",
+  "Se borrarán «Wrapped {0}», sus vídeos internos, su perfil y sus ajustes. Se conservarán tus viajes y los vídeos y fotos de tu galería.":
+      "« Wrapped {0} », ses vidéos stockées dans l’app, son profil et ses réglages seront supprimés. Vos voyages et les vidéos et photos de votre galerie seront conservés.",
   "Wrapped eliminado.": "Wrapped supprimé.",
   "No se pudo eliminar el Wrapped. Inténtalo de nuevo.":
       "Impossible de supprimer le Wrapped. Réessayez.",
@@ -735,4 +737,34 @@ const frMessages = <String, String>{
   "Versión {0}": "Version {0}",
   "No se pudo abrir el enlace.": "Impossible d'ouvrir le lien.",
   "Más opciones": "Plus d'options",
+  "Añade tu foto y nombre de usuario a la portada (opcional).":
+      "Ajoutez votre photo et votre nom d’utilisateur à la couverture (facultatif).",
+  "Banner de inicio": "Bannière d’accueil",
+  "Banner del Wrapped": "Bannière du Wrapped",
+  "Anuncio al crear el Wrapped": "Publicité à la création du Wrapped",
+  "¿Por qué este anuncio?": "Pourquoi cette publicité ?",
+  "Denunciar anuncio": "Signaler la publicité",
+  "Contenido inapropiado": "Contenu inapproprié",
+  "No apto para menores": "Inadapté aux mineurs",
+  "Anuncio engañoso": "Publicité trompeuse",
+  "Otro motivo": "Autre motif",
+  "Otro anuncio": "Autre publicité",
+  "Fuente: {0}": "Source : {0}",
+  "ID de respuesta: {0}": "ID de réponse : {0}",
+  "Motivo": "Motif",
+  "Describe el anuncio (opcional)": "Décrivez la publicité (facultatif)",
+  "Revisa y envía el correo a {0}.": "Vérifiez et envoyez le courriel à {0}.",
+  "Denuncia copiada.": "Signalement copié.",
+  "No se pudo abrir el correo. Copia la denuncia y envíala a la dirección indicada.":
+      "Impossible d’ouvrir la messagerie. Copiez le signalement et envoyez-le à l’adresse indiquée.",
+  "No se pudo preparar la denuncia. Inténtalo de nuevo.":
+      "Impossible de préparer le signalement. Réessayez.",
+  "Tripply solicita anuncios no personalizados. Google puede usar el contexto de la app y tu ubicación aproximada, estimada a partir de la dirección IP.":
+      "Tripply demande des publicités non personnalisées. Google peut utiliser le contexte de l’app et votre position approximative, estimée à partir de votre adresse IP.",
+  "Google puede usar el contexto de la app, tu ubicación aproximada y, según tus permisos, tus intereses y actividad anterior.":
+      "Google peut utiliser le contexte de l’app, votre position approximative et, selon vos autorisations, vos centres d’intérêt et votre activité passée.",
+  "Tripply no envía tus fotos, viajes ni ubicaciones GPS a AdMob. Google no indica qué señales concretas determinaron este anuncio.":
+      "Tripply ne transmet pas vos photos, voyages ou positions GPS à AdMob. Google ne précise pas quels signaux ont déterminé cette publicité.",
+  "Copiar denuncia": "Copier le signalement",
+  "Abrir correo": "Ouvrir la messagerie",
 };

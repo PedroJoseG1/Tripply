@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../ads/ad_banner.dart';
+import '../ads/ad_information.dart';
 import '../theme/tripply_motion.dart';
 import '../theme/tripply_theme.dart';
 import '../trips/trip.dart';
@@ -78,7 +79,10 @@ class _WrappedDetailPageState extends State<WrappedDetailPage> {
                 itemCount: wrapped.trips.length + 2,
                 itemBuilder: (context, index) {
                   if (index == wrapped.trips.length + 1) {
-                    return const AdBanner(key: ValueKey('detail-ad-banner'));
+                    return const AdBanner(
+                      key: ValueKey('detail-ad-banner'),
+                      placement: AdPlacement.wrapped,
+                    );
                   }
                   if (index != 0) {
                     final trip = wrapped.trips[index - 1];

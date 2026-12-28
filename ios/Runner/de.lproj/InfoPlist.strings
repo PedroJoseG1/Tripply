@@ -1,3 +1,3 @@
 "NSPhotoLibraryUsageDescription" = "Tripply nutzt Datum und Standort deiner Fotos, um deine Reisen zu erkennen.";
 "NSPhotoLibraryAddUsageDescription" = "Tripply speichert deine Wrapped-Videos auf Wunsch in deiner Fotomediathek.";
-"NSUserTrackingUsageDescription" = "Tripply kann diese Kennung verwenden, um dir personalisierte Werbung zu zeigen.";
+"NSUserTrackingUsageDescription" = "Tripply erlaubt Google, diese Kennung zu nutzen, um die Häufigkeit von Anzeigen zu begrenzen und ihre Leistung zu messen.";

@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart' show ScrollCacheExtent;
 import 'package:flutter/services.dart';
 
 import '../ads/ad_banner.dart';
+import '../ads/ad_information.dart';
 import '../ads/admob_service.dart';
 import '../app_version.dart';
 import '../legal/legal_page.dart';
@@ -171,7 +172,9 @@ class _TripHomePageState extends State<TripHomePage> {
       final wrapped = await _withPhotoPositions(selection.wrapped);
       if (!mounted) return;
       final storedOptions = await _videoOptionsStore.load(wrapped.id);
-      final options = storedOptions.withStyle(selection.styleId);
+      final options = storedOptions
+          .withStyle(selection.styleId)
+          .withProfile(selection.profile);
       await _videoOptionsStore.save(wrapped.id, options);
       if (!mounted) return;
       Navigator.of(context).push(
@@ -1525,7 +1528,10 @@ class _TripHomePageState extends State<TripHomePage> {
                     );
                   },
                 ),
-                const AdBanner(key: ValueKey('home-ad-banner')),
+                const AdBanner(
+                  key: ValueKey('home-ad-banner'),
+                  placement: AdPlacement.home,
+                ),
               ],
             ),
           ),

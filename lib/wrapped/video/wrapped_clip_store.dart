@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../travel_wrapped.dart';
 import 'wrapped_clip.dart';
+import 'wrapped_files.dart';
 
 class WrappedClipStore {
   const WrappedClipStore();
@@ -14,9 +15,9 @@ class WrappedClipStore {
 
   Future<File> _file(String wrappedId, String tripId) async {
     final root = await getApplicationDocumentsDirectory();
-    final wrapped = Uri.encodeComponent(wrappedId);
+    final folder = WrappedFiles(root, wrappedId).clips;
     final trip = Uri.encodeComponent(tripId);
-    return File('${root.path}/wrapped_clips/w-$wrapped/$trip.clip');
+    return File('${folder.path}/$trip.clip');
   }
 
   Future<Map<String, WrappedClip>> load(TravelWrapped wrapped) async {

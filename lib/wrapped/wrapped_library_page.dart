@@ -54,7 +54,7 @@ class _WrappedLibraryPageState extends State<WrappedLibraryPage> {
         title: Text(tr('¿Eliminar este Wrapped?')),
         content: Text(
           tr(
-            'Se eliminará «Wrapped {0}» de tu dispositivo. Tus viajes y fotos no se borrarán.',
+            'Se borrarán «Wrapped {0}», sus vídeos internos, su perfil y sus ajustes. Se conservarán tus viajes y los vídeos y fotos de tu galería.',
             [wrapped.year],
           ),
         ),
@@ -78,11 +78,11 @@ class _WrappedLibraryPageState extends State<WrappedLibraryPage> {
         _wrappeds = widget.store.load();
       });
       ScaffoldMessenger.of(
-        context,
+        this.context,
       ).showSnackBar(SnackBar(content: Text(tr('Wrapped eliminado.'))));
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      ScaffoldMessenger.of(this.context).showSnackBar(
         SnackBar(
           content: Text(
             tr('No se pudo eliminar el Wrapped. Inténtalo de nuevo.'),

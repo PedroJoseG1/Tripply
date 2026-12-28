@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tripply/theme/tripply_theme.dart';
@@ -19,6 +20,40 @@ class _FakeSearch implements MusicSearchService {
 }
 
 void main() {
+  testWidgets('iOS offers local audio and silence for an old iTunes choice', (
+    tester,
+  ) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    const oldChoice = ItunesMusicSelection(
+      trackId: 1,
+      title: 'Old choice',
+      artist: 'Artist',
+      previewUrl: 'https://example.com/preview',
+    );
+    expect(
+      MusicSelection.decode(oldChoice.encode()).forCurrentPlatform,
+      isA<NoMusicSelection>(),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: WrappedMusicSheet(
+            selected: oldChoice,
+            search: _FakeSearch(const []),
+            onPickLocalFile: () async => null,
+          ),
+        ),
+      ),
+    );
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text(oldChoice.title), findsNothing);
+    expect(find.textContaining('Busca arriba'), findsNothing);
+    expect(find.text('Sin música'), findsOneWidget);
+    expect(find.text('Elegir canción de mi dispositivo'), findsOneWidget);
+    expect(find.text(MusicBadges.exported), findsOneWidget);
+  });
+
   testWidgets('Sheet shows silent, local and rights badges', (tester) async {
     final search = _FakeSearch(const []);
     MusicSelection? picked;

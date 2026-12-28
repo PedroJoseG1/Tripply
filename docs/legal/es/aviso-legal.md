@@ -1,6 +1,6 @@
 # Aviso legal, sobre nosotros y contacto
 
-**Última actualización:** 27 de diciembre de 2026
+**Última actualización:** 28 de diciembre de 2026
 
 [English version](https://pedrojoseg1.github.io/Tripply/legal/legal-notice.html)
 
@@ -49,9 +49,9 @@ Este aviso legal se rige por la legislación española. Para cualquier controver
 ### Preguntas frecuentes
 
 - **¿Necesito una cuenta?** No. Tripply no tiene registro ni inicio de sesión.
-- **¿Dónde se guardan mis fotos y viajes?** En tu dispositivo. La app no los sube a servidores propios. Algunas funciones consultan servicios de terceros (geocodificación, iTunes o AdMob) como se explica en la Política de privacidad.
+- **¿Dónde se guardan mis fotos y viajes?** En tu dispositivo. La app no los sube a servidores propios. Algunas funciones consultan servicios de terceros (geocodificación, iTunes en Android o AdMob) como se explica en la Política de privacidad.
 - **¿Cómo elimino mis datos?** Puedes borrar viajes y Wrappeds desde la app, eliminar la Cronología importada o borrar todos los datos desinstalando la app o limpiando su almacenamiento en los ajustes del sistema. Los vídeos guardados en tu galería se eliminan desde la propia galería.
 - **¿Cómo quito la marca de agua?** En «Personalizar vídeo» puedes hacer la compra única para quitar la marca de agua. Si ya la compraste, pulsa «Restaurar compra» con la misma cuenta de la tienda.
 - **¿Cómo gestiono la privacidad de los anuncios?** Cuando la normativa lo exige, la app muestra un formulario de consentimiento y una opción de privacidad de anuncios en la pantalla de inicio. También puedes restablecer tu ID de publicidad en los ajustes de tu dispositivo.
-- **¿Puedo usar Tripply sin conexión?** La detección de viajes, la edición y la generación de vídeos funcionan en el dispositivo. La búsqueda de música, la geocodificación inversa y los anuncios necesitan conexión.
+- **¿Puedo usar Tripply sin conexión?** La detección de viajes, la edición y la generación de vídeos funcionan en el dispositivo. La búsqueda de música en Android, la geocodificación inversa y los anuncios necesitan conexión.
 - **¿Cómo reporto un error o propongo una mejora?** Escríbenos a pibardoslabs@gmail.com explicando qué ha pasado y, si es posible, cómo reproducirlo.

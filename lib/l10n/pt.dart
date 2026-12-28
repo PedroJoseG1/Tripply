@@ -17,6 +17,8 @@ const ptMessages = <String, String>{
   "Selecciona el año, revisa tus viajes y guarda tus destinos. Después podrás ver tu recorrido animado y exportarlo como vídeo para compartirlo. Si quieres verlo antes, prueba un Wrapped de ejemplo sin dar permisos.":
       "Escolha o ano, reveja as viagens e guarde os destinos. Veja o percurso animado e exporte-o como vídeo para partilhar. Pode experimentar um Wrapped de exemplo sem dar permissões.",
   "Tus recuerdos se quedan contigo": "As suas memórias ficam consigo",
+  "Tus fotos, viajes y vídeos se guardan en tu dispositivo. Los anuncios utilizan servicios externos.":
+      "As suas fotos, viagens e vídeos ficam no seu dispositivo. Os anúncios usam serviços externos.",
   "Tus fotos, viajes y vídeos se guardan en tu dispositivo. La búsqueda de música y los anuncios utilizan servicios externos.":
       "As suas fotos, viagens e vídeos ficam no seu dispositivo. A pesquisa de música e os anúncios usam serviços externos.",
   "Omitir": "Saltar",
@@ -539,8 +541,8 @@ const ptMessages = <String, String>{
   "Tu recorrido": "O seu percurso",
   "Desde {0}": "De {0}",
   "¿Eliminar este Wrapped?": "Eliminar este Wrapped?",
-  "Se eliminará «Wrapped {0}» de tu dispositivo. Tus viajes y fotos no se borrarán.":
-      "O «Wrapped {0}» será eliminado do dispositivo. As viagens e fotos serão mantidas.",
+  "Se borrarán «Wrapped {0}», sus vídeos internos, su perfil y sus ajustes. Se conservarán tus viajes y los vídeos y fotos de tu galería.":
+      "O «Wrapped {0}», os vídeos guardados na app, o perfil e as definições serão eliminados. As suas viagens, os vídeos e as fotos da galeria serão mantidos.",
   "No se pudo eliminar el Wrapped. Inténtalo de nuevo.":
       "Não foi possível eliminar o Wrapped. Tente novamente.",
   "Estilo de los vídeos": "Estilo dos vídeos",
@@ -665,4 +667,34 @@ const ptMessages = <String, String>{
   "Versión {0}": "Versão {0}",
   "No se pudo abrir el enlace.": "Não foi possível abrir a ligação.",
   "Más opciones": "Mais opções",
+  "Añade tu foto y nombre de usuario a la portada (opcional).":
+      "Adicione a sua foto e o nome de utilizador à capa (opcional).",
+  "Banner de inicio": "Banner do ecrã inicial",
+  "Banner del Wrapped": "Banner do Wrapped",
+  "Anuncio al crear el Wrapped": "Anúncio ao criar o Wrapped",
+  "¿Por qué este anuncio?": "Porquê este anúncio?",
+  "Denunciar anuncio": "Denunciar anúncio",
+  "Contenido inapropiado": "Conteúdo impróprio",
+  "No apto para menores": "Inadequado para menores",
+  "Anuncio engañoso": "Anúncio enganador",
+  "Otro motivo": "Outro motivo",
+  "Otro anuncio": "Outro anúncio",
+  "Fuente: {0}": "Fonte: {0}",
+  "ID de respuesta: {0}": "ID da resposta: {0}",
+  "Motivo": "Motivo",
+  "Describe el anuncio (opcional)": "Descreva o anúncio (opcional)",
+  "Revisa y envía el correo a {0}.": "Reveja e envie o e-mail para {0}.",
+  "Denuncia copiada.": "Denúncia copiada.",
+  "No se pudo abrir el correo. Copia la denuncia y envíala a la dirección indicada.":
+      "Não foi possível abrir o e-mail. Copie a denúncia e envie-a para o endereço indicado.",
+  "No se pudo preparar la denuncia. Inténtalo de nuevo.":
+      "Não foi possível preparar a denúncia. Tente novamente.",
+  "Tripply solicita anuncios no personalizados. Google puede usar el contexto de la app y tu ubicación aproximada, estimada a partir de la dirección IP.":
+      "O Tripply solicita anúncios não personalizados. A Google pode usar o contexto da app e a sua localização aproximada, estimada a partir do endereço IP.",
+  "Google puede usar el contexto de la app, tu ubicación aproximada y, según tus permisos, tus intereses y actividad anterior.":
+      "A Google pode usar o contexto da app, a sua localização aproximada e, consoante as suas permissões, os seus interesses e a atividade anterior.",
+  "Tripply no envía tus fotos, viajes ni ubicaciones GPS a AdMob. Google no indica qué señales concretas determinaron este anuncio.":
+      "O Tripply não envia as suas fotos, viagens ou localizações GPS ao AdMob. A Google não indica que sinais determinaram este anúncio.",
+  "Copiar denuncia": "Copiar denúncia",
+  "Abrir correo": "Abrir e-mail",
 };

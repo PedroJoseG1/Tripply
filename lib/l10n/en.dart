@@ -19,6 +19,8 @@ const enMessages = <String, String>{
   "Selecciona el año, revisa tus viajes y guarda tus destinos. Después podrás ver tu recorrido animado y exportarlo como vídeo para compartirlo. Si quieres verlo antes, prueba un Wrapped de ejemplo sin dar permisos.":
       "Choose a year, review your trips and save your destinations. Watch your animated route and export it as a video to share. Try a sample Wrapped first without granting permissions.",
   "Tus recuerdos se quedan contigo": "Your memories stay with you",
+  "Tus fotos, viajes y vídeos se guardan en tu dispositivo. Los anuncios utilizan servicios externos.":
+      "Your photos, trips and videos stay on your device. Ads use external services.",
   "Tus fotos, viajes y vídeos se guardan en tu dispositivo. La búsqueda de música y los anuncios utilizan servicios externos.":
       "Your photos, trips and videos stay on your device. Music searches and ads use external services.",
   "Omitir": "Skip",
@@ -576,8 +578,8 @@ const enMessages = <String, String>{
   "Guardar Wrapped": "Save Wrapped",
   "Desde {0}": "From {0}",
   "¿Eliminar este Wrapped?": "Delete this Wrapped?",
-  "Se eliminará «Wrapped {0}» de tu dispositivo. Tus viajes y fotos no se borrarán.":
-      "“Wrapped {0}” will be deleted from your device. Your trips and photos will stay.",
+  "Se borrarán «Wrapped {0}», sus vídeos internos, su perfil y sus ajustes. Se conservarán tus viajes y los vídeos y fotos de tu galería.":
+      "“Wrapped {0}”, its videos stored in the app, its profile and settings will be deleted. Your trips and the videos and photos in your gallery will be kept.",
   "Wrapped eliminado.": "Wrapped deleted.",
   "No se pudo eliminar el Wrapped. Inténtalo de nuevo.":
       "Could not delete the Wrapped. Try again.",
@@ -721,4 +723,34 @@ const enMessages = <String, String>{
   "Versión {0}": "Version {0}",
   "No se pudo abrir el enlace.": "Could not open the link.",
   "Más opciones": "More options",
+  "Añade tu foto y nombre de usuario a la portada (opcional).":
+      "Add your photo and username to the cover (optional).",
+  "Banner de inicio": "Home banner",
+  "Banner del Wrapped": "Wrapped banner",
+  "Anuncio al crear el Wrapped": "Ad shown when creating a Wrapped",
+  "¿Por qué este anuncio?": "Why this ad?",
+  "Denunciar anuncio": "Report ad",
+  "Contenido inapropiado": "Inappropriate content",
+  "No apto para menores": "Unsuitable for minors",
+  "Anuncio engañoso": "Misleading ad",
+  "Otro motivo": "Other reason",
+  "Otro anuncio": "Another ad",
+  "Fuente: {0}": "Source: {0}",
+  "ID de respuesta: {0}": "Response ID: {0}",
+  "Motivo": "Reason",
+  "Describe el anuncio (opcional)": "Describe the ad (optional)",
+  "Revisa y envía el correo a {0}.": "Review and send the email to {0}.",
+  "Denuncia copiada.": "Report copied.",
+  "No se pudo abrir el correo. Copia la denuncia y envíala a la dirección indicada.":
+      "Could not open your email app. Copy the report and send it to the address shown.",
+  "No se pudo preparar la denuncia. Inténtalo de nuevo.":
+      "Could not prepare the report. Try again.",
+  "Tripply solicita anuncios no personalizados. Google puede usar el contexto de la app y tu ubicación aproximada, estimada a partir de la dirección IP.":
+      "Tripply requests non-personalised ads. Google may use the app’s context and your approximate location, estimated from your IP address.",
+  "Google puede usar el contexto de la app, tu ubicación aproximada y, según tus permisos, tus intereses y actividad anterior.":
+      "Google may use the app’s context, your approximate location and, depending on your permissions, your interests and past activity.",
+  "Tripply no envía tus fotos, viajes ni ubicaciones GPS a AdMob. Google no indica qué señales concretas determinaron este anuncio.":
+      "Tripply does not send your photos, trips or GPS locations to AdMob. Google does not specify which signals determined this ad.",
+  "Copiar denuncia": "Copy report",
+  "Abrir correo": "Open email",
 };

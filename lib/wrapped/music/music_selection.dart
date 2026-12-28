@@ -1,4 +1,7 @@
 import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+
 import '../../l10n/tripply_strings.dart';
 
 /// Badge copy shown in the music picker so users always know whether the
@@ -17,6 +20,11 @@ sealed class MusicSelection {
   const MusicSelection();
 
   static const MusicSelection none = NoMusicSelection();
+
+  static bool get supportsItunes => defaultTargetPlatform != TargetPlatform.iOS;
+
+  MusicSelection get forCurrentPlatform =>
+      this is ItunesMusicSelection && !supportsItunes ? none : this;
 
   /// Whether the audio can be embedded in the exported MP4.
   bool get exportable => false;
@@ -39,8 +47,9 @@ sealed class MusicSelection {
     try {
       final value = jsonDecode(raw);
       if (value is Map<String, dynamic>) return MusicSelection.fromJson(value);
-      if (value is Map)
+      if (value is Map) {
         return MusicSelection.fromJson(value.cast<String, dynamic>());
+      }
     } catch (_) {
       // Fall through to silence on corrupt preferences.
     }

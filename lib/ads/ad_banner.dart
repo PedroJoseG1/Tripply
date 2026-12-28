@@ -5,9 +5,13 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 import 'admob_config.dart';
 import 'admob_service.dart';
+import 'ad_information.dart';
+import 'ad_support.dart';
 
 class AdBanner extends StatelessWidget {
-  const AdBanner({super.key});
+  const AdBanner({super.key, required this.placement});
+
+  final AdPlacement placement;
 
   @override
   Widget build(BuildContext context) {
@@ -25,6 +29,7 @@ class AdBanner extends StatelessWidget {
               key: ValueKey(width),
               width: width,
               unitId: unitId,
+              placement: placement,
             );
           },
         );
@@ -38,10 +43,12 @@ class _InlineBanner extends StatefulWidget {
     required super.key,
     required this.width,
     required this.unitId,
+    required this.placement,
   });
 
   final int width;
   final String unitId;
+  final AdPlacement placement;
 
   @override
   State<_InlineBanner> createState() => _InlineBannerState();
@@ -51,6 +58,7 @@ class _InlineBannerState extends State<_InlineBanner> {
   static const _maxHeight = 120;
   BannerAd? _banner;
   AdSize? _loadedSize;
+  AdInformation? _info;
 
   @override
   void initState() {
@@ -62,9 +70,15 @@ class _InlineBannerState extends State<_InlineBanner> {
     final banner = BannerAd(
       size: AdSize.getInlineAdaptiveBannerAdSize(widget.width, _maxHeight),
       adUnitId: widget.unitId,
-      request: const AdRequest(),
+      request: AdMobConfig.request,
       listener: BannerAdListener(
         onAdLoaded: (ad) => unawaited(_show(ad as BannerAd)),
+        onAdImpression: (ad) {
+          if (!mounted || !identical(_banner, ad)) return;
+          setState(() {
+            _info = AdInformation.record(widget.placement, ad.responseInfo);
+          });
+        },
         onAdFailedToLoad: (ad, error) => _discard(ad),
       ),
     );
@@ -99,6 +113,7 @@ class _InlineBannerState extends State<_InlineBanner> {
     if (!identical(_banner, ad)) return;
     _banner = null;
     _loadedSize = null;
+    _info = null;
     if (mounted) setState(() {});
     unawaited(_dispose(ad));
   }
@@ -124,17 +139,25 @@ class _InlineBannerState extends State<_InlineBanner> {
     if (banner == null) return const SizedBox.shrink();
     return Padding(
       padding: const EdgeInsets.only(top: 32),
-      child: SizedBox(
-        height: _maxHeight.toDouble(),
-        child: Center(
-          child: size == null
-              ? null
-              : SizedBox(
-                  width: size.width.toDouble(),
-                  height: size.height.toDouble(),
-                  child: AdWidget(ad: banner),
-                ),
-        ),
+      child: Column(
+        children: [
+          SizedBox(
+            height: _maxHeight.toDouble(),
+            child: Center(
+              child: size == null
+                  ? null
+                  : SizedBox(
+                      width: size.width.toDouble(),
+                      height: size.height.toDouble(),
+                      child: AdWidget(ad: banner),
+                    ),
+            ),
+          ),
+          if (size != null) ...[
+            const SizedBox(height: 16),
+            AdSupportActions(ad: _info, placement: widget.placement),
+          ],
+        ],
       ),
     );
   }
