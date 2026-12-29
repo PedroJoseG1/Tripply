@@ -101,6 +101,8 @@ If you email us at **pibardoslabs@gmail.com**, we receive your email address, th
 
 Tripply's website is a static site hosted on **GitHub Pages** (GitHub, Inc.). We do not use sign-up forms, our own analytics or advertising or tracking cookies on the website. We only store your **light or dark mode** preference in the browser's local storage (`tripply-theme`) so it is remembered on future visits. The hosting provider may log technical data (such as IP address and access logs) under its own privacy policy.
 
+The website includes a **Ko-fi** button/widget to support the project. When the page loads, your browser requests resources from Ko-fi and that service may receive your IP address and technical data, and may use cookies or similar technologies under its privacy policy (**https://ko-fi.com/privacy**).
+
 ### 3.10. Data we do not request
 
 We do not request your name, national ID number, date of birth, postal address, contacts, microphone, camera, health data or biometric data. We do not create our own advertising profiles or sell personal data.
@@ -122,6 +124,7 @@ We share data only with the providers needed to operate the app and website:
 - **Google** (AdMob, Firebase Analytics, Google Play and, where applicable, Android system geocoding): advertising, analytics, measurement, fraud prevention, payments and place names.
 - **Apple** (App Store, StoreKit and iOS system geocoding): payments and place names.
 - **GitHub, Inc.**: website and repository hosting.
+- **Ko-fi**: loading of the support button on the website; it may receive technical data such as your IP address under its privacy policy.
 - **Third-party apps you choose** (Instagram, TikTok, WhatsApp or others): only when you share a video through the system share sheet or the relevant app. Their subsequent processing is governed by their own policies.
 - **Public authorities**: where legally required.
 
@@ -153,7 +156,7 @@ Tripply is not directed to children under 14. If you are younger, do not use the
 
 ## 10. Cookies and similar technologies
 
-The website does not use analytics, advertising or tracking cookies. It only uses technical local storage to remember the light or dark theme. The app does not use cookies; its preferences are stored locally and third-party SDKs such as AdMob and Firebase Analytics may use identifiers and technologies as described in sections 3.5 and 3.6.
+The website does not use its own analytics, advertising or tracking cookies. It only uses technical local storage to remember the light or dark theme. The Ko-fi widget may use its own cookies or technologies when loaded. The app does not use cookies; its preferences are stored locally and third-party SDKs such as AdMob and Firebase Analytics may use identifiers and technologies as described in sections 3.5 and 3.6.
 
 ## 11. Changes to this policy
 

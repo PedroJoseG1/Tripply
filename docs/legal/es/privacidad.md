@@ -101,6 +101,8 @@ Si nos escribes por correo electrónico a **pibardoslabs@gmail.com**, recibiremo
 
 La web de Tripply es un sitio estático alojado en **GitHub Pages** (GitHub, Inc.). No tenemos formularios de registro, analítica propia ni cookies publicitarias o de seguimiento en la web. Guardamos en el almacenamiento local del navegador únicamente tu preferencia de **modo claro u oscuro** (`tripply-theme`) para recordarla en futuras visitas. El proveedor de alojamiento puede registrar datos técnicos (como la dirección IP y los registros de acceso) conforme a su propia política de privacidad.
 
+La web incluye un botón/widget de **Ko-fi** para apoyar el proyecto. Al cargar la página, tu navegador solicita recursos a Ko-fi y ese servicio puede recibir tu dirección IP y datos técnicos, así como usar cookies o tecnologías similares conforme a su política de privacidad (**https://ko-fi.com/privacy**).
+
 ### 3.10. Datos que no solicitamos
 
 No solicitamos tu nombre, DNI, fecha de nacimiento, dirección postal, contactos, micrófono, cámara, salud ni datos biométricos. No creamos perfiles publicitarios propios ni vendemos datos personales.
@@ -122,6 +124,7 @@ Compartimos datos únicamente con los proveedores necesarios para el funcionamie
 - **Google** (AdMob, Firebase Analytics, Google Play y, en su caso, geocodificación del sistema Android): publicidad, analítica, medición, prevención del fraude, pagos y nombres de lugares.
 - **Apple** (App Store, StoreKit y geocodificación del sistema iOS): pagos y nombres de lugares.
 - **GitHub, Inc.**: alojamiento del sitio web y del repositorio.
+- **Ko-fi**: carga del botón de apoyo en la web; puede recibir datos técnicos como la dirección IP conforme a su política de privacidad.
 - **Aplicaciones de terceros que tú elijas** (Instagram, TikTok, WhatsApp u otras): solo cuando compartes un vídeo mediante el selector del sistema o la app correspondiente. El tratamiento posterior se rige por la política de esa aplicación.
 - **Autoridades públicas**: cuando exista una obligación legal.
 
@@ -153,7 +156,7 @@ Tripply no está dirigida a menores de 14 años. Si eres menor de esa edad, no u
 
 ## 10. Cookies y tecnologías similares
 
-La web no utiliza cookies de análisis, publicidad o seguimiento. Solo usa almacenamiento local técnico para recordar el tema claro u oscuro. La app no utiliza cookies; sus preferencias se guardan localmente y los SDK de terceros (como AdMob y Firebase Analytics) pueden usar identificadores y tecnologías propias según se describe en los apartados 3.5 y 3.6.
+La web no utiliza cookies propias de análisis, publicidad o seguimiento. Solo usa almacenamiento local técnico para recordar el tema claro u oscuro. El widget de Ko-fi puede usar cookies o tecnologías propias al cargarse. La app no utiliza cookies; sus preferencias se guardan localmente y los SDK de terceros (como AdMob y Firebase Analytics) pueden usar identificadores y tecnologías propias según se describe en los apartados 3.5 y 3.6.
 
 ## 11. Cambios en esta política
 

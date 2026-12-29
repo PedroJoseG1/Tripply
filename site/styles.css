@@ -1202,6 +1202,16 @@ h1 {
   gap: 12px 18px;
 }
 
+.kofi-widget {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.kofi-widget iframe {
+  border: 0;
+}
+
 .kofi-button {
   display: inline-flex;
   align-items: center;
