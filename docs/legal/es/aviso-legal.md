@@ -10,6 +10,8 @@
 
 Nuestro logo son dos rostros en blanco y negro dentro de un círculo. Puedes escribirnos para consultas, sugerencias, incidencias o colaboraciones en **pibardoslabs@gmail.com**.
 
+Si te apetece apoyar el proyecto, puedes invitarnos a un café en Ko-fi: **https://ko-fi.com/pibardoslabs**. Las aportaciones son voluntarias y no desbloquean funciones ni eliminan los anuncios.
+
 ## Aviso legal
 
 En cumplimiento del artículo 10 de la Ley 34/2002, de 11 de julio, de Servicios de la Sociedad de la Información y de Comercio Electrónico (LSSI-CE), se facilita la siguiente información sobre el titular de este sitio web y de la aplicación Tripply:

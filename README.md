@@ -10,6 +10,7 @@ Aplicación móvil en Flutter para convertir los recuerdos de viaje de un año e
 - **Política de privacidad:** https://pedrojoseg1.github.io/Tripply/legal/privacidad.html ([English](https://pedrojoseg1.github.io/Tripply/legal/privacy.html))
 - **Términos de uso:** https://pedrojoseg1.github.io/Tripply/legal/terminos.html ([English](https://pedrojoseg1.github.io/Tripply/legal/terms.html))
 - **Aviso legal, sobre nosotros y soporte:** https://pedrojoseg1.github.io/Tripply/legal/aviso-legal.html ([English](https://pedrojoseg1.github.io/Tripply/legal/legal-notice.html))
+- **Apoyar el proyecto:** https://ko-fi.com/pibardoslabs
 - **Textos legales (fuente Markdown y cómo regenerarlos):** [`docs/legal/`](docs/legal/README.md)
 - **Publicación en Google Play y App Store (checklists, Data safety y App Privacy):** [`docs/store/`](docs/store/README.md)
 - **Licencia del código:** propietaria, todos los derechos reservados — [`LICENSE`](LICENSE); avisos de componentes y servicios de terceros en [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).

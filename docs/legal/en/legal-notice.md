@@ -10,6 +10,8 @@
 
 Our logo is two black-and-white faces inside a circle. You can email us with questions, suggestions, issues or collaborations at **pibardoslabs@gmail.com**.
 
+If you would like to support the project, you can buy us a coffee on Ko-fi: **https://ko-fi.com/pibardoslabs**. Contributions are voluntary and do not unlock features or remove ads.
+
 ## Legal notice
 
 In compliance with Article 10 of Spanish Law 34/2002 of 11 July on Information Society Services and Electronic Commerce (LSSI-CE), the following information is provided about the owner of this website and the Tripply app:

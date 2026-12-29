@@ -265,6 +265,14 @@ $content
           <a class="footer-link" href="mailto:pibardoslabs@gmail.com">$contact</a>
           <a
             class="footer-link"
+            href="https://ko-fi.com/pibardoslabs"
+            target="_blank"
+            rel="noopener"
+          >
+            Ko-fi
+          </a>
+          <a
+            class="footer-link"
             href="https://github.com/PedroJoseG1/Tripply"
             target="_blank"
             rel="noopener"
