@@ -1,6 +1,6 @@
 # Política de privacidad
 
-**Última actualización:** 28 de diciembre de 2026
+**Última actualización:** 29 de diciembre de 2026
 
 [English version](https://pedrojoseg1.github.io/Tripply/legal/privacy.html)
 
@@ -19,7 +19,7 @@ Tripply está pensada para usuarios a partir de **14 años**. No está dirigida 
 - **No tenemos servidores propios** que almacenen tus fotografías, tus viajes o tus Wrappeds.
 - **La app muestra anuncios de Google AdMob** y ofrece una **compra única** para quitar la marca de agua. Estos servicios implican el tratamiento de ciertos datos por parte de Google o de Apple, que se explican más abajo.
 - **Usamos Firebase Analytics (Google Analytics for Firebase)** para medir el uso de la app y el rendimiento de los anuncios (apartado 3.6). No enviamos tus fotos, viajes ni vídeos a Firebase.
-- Algunas funciones consultan servicios del sistema operativo o de terceros (geocodificación, búsqueda de música en Android y tiendas de aplicaciones). Esas consultas se describen en el apartado 3.
+- Algunas funciones consultan servicios del sistema operativo o de terceros (geocodificación y tiendas de aplicaciones). Esas consultas se describen en el apartado 3.
 
 ## 3. Datos que se tratan
 
@@ -120,7 +120,7 @@ Tratamos los datos conforme al Reglamento General de Protección de Datos (RGPD)
 Compartimos datos únicamente con los proveedores necesarios para el funcionamiento de la app y de la web:
 
 - **Google** (AdMob, Firebase Analytics, Google Play y, en su caso, geocodificación del sistema Android): publicidad, analítica, medición, prevención del fraude, pagos y nombres de lugares.
-- **Apple** (App Store, StoreKit, iTunes Search API y geocodificación del sistema iOS): pagos, búsqueda y reproducción de música en Android y nombres de lugares.
+- **Apple** (App Store, StoreKit y geocodificación del sistema iOS): pagos y nombres de lugares.
 - **GitHub, Inc.**: alojamiento del sitio web y del repositorio.
 - **Aplicaciones de terceros que tú elijas** (Instagram, TikTok, WhatsApp u otras): solo cuando compartes un vídeo mediante el selector del sistema o la app correspondiente. El tratamiento posterior se rige por la política de esa aplicación.
 - **Autoridades públicas**: cuando exista una obligación legal.

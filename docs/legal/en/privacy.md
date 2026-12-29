@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Last updated:** December 28, 2026
+**Last updated:** December 29, 2026
 
 [Versión en español](https://pedrojoseg1.github.io/Tripply/legal/privacidad.html)
 
@@ -19,7 +19,7 @@ Tripply is intended for users aged **14 or older**. It is not directed to childr
 - **We do not operate our own servers** that store your photos, trips or Wrapped videos.
 - **The app shows Google AdMob ads** and offers a **one-time purchase** to remove the watermark. These services involve processing by Google or Apple, as explained below.
 - **We use Firebase Analytics (Google Analytics for Firebase)** to measure app usage and ad performance (section 3.6). We do not send your photos, trips or videos to Firebase.
-- Some features consult operating-system or third-party services (geocoding, music search on Android and app stores). Those requests are described in section 3.
+- Some features consult operating-system or third-party services (geocoding and app stores). Those requests are described in section 3.
 
 ## 3. Data we process
 
@@ -120,7 +120,7 @@ We process data in accordance with the EU General Data Protection Regulation (GD
 We share data only with the providers needed to operate the app and website:
 
 - **Google** (AdMob, Firebase Analytics, Google Play and, where applicable, Android system geocoding): advertising, analytics, measurement, fraud prevention, payments and place names.
-- **Apple** (App Store, StoreKit, iTunes Search API and iOS system geocoding): payments, music search and streaming on Android, and place names.
+- **Apple** (App Store, StoreKit and iOS system geocoding): payments and place names.
 - **GitHub, Inc.**: website and repository hosting.
 - **Third-party apps you choose** (Instagram, TikTok, WhatsApp or others): only when you share a video through the system share sheet or the relevant app. Their subsequent processing is governed by their own policies.
 - **Public authorities**: where legally required.
