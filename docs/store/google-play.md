@@ -108,7 +108,8 @@ producto. Las categorías principales coinciden con las anteriores (`Device or
 other IDs` y `App activity > App interactions`); declara también el uso de
 Firebase Analytics en la política de privacidad.
 - La política de privacidad debe mencionar AdMob, Firebase Analytics, compras,
-geocodificación, iTunes y música local tal como está en `docs/legal/es/privacidad.md`.
+geocodificación y música local incluida en la app tal como está en
+`docs/legal/es/privacidad.md`.
 
 ## 4. Permisos declarados en Android
 
