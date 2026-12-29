@@ -7,6 +7,7 @@ Aplicación móvil en Flutter para convertir los recuerdos de viaje de un año e
 **Tripply** es una aplicación de **Pibardos Labs**, el estudio independiente detrás del proyecto. Puedes contactarnos en **pibardoslabs@gmail.com**.
 
 - **Web:** https://pedrojoseg1.github.io/Tripply/
+- **Web de Pibardos Labs:** https://josemanuelluque.github.io/PibardosLabsWebsite/
 - **Política de privacidad:** https://pedrojoseg1.github.io/Tripply/legal/privacidad.html ([English](https://pedrojoseg1.github.io/Tripply/legal/privacy.html))
 - **Términos de uso:** https://pedrojoseg1.github.io/Tripply/legal/terminos.html ([English](https://pedrojoseg1.github.io/Tripply/legal/terms.html))
 - **Aviso legal, sobre nosotros y soporte:** https://pedrojoseg1.github.io/Tripply/legal/aviso-legal.html ([English](https://pedrojoseg1.github.io/Tripply/legal/legal-notice.html))

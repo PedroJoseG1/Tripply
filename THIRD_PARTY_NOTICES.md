@@ -29,6 +29,14 @@ website under the [SIL Open Font License 1.1](https://openfontlicense.org):
 - **Plus Jakarta Sans** — Tokotype (OFL; see `assets/fonts/OFL.txt`).
 - **Space Grotesk** — Florian Karsten (OFL; see `assets/fonts/OFL-SpaceGrotesk.txt`).
 
+The Tripply website uses the Pibardos Labs brand typography (SIL Open Font
+License 1.1, self-hosted in `site/assets/fonts/`):
+
+- **Chakra Petch** — Cadson Demak.
+- **DM Sans** — Colophon Foundry.
+- **JetBrains Mono** — JetBrains.
+- **Caveat** — Impallari Type.
+
 ## Geographic data
 
 - **Natural Earth** (land polygons and populated places): public domain —

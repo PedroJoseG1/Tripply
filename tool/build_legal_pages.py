@@ -134,7 +134,7 @@ TEMPLATE = Template(
     <meta name="description" content="$description" />
     <meta name="author" content="Pibardos Labs" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#fff8f3" />
+    <meta name="theme-color" content="#f2eee3" />
     <script>
       (function () {
         var theme = "light";
@@ -154,7 +154,7 @@ TEMPLATE = Template(
         if (colorMeta) {
           colorMeta.setAttribute(
             "content",
-            theme === "dark" ? "#15100d" : "#fff8f3"
+            theme === "dark" ? "#0b0c10" : "#f2eee3"
           );
         }
       })();
@@ -279,6 +279,14 @@ $content
           >
             GitHub
           </a>
+          <a
+            class="footer-link"
+            href="https://josemanuelluque.github.io/PibardosLabsWebsite/"
+            target="_blank"
+            rel="noopener"
+          >
+            Pibardos Labs
+          </a>
         </nav>
       </div>
     </footer>
@@ -305,7 +313,7 @@ $content
           if (colorMeta) {
             colorMeta.setAttribute(
               "content",
-              theme === "dark" ? "#15100d" : "#fff8f3"
+              theme === "dark" ? "#0b0c10" : "#f2eee3"
             );
           }
           if (toggle) {

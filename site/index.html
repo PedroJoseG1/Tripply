@@ -10,7 +10,7 @@
     />
     <meta name="author" content="Pibardos Labs" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#fff8f3" />
+    <meta name="theme-color" content="#f2eee3" />
     <script>
       (function () {
         var theme = "light";
@@ -30,7 +30,7 @@
         if (colorMeta) {
           colorMeta.setAttribute(
             "content",
-            theme === "dark" ? "#15100d" : "#fff8f3"
+            theme === "dark" ? "#0b0c10" : "#f2eee3"
           );
         }
       })();
@@ -102,6 +102,7 @@
     </header>
 
     <main id="contenido">
+      <div class="hero-shell">
       <section class="hero" id="inicio">
         <div class="hero-copy">
           <p class="eyebrow">Tu año en viajes</p>
@@ -248,16 +249,16 @@
                   <path
                     d="M58 398c44-32 62 6 102-18s58-42 108-72"
                     fill="none"
-                    stroke="#FFF8F3"
+                    stroke="#F3EFE4"
                     stroke-opacity=".32"
                     stroke-width="6"
                     stroke-linecap="round"
                     stroke-dasharray="2 13"
                   />
-                  <circle cx="58" cy="398" r="10" fill="#FFF8F3" />
-                  <circle cx="58" cy="398" r="5" fill="#FF6B2C" />
-                  <circle cx="268" cy="308" r="12" fill="#FFF8F3" />
-                  <circle cx="268" cy="308" r="6" fill="#FF6B2C" />
+                  <circle cx="58" cy="398" r="10" fill="#F3EFE4" />
+                  <circle cx="58" cy="398" r="5" fill="#E85D04" />
+                  <circle cx="268" cy="308" r="12" fill="#F3EFE4" />
+                  <circle cx="268" cy="308" r="6" fill="#E85D04" />
                   <rect width="320" height="190" y="290" fill="url(#fade)" />
                 </svg>
 
@@ -299,6 +300,24 @@
           </div>
         </div>
       </section>
+
+      <div class="brand-band" aria-hidden="true">
+        <div class="brand-band__track">
+          <div class="brand-band__group">
+            <span>Fotos</span><span>✦</span><span>Viajes</span><span>✦</span>
+            <span>Wrapped</span><span>✦</span><span>Mapas animados</span><span>✦</span>
+            <span>Sin cuentas</span><span>✦</span><span>Sin letra pequeña</span><span>✦</span>
+            <span>Hecho con café</span><span>✦</span>
+          </div>
+          <div class="brand-band__group" aria-hidden="true">
+            <span>Fotos</span><span>✦</span><span>Viajes</span><span>✦</span>
+            <span>Wrapped</span><span>✦</span><span>Mapas animados</span><span>✦</span>
+            <span>Sin cuentas</span><span>✦</span><span>Sin letra pequeña</span><span>✦</span>
+            <span>Hecho con café</span><span>✦</span>
+          </div>
+        </div>
+      </div>
+      </div>
 
       <section class="section" id="funciones">
         <div class="section-heading">
@@ -530,11 +549,13 @@
           <p class="eyebrow">Detrás de Tripply</p>
           <h2>Hecho por Pibardos Labs</h2>
           <p>
-            Pibardos Labs es el estudio independiente que crea Tripply.
-            Diseñamos la app para que tus recuerdos de viaje se conviertan en
-            Wrappeds bonitos sin subir tus fotos a servidores propios. ¿Tienes
-            una idea, una duda o una incidencia? Escríbenos.
+            Somos dos amigos con un laboratorio casero y muchas ganas de
+            probar. Hacemos Tripply para que tus recuerdos de viaje se
+            conviertan en Wrappeds bonitos sin subir tus fotos a servidores
+            propios. Sin oficina, sin jefes y sin letra pequeña: si tienes una
+            idea, una duda o una incidencia, escríbenos.
           </p>
+          <p class="hand-note">dos amigos, un laboratorio y demasiado café ☕</p>
           <div class="about-actions">
             <a class="about-link" href="legal/aviso-legal.html">
               Sobre Pibardos Labs, aviso legal y soporte →
@@ -642,6 +663,14 @@
           >
             GitHub
           </a>
+          <a
+            class="footer-link"
+            href="https://josemanuelluque.github.io/PibardosLabsWebsite/"
+            target="_blank"
+            rel="noopener"
+          >
+            Pibardos Labs
+          </a>
         </nav>
       </div>
     </footer>
@@ -668,7 +697,7 @@
           if (colorMeta) {
             colorMeta.setAttribute(
               "content",
-              theme === "dark" ? "#15100d" : "#fff8f3"
+              theme === "dark" ? "#0b0c10" : "#f2eee3"
             );
           }
           if (toggle) {
