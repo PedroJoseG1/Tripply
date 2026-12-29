@@ -30,7 +30,7 @@ jobs:
       - name: Verify the simulator app and package it for Appetize
         working-directory: build/ios/iphonesimulator
         run: |
-          xcrun lipo -verify_arch arm64 Runner.app/Runner
+          xcrun lipo Runner.app/Runner -verify_arch arm64
           xcrun vtool -arch arm64 -show-build Runner.app/Runner | grep -q IOSSIMULATOR
           zip -r -y Tripply-simulator.zip Runner.app
           unzip -tq Tripply-simulator.zip
