@@ -1,0 +1,43 @@
+name: iOS Simulator (Appetize)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.4'
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build for the iOS Simulator
+        run: flutter build ios --simulator --debug
+
+      - name: Verify the simulator app and package it for Appetize
+        working-directory: build/ios/iphonesimulator
+        run: |
+          xcrun lipo -verify_arch arm64 Runner.app/Runner
+          xcrun vtool -arch arm64 -show-build Runner.app/Runner | grep -q IOSSIMULATOR
+          zip -r -y Tripply-simulator.zip Runner.app
+          unzip -tq Tripply-simulator.zip
+
+      - name: Upload the Appetize ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          path: build/ios/iphonesimulator/Tripply-simulator.zip
+          archive: false
+          if-no-files-found: error
