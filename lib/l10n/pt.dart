@@ -170,8 +170,7 @@ const ptMessages = <String, String>{
       "{0} locais duvidosos serão ignorados no percurso e nas estatísticas. As fotos não serão apagadas.",
   "Guardando…": "A guardar…",
   "Guardar viaje": "Guardar viagem",
-  "Cronología importada.":
-      "Cronologia importada.",
+  "Cronología importada.": "Cronologia importada.",
   "No se pudo importar la Cronología. Comprueba que el archivo sea válido.":
       "Não foi possível importar a Cronologia. Verifique o ficheiro.",
   "¿Quitar la Cronología?": "Remover a Cronologia?",
@@ -661,4 +660,9 @@ const ptMessages = <String, String>{
       "O Tripply não envia as suas fotos, viagens ou localizações GPS ao AdMob. A Google não indica que sinais determinaram este anúncio.",
   "Copiar denuncia": "Copiar denúncia",
   "Abrir correo": "Abrir e-mail",
+  "¿Indeciso? Este botón es tu mejor amigo":
+      "Indeciso? Este botão é o seu melhor amigo",
+  "Aquí puedes cambiar el título, el estilo, la portada o el formato sobre la marcha, sin volver a generar el Wrapped.":
+      "Aqui pode mudar o título, o estilo, a capa ou o formato na hora, sem voltar a gerar o Wrapped.",
+  "¡Lo pillo!": "Percebi!",
 };

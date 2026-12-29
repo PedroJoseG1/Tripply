@@ -18,6 +18,7 @@ import '../music/music_preview_player.dart';
 import '../music/music_selection.dart';
 import '../music/music_selection_store.dart';
 import '../travel_wrapped.dart';
+import '../wrapped_options_tip.dart';
 import '../video/watermark_purchase.dart';
 import '../video/wrapped_clip.dart';
 import '../video/wrapped_clip_store.dart';
@@ -43,10 +44,12 @@ class WrappedAnimationPage extends StatefulWidget {
     required this.wrapped,
     this.example = false,
     this.videoOptionsStore,
+    this.optionsTipStore,
   });
 
   final TravelWrapped wrapped;
   final WrappedVideoOptionsStore? videoOptionsStore;
+  final WrappedOptionsTipStore? optionsTipStore;
 
   /// Sample mode used from onboarding: plays silently and never saves data
   /// or exposes export/music options.
@@ -71,6 +74,12 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
   final _musicStore = MusicSelectionStore();
   late final WrappedVideoOptionsStore _videoOptionsStore =
       widget.videoOptionsStore ?? WrappedVideoOptionsStore();
+  late final WrappedOptionsTipStore _optionsTipStore =
+      widget.optionsTipStore ?? WrappedOptionsTipStore();
+  final _optionsTipKey = GlobalKey();
+  bool _optionsTipPending = false;
+  bool _showOptionsTip = false;
+  Rect? _optionsTipRect;
   final MusicPreviewPlayer _preview = JustAudioPreviewPlayer();
   final _localDecoder = LocalMusicDecoder();
   final _socialShare = const MethodChannelSocialShareService();
@@ -97,8 +106,61 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
   void initState() {
     super.initState();
     _playback.addListener(_onPlaybackTick);
-    if (!widget.example) _watermark.addListener(_applyWatermark);
+    if (!widget.example) {
+      _watermark.addListener(_applyWatermark);
+      unawaited(_checkOptionsTip());
+    }
     _prepare();
+  }
+
+  Future<void> _checkOptionsTip() async {
+    var seen = true;
+    try {
+      seen = await _optionsTipStore.hasSeen();
+    } catch (_) {
+      // Si falla la preferencia, es mejor no repetir la pista en cada visita.
+    }
+    if (!mounted || seen) return;
+    _optionsTipPending = true;
+    _maybeShowOptionsTip();
+  }
+
+  void _maybeShowOptionsTip() {
+    if (!mounted ||
+        widget.example ||
+        !_optionsTipPending ||
+        _showOptionsTip ||
+        _renderer == null ||
+        _loading) {
+      return;
+    }
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_optionsTipPending || _showOptionsTip) return;
+      final box =
+          _optionsTipKey.currentContext?.findRenderObject() as RenderBox?;
+      if (box == null || !box.hasSize) {
+        _maybeShowOptionsTip();
+        return;
+      }
+      final rect = box.localToGlobal(Offset.zero) & box.size;
+      setState(() {
+        _optionsTipPending = false;
+        _optionsTipRect = rect;
+        _showOptionsTip = true;
+      });
+      unawaited(_optionsTipStore.markSeen());
+      unawaited(_dismissOptionsTipLater());
+    });
+  }
+
+  Future<void> _dismissOptionsTipLater() async {
+    await Future<void>.delayed(const Duration(seconds: 9));
+    if (mounted && _showOptionsTip) _dismissOptionsTip();
+  }
+
+  void _dismissOptionsTip() {
+    if (!mounted || !_showOptionsTip) return;
+    setState(() => _showOptionsTip = false);
   }
 
   Future<void> _prepare({Map<String, WrappedClip>? updatedClips}) async {
@@ -160,6 +222,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
       });
       _playback.forward();
       _applyWatermark();
+      _maybeShowOptionsTip();
       if (!widget.example) unawaited(_syncPreview());
     } catch (_) {
       renderer?.dispose();
@@ -1369,94 +1432,102 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: !_exporting,
-    child: Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.example
-              ? tr('Ejemplo de Wrapped')
-              : tr('Viajes {0}', [widget.wrapped.year]),
-        ),
-        actions: widget.example
-            ? null
-            : [
-                if (AdInformation.lastFor(AdPlacement.rewarded) case final ad?)
-                  IconButton(
-                    key: const ValueKey('rewarded-ad-report'),
-                    tooltip: tr('Denunciar anuncio'),
-                    icon: const Icon(Icons.flag_outlined),
-                    onPressed: () => showAdSupport(
-                      context,
-                      ad: ad,
-                      placement: AdPlacement.rewarded,
-                      report: true,
+    child: Stack(
+      children: [
+        Scaffold(
+          appBar: AppBar(
+            title: Text(
+              widget.example
+                  ? tr('Ejemplo de Wrapped')
+                  : tr('Viajes {0}', [widget.wrapped.year]),
+            ),
+            actions: widget.example
+                ? null
+                : [
+                    if (AdInformation.lastFor(AdPlacement.rewarded)
+                        case final ad?)
+                      IconButton(
+                        key: const ValueKey('rewarded-ad-report'),
+                        tooltip: tr('Denunciar anuncio'),
+                        icon: const Icon(Icons.flag_outlined),
+                        onPressed: () => showAdSupport(
+                          context,
+                          ad: ad,
+                          placement: AdPlacement.rewarded,
+                          report: true,
+                        ),
+                      ),
+                    IconButton(
+                      key: const ValueKey('preview-clips'),
+                      onPressed:
+                          _exporting ||
+                              _savingToGallery ||
+                              _loading ||
+                              _renderer == null
+                          ? null
+                          : _editClips,
+                      tooltip: tr('Clips de vídeo'),
+                      icon: const Icon(Icons.video_library_outlined),
                     ),
-                  ),
-                IconButton(
-                  key: const ValueKey('preview-clips'),
-                  onPressed:
-                      _exporting ||
-                          _savingToGallery ||
-                          _loading ||
-                          _renderer == null
-                      ? null
-                      : _editClips,
-                  tooltip: tr('Clips de vídeo'),
-                  icon: const Icon(Icons.video_library_outlined),
-                ),
-                IconButton(
-                  onPressed: _exporting || _loading || _renderer == null
-                      ? null
-                      : _openVideoSettings,
-                  tooltip: tr('Personalizar vídeo'),
-                  icon: const Icon(Icons.tune_rounded),
-                ),
-                const SizedBox(width: 8),
-              ],
-      ),
-      body: SafeArea(
-        child: _loading
-            ? _buildLoading(context)
-            : _renderer == null
-            ? _buildError(context)
-            : Column(
-                children: [
-                  Expanded(
-                    child: Center(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                        child: AspectRatio(
-                          aspectRatio: _renderer!.width / _renderer!.height,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(28),
-                              gradient: const LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [Color(0xFF3A2418), Color(0xFF17100C)],
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: TripplyPalette.deepEmber.withValues(
-                                    alpha: .32,
+                    IconButton(
+                      key: _optionsTipKey,
+                      onPressed: _exporting || _loading || _renderer == null
+                          ? null
+                          : _openVideoSettings,
+                      tooltip: tr('Personalizar vídeo'),
+                      icon: const Icon(Icons.tune_rounded),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+          ),
+          body: SafeArea(
+            child: _loading
+                ? _buildLoading(context)
+                : _renderer == null
+                ? _buildError(context)
+                : Column(
+                    children: [
+                      Expanded(
+                        child: Center(
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                            child: AspectRatio(
+                              aspectRatio: _renderer!.width / _renderer!.height,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(28),
+                                  gradient: const LinearGradient(
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                    colors: [
+                                      Color(0xFF3A2418),
+                                      Color(0xFF17100C),
+                                    ],
                                   ),
-                                  blurRadius: 30,
-                                  offset: const Offset(0, 16),
-                                ),
-                              ],
-                            ),
-                            padding: const EdgeInsets.all(5),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(23),
-                              child: RepaintBoundary(
-                                child: AnimatedBuilder(
-                                  animation: _playback,
-                                  builder: (context, child) => CustomPaint(
-                                    painter: JourneyPainter(
-                                      _renderer!,
-                                      _playback.value,
-                                      revision: _renderer!.revision,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: TripplyPalette.deepEmber
+                                          .withValues(alpha: .32),
+                                      blurRadius: 30,
+                                      offset: const Offset(0, 16),
                                     ),
-                                    size: Size.infinite,
+                                  ],
+                                ),
+                                padding: const EdgeInsets.all(5),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(23),
+                                  child: RepaintBoundary(
+                                    child: AnimatedBuilder(
+                                      animation: _playback,
+                                      builder: (context, child) => CustomPaint(
+                                        painter: JourneyPainter(
+                                          _renderer!,
+                                          _playback.value,
+                                          revision: _renderer!.revision,
+                                        ),
+                                        size: Size.infinite,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
@@ -1464,13 +1535,20 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                           ),
                         ),
                       ),
-                    ),
+                      if (!widget.example) _buildReviewNotice(context),
+                      _buildControls(context),
+                    ],
                   ),
-                  if (!widget.example) _buildReviewNotice(context),
-                  _buildControls(context),
-                ],
-              ),
-      ),
+          ),
+        ),
+        if (_showOptionsTip && _optionsTipRect != null)
+          Positioned.fill(
+            child: WrappedOptionsTipOverlay(
+              targetRect: _optionsTipRect!,
+              onDismiss: _dismissOptionsTip,
+            ),
+          ),
+      ],
     ),
   );
 

@@ -183,8 +183,7 @@ const deMessages = <String, String>{
       "{0} unsichere Standorte werden bei Route und Statistik ignoriert. Deine Fotos bleiben erhalten.",
   "Guardando…": "Wird gespeichert…",
   "Guardar viaje": "Reise speichern",
-  "Cronología importada.":
-      "Zeitachse importiert.",
+  "Cronología importada.": "Zeitachse importiert.",
   "No se pudo importar la Cronología. Comprueba que el archivo sea válido.":
       "Zeitachse konnte nicht importiert werden. Prüfe die Datei.",
   "¿Quitar la Cronología?": "Zeitachse entfernen?",
@@ -377,7 +376,8 @@ const deMessages = <String, String>{
       "Animation konnte nicht vorbereitet werden.",
   "Cargando preview…": "Vorschau wird geladen…",
   "No se pudo reproducir el preview": "Vorschau konnte nicht abgespielt werden",
-  "No se pudo reproducir la canción.": "Der Titel konnte nicht abgespielt werden.",
+  "No se pudo reproducir la canción.":
+      "Der Titel konnte nicht abgespielt werden.",
   "MÚSICA DE FONDO": "HINTERGRUNDMUSIK",
   "Volver al tutorial": "Zurück zur Anleitung",
   "Vista previa idéntica al MP4 · {0} · {1} · {2} {3}":
@@ -722,4 +722,9 @@ const deMessages = <String, String>{
       "Tripply sendet deine Fotos, Reisen und GPS-Standorte nicht an AdMob. Google nennt die konkreten Faktoren für diese Anzeige nicht.",
   "Copiar denuncia": "Meldung kopieren",
   "Abrir correo": "E-Mail öffnen",
+  "¿Indeciso? Este botón es tu mejor amigo":
+      "Unentschlossen? Dieser Button ist dein bester Freund",
+  "Aquí puedes cambiar el título, el estilo, la portada o el formato sobre la marcha, sin volver a generar el Wrapped.":
+      "Hier kannst du Titel, Stil, Cover oder Format spontan ändern, ohne das Wrapped neu zu erstellen.",
+  "¡Lo pillo!": "Alles klar!",
 };

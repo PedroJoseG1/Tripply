@@ -183,8 +183,7 @@ const enMessages = <String, String>{
       "{0} uncertain locations will be excluded from the route and statistics. Your photos will not be deleted.",
   "Guardando…": "Saving…",
   "Guardar viaje": "Save trip",
-  "Cronología importada.":
-      "Timeline imported.",
+  "Cronología importada.": "Timeline imported.",
   "No se pudo importar la Cronología. Comprueba que el archivo sea válido.":
       "Could not import Timeline. Check the file.",
   "¿Quitar la Cronología?": "Remove Timeline?",
@@ -716,4 +715,9 @@ const enMessages = <String, String>{
       "Tripply does not send your photos, trips or GPS locations to AdMob. Google does not specify which signals determined this ad.",
   "Copiar denuncia": "Copy report",
   "Abrir correo": "Open email",
+  "¿Indeciso? Este botón es tu mejor amigo":
+      "Indecisive? This button is your best friend",
+  "Aquí puedes cambiar el título, el estilo, la portada o el formato sobre la marcha, sin volver a generar el Wrapped.":
+      "Right here you can switch the title, style, cover or format on the fly, without generating the Wrapped again.",
+  "¡Lo pillo!": "Got it!",
 };

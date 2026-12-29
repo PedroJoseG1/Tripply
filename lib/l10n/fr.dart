@@ -187,8 +187,7 @@ const frMessages = <String, String>{
       "{0} lieux incertains seront exclus du trajet et des statistiques. Vos photos seront conservées.",
   "Guardando…": "Enregistrement…",
   "Guardar viaje": "Enregistrer le voyage",
-  "Cronología importada.":
-      "Chronologie importée.",
+  "Cronología importada.": "Chronologie importée.",
   "No se pudo importar la Cronología. Comprueba que el archivo sea válido.":
       "Impossible d’importer Vos trajets. Vérifiez le fichier.",
   "¿Quitar la Cronología?": "Supprimer Vos trajets ?",
@@ -729,4 +728,9 @@ const frMessages = <String, String>{
       "Tripply ne transmet pas vos photos, voyages ou positions GPS à AdMob. Google ne précise pas quels signaux ont déterminé cette publicité.",
   "Copiar denuncia": "Copier le signalement",
   "Abrir correo": "Ouvrir la messagerie",
+  "¿Indeciso? Este botón es tu mejor amigo":
+      "Indécis ? Ce bouton est votre meilleur allié",
+  "Aquí puedes cambiar el título, el estilo, la portada o el formato sobre la marcha, sin volver a generar el Wrapped.":
+      "Vous pouvez ici changer le titre, le style, la couverture ou le format à la volée, sans régénérer le Wrapped.",
+  "¡Lo pillo!": "Compris !",
 };
