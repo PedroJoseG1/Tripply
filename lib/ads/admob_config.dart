@@ -16,6 +16,7 @@ abstract final class AdMobConfig {
 
   static const _androidRewardedId = String.fromEnvironment(
     'ADMOB_ANDROID_REWARDED_ID',
+    defaultValue: 'ca-app-pub-3074994670279747/1561279357',
   );
   static const _iosRewardedId = String.fromEnvironment('ADMOB_IOS_REWARDED_ID');
   static const _androidTestRewardedId =

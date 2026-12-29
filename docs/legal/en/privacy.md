@@ -18,20 +18,22 @@ Tripply is intended for users aged **14 or older**. It is not directed to childr
 - **Your photos, trips and videos are processed on your device.** We do not upload them to our own servers or sell them.
 - **We do not operate our own servers** that store your photos, trips or Wrapped videos.
 - **The app shows Google AdMob ads** and offers a **one-time purchase** to remove the watermark. These services involve processing by Google or Apple, as explained below.
-- Some features consult operating-system or third-party services (geocoding, music search on Android and app stores). Those requests are described in section 3.
+- Some features consult operating-system or third-party services (geocoding and app stores). Those requests are described in section 3.
 
 ## 3. Data we process
 
 ### 3.1. Photos, videos and gallery metadata
 
-If you grant gallery access, Tripply reads the photos and videos you allow it to access, together with their metadata (date, GPS location if present, albums and related information), on your device. We use it only to:
+When you grant gallery access, Tripply reads the photos you authorize, their dates, GPS locations when available and the albums they belong to on your device. You select individual videos to add to your animation. We use this information to:
 
 - detect possible trips and suggest destinations;
 - display thumbnails and choose cover photos;
 - create your Wrapped and animated video;
 - save the video to your gallery when you ask.
 
-All of this processing happens **on your device**. We do not send your photos or trips to Pibardos Labs or to our own servers. If you do not grant gallery access, you can still use the app by adding trips manually.
+Before requesting gallery access to detect trips, we explain what information the system geocoding service may receive. If you import a Google Maps Timeline or share it with Tripply, we ask you to confirm the photo scan. You can keep the Timeline without starting a scan or add trips manually.
+
+Tripply processes photos and creates videos **on your device**. We do not send your images or travel history to Pibardos Labs servers. Section 3.3 explains place lookups.
 
 ### 3.2. Trips, Wrappeds, settings and data stored on your device
 
@@ -43,15 +45,17 @@ This data remains on your device until you delete it in the app, clear the app's
 
 ### 3.3. Location and place names
 
-Tripply **does not request permission to access your device's location**. Photo locations come from the photos' metadata and from any Timeline file you import.
+Tripply **does not request your phone's current location**. On Android, it may request permission to read the original location stored in your photos. It can also use locations from a Timeline you import.
 
-To display city or country names, the app may use the **operating system's geocoder** (Apple services on iOS or Google services on Android, depending on your device and OS version). In that case, coordinates or search text may be sent to the service provider to resolve the place name. If the geocoder is unavailable or you are offline, the app uses a local place catalogue bundled with the application.
+Tripply may use the **operating system's geocoder** to identify destinations. Depending on your device, the provider may be Google on Android or Apple on iOS. The service may receive photo coordinates, which can be precise, and place names extracted from your album titles over the internet. If you enter a town or city for a trip or your home location, the service may also receive that text to look up its coordinates.
 
-### 3.4. Music search and audio
+These requests help identify places. Tripply does not send photos, videos or your Timeline file to the geocoder. The provider handles these requests under its own terms. For trips linked to your Timeline, Tripply uses an offline place catalogue to identify destinations when available.
+
+### 3.4. Music and audio
 
 In the background-music feature:
 
-- On Android, if you search for a song, your search text is sent to **Apple's iTunes Search API** to return results. Apple may receive your IP address and technical request data under its privacy policy. The 30-second previews are streamed from Apple's servers and are neither downloaded nor embedded in your video.
+- Tripply plays its built-in public domain tracks and adds them to the video on your device.
 - On iOS and Android, if you choose an audio file from your device, it is copied only into the app's sandbox and used to create the video's audio track locally. We do not send it to any server.
 
 ### 3.5. Advertising (Google AdMob)
@@ -100,7 +104,7 @@ We process data in accordance with the EU General Data Protection Regulation (GD
 We share data only with the providers needed to operate the app and website:
 
 - **Google** (AdMob, Google Play and, where applicable, Android system geocoding): advertising, measurement, fraud prevention, payments and place names.
-- **Apple** (App Store, StoreKit, iTunes Search API and iOS system geocoding): payments, music search and streaming on Android, and place names.
+- **Apple** (App Store, StoreKit and iOS system geocoding): payments and place names.
 - **GitHub, Inc.**: website and repository hosting.
 - **Third-party apps you choose** (Instagram, TikTok, WhatsApp or others): only when you share a video through the system share sheet or the relevant app. Their subsequent processing is governed by their own policies.
 - **Public authorities**: where legally required.

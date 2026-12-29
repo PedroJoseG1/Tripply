@@ -4,7 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../theme/tripply_theme.dart';
-import '../music/itunes_music_search.dart';
+import '../music/music_preview_player.dart';
 import '../music/music_selection.dart';
 import '../../l10n/tripply_strings.dart';
 
@@ -12,23 +12,14 @@ String get musicLocalRightsWarning => tr(
   'Al compartir en redes, la plataforma puede silenciar el vídeo por derechos de autor.',
 );
 
-String get musicItunesExportNotice => tr(
-  'El vídeo se exporta sin música. Añádela en Instagram o TikTok al publicarlo.',
-);
-
-/// Small pill that tells the user where the selected music will end up.
+/// Indicates that the selected track will be embedded in the exported video.
 class MusicBadge extends StatelessWidget {
-  const MusicBadge.exported({super.key}) : external = false;
-
-  const MusicBadge.external({super.key}) : external = true;
-
-  String get label => external ? MusicBadges.external : MusicBadges.exported;
-  final bool external;
+  const MusicBadge.exported({super.key});
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final color = external ? colors.primary : colors.tertiary;
+    final color = colors.tertiary;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
@@ -39,15 +30,11 @@ class MusicBadge extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            external ? Icons.music_note_rounded : Icons.check_circle_rounded,
-            size: 12,
-            color: color,
-          ),
+          Icon(Icons.check_circle_rounded, size: 12, color: color),
           const SizedBox(width: 4),
           Flexible(
             child: Text(
-              label,
+              MusicBadges.exported,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -64,94 +51,114 @@ class MusicBadge extends StatelessWidget {
   }
 }
 
-/// Bottom sheet to choose the Wrapped music: silence, a local audio file, or
-/// an iTunes preview reference (which is never embedded in the MP4).
+/// Select a public-domain track, a device file or silence.
 class WrappedMusicSheet extends StatefulWidget {
   const WrappedMusicSheet({
     super.key,
     required this.selected,
-    required this.search,
     required this.onPickLocalFile,
+    this.previewPlayer,
   });
 
   final MusicSelection selected;
-  final MusicSearchService? search;
   final Future<LocalMusicSelection?> Function() onPickLocalFile;
+  final MusicPreviewPlayer? previewPlayer;
 
   @override
   State<WrappedMusicSheet> createState() => _WrappedMusicSheetState();
 }
 
-class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
-  MusicSearchService? get _search =>
-      MusicSelection.supportsItunes ? widget.search : null;
-
-  static const _debounceDelay = Duration(milliseconds: 450);
-
-  final _controller = TextEditingController();
-  Timer? _debounce;
-  List<ItunesTrack> _results = const [];
-  String? _error;
-  bool _searching = false;
+class _WrappedMusicSheetState extends State<WrappedMusicSheet>
+    with WidgetsBindingObserver {
+  late final _player = widget.previewPlayer ?? JustAudioPreviewPlayer();
+  BundledMusicSelection? _previewTrack;
+  bool _playing = false;
+  bool _loading = false;
   bool _pickingFile = false;
-  int _searchToken = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) _stopPreview();
+  }
 
   @override
   void dispose() {
-    _debounce?.cancel();
-    _controller.dispose();
+    WidgetsBinding.instance.removeObserver(this);
+    unawaited(_player.dispose().catchError((_) {}));
     super.dispose();
   }
 
-  void _onQueryChanged(String value) {
-    _debounce?.cancel();
-    final query = value.trim();
-    if (query.length < 2) {
-      _searchToken++;
-      setState(() {
-        _results = const [];
-        _error = null;
-        _searching = false;
-      });
-      return;
-    }
-    setState(() {});
-    _debounce = Timer(_debounceDelay, () => _runSearch(query));
-  }
-
-  Future<void> _runSearch(String term) async {
-    final search = _search;
-    final query = term.trim();
-    if (search == null || query.length < 2) return;
-    final token = ++_searchToken;
+  Future<void> _togglePreview(BundledMusicSelection track) async {
+    if (_loading || _pickingFile) return;
+    final sameTrack = _previewTrack == track;
+    final pause = sameTrack && _playing;
     setState(() {
-      _searching = true;
-      _error = null;
+      _previewTrack = track;
+      _loading = true;
+      _playing = false;
     });
     try {
-      final results = await search.search(query);
-      if (!mounted || token != _searchToken) return;
+      if (pause) {
+        await _player.pause();
+      } else if (sameTrack) {
+        await _player.resume();
+      } else {
+        await _player.pause();
+        if (!mounted || _previewTrack != track) return;
+        await _player.loadAsset(track.assetPath);
+        if (!mounted || _previewTrack != track) return;
+        await _player.playFrom(Duration.zero);
+      }
+      if (!mounted || _previewTrack != track) return;
       setState(() {
-        _results = results;
-        _searching = false;
-      });
-    } on ItunesSearchException catch (error) {
-      if (!mounted || token != _searchToken) return;
-      setState(() {
-        _error = error.message;
-        _searching = false;
+        _loading = false;
+        _playing = !pause;
       });
     } catch (_) {
-      if (!mounted || token != _searchToken) return;
-      setState(() {
-        _error = tr('No se pudo buscar la canción. Inténtalo de nuevo.');
-        _searching = false;
-      });
+      if (!mounted || _previewTrack != track) return;
+      _stopPreview();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('No se pudo reproducir la canción.'))),
+      );
     }
+  }
+
+  void _stopPreview() {
+    if (_previewTrack == null) return;
+    setState(() {
+      _previewTrack = null;
+      _loading = false;
+      _playing = false;
+    });
+    unawaited(_player.stop().catchError((_) {}));
+  }
+
+  Widget _previewButton(BundledMusicSelection track) {
+    final active = _previewTrack == track;
+    final playing = active && _playing;
+    return IconButton.filledTonal(
+      key: ValueKey('preview-${track.id}'),
+      tooltip:
+          '${tr(playing ? 'Pausar' : 'Reproducir')} · ${track.displayTitle}',
+      onPressed: _loading || _pickingFile ? null : () => _togglePreview(track),
+      icon: active && _loading
+          ? const SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
+    );
   }
 
   Future<void> _pickLocalFile() async {
     if (_pickingFile) return;
+    _stopPreview();
     setState(() => _pickingFile = true);
     try {
       final selection = await widget.onPickLocalFile();
@@ -178,53 +185,56 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
       media.size.height * .88,
       media.size.height - media.viewInsets.bottom - 24,
     );
-    return Padding(
-      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
-      child: SizedBox(
-        height: math.max(260, maxHeight),
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 8, 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      gradient: TripplyPalette.heroGradient,
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: [
-                        BoxShadow(
-                          color: TripplyPalette.orange.withValues(alpha: .3),
-                          blurRadius: 14,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    child: const Icon(
-                      Icons.music_note_rounded,
-                      color: Colors.white,
-                      size: 23,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          tr('Música de fondo'),
-                          style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w800,
+    return PopScope<MusicSelection>(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) _stopPreview();
+      },
+      child: Padding(
+        padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+        child: SizedBox(
+          height: math.max(260, maxHeight),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 8, 10),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        gradient: TripplyPalette.heroGradient,
+                        borderRadius: BorderRadius.circular(14),
+                        boxShadow: [
+                          BoxShadow(
+                            color: TripplyPalette.orange.withValues(alpha: .3),
+                            blurRadius: 14,
+                            offset: const Offset(0, 6),
                           ),
-                        ),
-                        if (_search != null) ...[
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.music_note_rounded,
+                        color: Colors.white,
+                        size: 23,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            tr('Música de fondo'),
+                            style: theme.textTheme.titleLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
                           const SizedBox(height: 2),
                           Text(
                             tr(
-                              'Elige qué suena en tu Wrapped o añade una canción al publicarlo.',
+                              'Escucha una pista y toca su título para elegirla.',
                             ),
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: colors.onSurfaceVariant,
@@ -232,181 +242,47 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
                             ),
                           ),
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    tooltip: tr('Cerrar'),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
-              ),
-            ),
-            if (_search != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                child: TextField(
-                  controller: _controller,
-                  onChanged: _onQueryChanged,
-                  onSubmitted: (value) {
-                    _debounce?.cancel();
-                    _runSearch(value);
-                  },
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText: tr('Busca una canción o artista'),
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: _controller.text.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: tr('Borrar búsqueda'),
-                            icon: const Icon(Icons.close_rounded),
-                            onPressed: () {
-                              _controller.clear();
-                              _onQueryChanged('');
-                            },
-                          ),
-                  ),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      tooltip: tr('Cerrar'),
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
                 ),
               ),
-            Expanded(child: _buildBody(theme, colors)),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBody(ThemeData theme, ColorScheme colors) {
-    final query = _controller.text.trim();
-    final children = <Widget>[];
-    if (query.isEmpty) {
-      children.addAll(_defaultOptions(theme, colors));
-    } else if (query.length < 2) {
-      children.add(
-        _InfoMessage(
-          icon: Icons.search_rounded,
-          text: tr('Escribe al menos 2 letras para buscar canciones.'),
-        ),
-      );
-    } else if (_searching && _results.isEmpty) {
-      children.add(
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 44),
-          child: Column(
-            children: [
-              const CircularProgressIndicator(strokeWidth: 3),
-              const SizedBox(height: 14),
-              Text(
-                tr('Buscando canciones…'),
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  fontWeight: FontWeight.w500,
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                  children: _options(theme, colors),
                 ),
               ),
             ],
           ),
         ),
-      );
-    } else if (_error != null && _results.isEmpty) {
-      children.add(
-        _SearchError(message: _error!, onRetry: () => _runSearch(query)),
-      );
-    } else if (_results.isEmpty && !_searching) {
-      children.add(
-        _InfoMessage(
-          icon: Icons.music_off_rounded,
-          text: tr(
-            'No se encontraron canciones para «{0}». Prueba con otro título o artista.',
-            [query],
-          ),
-        ),
-      );
-    } else {
-      children.add(
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                tr('Resultados'),
-                style: theme.textTheme.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            const MusicBadge.external(),
-          ],
-        ),
-      );
-      if (_searching) {
-        children.add(const SizedBox(height: 8));
-        children.add(const LinearProgressIndicator(minHeight: 2));
-      }
-      if (_error != null) {
-        children.add(const SizedBox(height: 10));
-        children.add(
-          _SearchError(
-            message: _error!,
-            onRetry: () => _runSearch(query),
-            compact: true,
-          ),
-        );
-      }
-      const SizedBox(height: 10);
-      for (final track in _results) {
-        final selected =
-            widget.selected is ItunesMusicSelection &&
-            (widget.selected as ItunesMusicSelection).trackId == track.trackId;
-        children.add(
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _TrackTile(
-              track: track,
-              selected: selected,
-              onTap: () => _select(track.toSelection()),
-            ),
-          ),
-        );
-      }
-      children.add(
-        Padding(
-          padding: const EdgeInsets.only(top: 2),
-          child: Text(
-            tr(
-              'Previews de 30 s en streaming. No se descargan ni se incluyen en el vídeo. Resultados de iTunes Search API.',
-            ),
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
-              height: 1.35,
-            ),
-          ),
-        ),
-      );
-    }
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
-      children: children,
+      ),
     );
   }
 
-  List<Widget> _defaultOptions(ThemeData theme, ColorScheme colors) {
-    final selected = widget.selected.forCurrentPlatform;
+  List<Widget> _options(ThemeData theme, ColorScheme colors) {
+    final selected = widget.selected;
     final localSelected = selected is LocalMusicSelection ? selected : null;
     return [
-      if (selected is ItunesMusicSelection) ...[
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Text(
+          tr('Pistas de dominio público · CC0'),
+          style: theme.textTheme.labelLarge,
+        ),
+      ),
+      for (final track in BundledMusicSelection.library) ...[
         _SheetOption(
-          leading: _Artwork(
-            artworkUrl: selected.artworkUrl,
-            size: 44,
-            radius: 14,
-            placeholderIcon: Icons.music_note_rounded,
-          ),
-          title: selected.title,
-          subtitle: selected.artist,
-          selected: true,
-          badge: const MusicBadge.external(),
-          onTap: () => _select(selected),
+          leading: _previewButton(track),
+          title: track.displayTitle,
+          subtitle: '${tr(track.style)} · ${track.displaySubtitle}',
+          selected: selected.identityKey == track.identityKey,
+          onTap: () => _select(track),
         ),
         const SizedBox(height: 10),
       ],
@@ -503,31 +379,6 @@ class _WrappedMusicSheetState extends State<WrappedMusicSheet> {
           ],
         ),
       ),
-      if (_search != null) ...[
-        const SizedBox(height: 16),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              Icons.lightbulb_outline_rounded,
-              size: 17,
-              color: colors.onSurfaceVariant,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                tr(
-                  'Busca arriba para escuchar un preview de 30 s mientras ves la animación.',
-                ),
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  height: 1.4,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ],
     ];
   }
 }
@@ -626,347 +477,4 @@ class _SheetOption extends StatelessWidget {
       ),
     );
   }
-}
-
-class _TrackTile extends StatelessWidget {
-  const _TrackTile({
-    required this.track,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final ItunesTrack track;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Material(
-      color: selected
-          ? colors.primaryContainer.withValues(alpha: .55)
-          : colors.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(18),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: selected ? colors.primary : colors.outlineVariant,
-              width: selected ? 1.6 : 1,
-            ),
-          ),
-          child: Row(
-            children: [
-              _Artwork(
-                artworkUrl: track.artworkUrl,
-                size: 52,
-                radius: 12,
-                placeholderIcon: Icons.music_note_rounded,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      track.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      track.artist,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                selected
-                    ? Icons.check_circle_rounded
-                    : Icons.play_circle_outline_rounded,
-                size: 22,
-                color: selected ? colors.primary : colors.onSurfaceVariant,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Artwork extends StatelessWidget {
-  const _Artwork({
-    required this.artworkUrl,
-    required this.size,
-    required this.radius,
-    required this.placeholderIcon,
-  });
-
-  final String? artworkUrl;
-  final double size;
-  final double radius;
-  final IconData placeholderIcon;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final placeholder = Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: colors.primaryContainer,
-        borderRadius: BorderRadius.circular(radius),
-      ),
-      child: Icon(
-        placeholderIcon,
-        color: colors.onPrimaryContainer,
-        size: size * .48,
-      ),
-    );
-    final url = artworkUrl;
-    if (url == null || url.isEmpty) return placeholder;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
-      child: Image.network(
-        url,
-        width: size,
-        height: size,
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => placeholder,
-      ),
-    );
-  }
-}
-
-class _InfoMessage extends StatelessWidget {
-  const _InfoMessage({required this.icon, required this.text});
-
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 36, horizontal: 12),
-      child: Column(
-        children: [
-          Icon(icon, size: 34, color: colors.onSurfaceVariant),
-          const SizedBox(height: 12),
-          Text(
-            text,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-              height: 1.4,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SearchError extends StatelessWidget {
-  const _SearchError({
-    required this.message,
-    required this.onRetry,
-    this.compact = false,
-  });
-
-  final String message;
-  final VoidCallback onRetry;
-  final bool compact;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Container(
-      padding: EdgeInsets.all(compact ? 10 : 16),
-      decoration: BoxDecoration(
-        color: colors.errorContainer.withValues(alpha: .55),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.cloud_off_rounded, size: 18, color: colors.error),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  message,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    height: 1.4,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                TextButton(
-                  onPressed: onRetry,
-                  style: TextButton.styleFrom(
-                    visualDensity: VisualDensity.compact,
-                    padding: EdgeInsets.zero,
-                    minimumSize: const Size(0, 30),
-                  ),
-                  child: Text(tr('Reintentar')),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Short guide shown after exporting a Wrapped that references an iTunes
-/// preview, explaining how to add the chosen song inside Instagram or TikTok.
-Future<void> showItunesMusicGuide(
-  BuildContext context,
-  ItunesMusicSelection selection,
-) {
-  final theme = Theme.of(context);
-  final colors = theme.colorScheme;
-  Widget step(int number, String text) => Padding(
-    padding: const EdgeInsets.only(bottom: 10),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 22,
-          height: 22,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: colors.primaryContainer,
-            shape: BoxShape.circle,
-          ),
-          child: Text(
-            '$number',
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w800,
-              color: colors.onPrimaryContainer,
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            text,
-            style: theme.textTheme.bodySmall?.copyWith(height: 1.4),
-          ),
-        ),
-      ],
-    ),
-  );
-  return showDialog<void>(
-    context: context,
-    builder: (context) => AlertDialog(
-      titlePadding: const EdgeInsets.fromLTRB(24, 20, 24, 8),
-      title: Text(
-        tr('Añade la canción en Instagram o TikTok'),
-        style: theme.textTheme.titleMedium?.copyWith(
-          fontWeight: FontWeight.w800,
-        ),
-      ),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: colors.primaryContainer.withValues(alpha: .5),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(
-                children: [
-                  _Artwork(
-                    artworkUrl: selection.artworkUrl,
-                    size: 42,
-                    radius: 10,
-                    placeholderIcon: Icons.music_note_rounded,
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          selection.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          selection.artist,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: colors.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              tr(
-                'El vídeo se ha exportado sin música. Para usar esta canción al publicarlo:',
-              ),
-              style: theme.textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 12),
-            step(1, tr('Abre Instagram o TikTok y elige el vídeo exportado.')),
-            step(
-              2,
-              tr('En el paso de edición, pulsa «Música» o «Añadir sonido».'),
-            ),
-            step(
-              3,
-              tr('Busca «{0}» de {1} y selecciónala.', [
-                selection.title,
-                selection.artist,
-              ]),
-            ),
-            step(4, tr('Publica el vídeo con la canción de fondo.')),
-          ],
-        ),
-      ),
-      actions: [
-        FilledButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: Text(tr('Entendido')),
-        ),
-      ],
-    ),
-  );
 }

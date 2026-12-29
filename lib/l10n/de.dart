@@ -13,16 +13,14 @@ const deMessages = <String, String>{
       "Mit deiner Zustimmung erkennt Tripply Reisen in deiner Galerie. Du kannst sie auch manuell hinzufügen.",
   "No guardamos tus fotos, viajes ni vídeos en servidores de Tripply.":
       "Wir speichern deine Fotos, Reisen und Videos nicht auf Tripply-Servern.",
-  "El análisis es local. Tu teléfono puede usar Internet para identificar lugares.":
-      "Die Analyse läuft auf deinem Gerät. Dein Smartphone kann Orte online ermitteln.",
+  "El análisis es local. Para identificar destinos, el sistema puede enviar coordenadas y nombres de álbumes por Internet.":
+      "Die Analyse erfolgt auf deinem Gerät. Zur Bestimmung der Reiseziele kann das System Koordinaten und Albumnamen über das Internet senden.",
   "Elige tu Wrapped": "Wähle dein Wrapped",
   "Selecciona el año, revisa tus viajes y guarda tus destinos. Después podrás ver tu recorrido animado y exportarlo como vídeo para compartirlo. Si quieres verlo antes, prueba un Wrapped de ejemplo sin dar permisos.":
       "Wähle ein Jahr, prüfe deine Reisen und speichere deine Ziele. Sieh dir die animierte Route an und exportiere sie als Video. Ein Beispiel-Wrapped kannst du ohne Berechtigungen ansehen.",
   "Tus recuerdos se quedan contigo": "Deine Erinnerungen bleiben bei dir",
   "Tus fotos, viajes y vídeos se guardan en tu dispositivo. Los anuncios utilizan servicios externos.":
       "Deine Fotos, Reisen und Videos bleiben auf deinem Gerät. Die Werbung nutzt externe Dienste.",
-  "Tus fotos, viajes y vídeos se guardan en tu dispositivo. La búsqueda de música y los anuncios utilizan servicios externos.":
-      "Deine Fotos, Reisen und Videos bleiben auf deinem Gerät. Die Musiksuche und die Werbung nutzen externe Dienste.",
   "Omitir": "Überspringen",
   "Ver un Wrapped de ejemplo": "Beispiel-Wrapped ansehen",
   "Anterior": "Zurück",
@@ -93,8 +91,9 @@ const deMessages = <String, String>{
   "Revisando álbumes: {0} de {1}": "Alben werden geprüft: {0} von {1}",
   "Detectar viajes": "Reisen erkennen",
   "A partir de tu galería": "Aus deiner Galerie",
-  "Tus fotos y viajes se analizan y guardan solo en tu dispositivo. Para identificar destinos, el teléfono puede consultar nombres de lugares por Internet.":
-      "Deine Fotos und Reisen werden auf deinem Gerät verarbeitet und gespeichert. Dein Smartphone kann Ortsnamen online nachschlagen, um Ziele zu erkennen.",
+  "Tripply lee las fechas, el GPS y los álbumes de las fotos que autorices para detectar viajes. El servicio de ubicación del sistema puede recibir por Internet coordenadas y nombres de álbumes para identificar destinos. Tripply no sube tus fotos a servidores propios.":
+      "Tripply liest die Aufnahmedaten, GPS-Koordinaten und Alben der freigegebenen Fotos, um Reisen zu erkennen. Der Standortdienst des Systems kann Koordinaten und Albumnamen über das Internet empfangen, um Reiseziele zu bestimmen. Tripply lädt deine Fotos nicht auf eigene Server hoch.",
+  "Analizar fotos": "Fotos analysieren",
   "Acceder a la galería": "Galerie öffnen",
   "Volver a analizar": "Erneut analysieren",
   "Progreso del análisis": "Analysefortschritt",
@@ -184,8 +183,8 @@ const deMessages = <String, String>{
       "{0} unsichere Standorte werden bei Route und Statistik ignoriert. Deine Fotos bleiben erhalten.",
   "Guardando…": "Wird gespeichert…",
   "Guardar viaje": "Reise speichern",
-  "Cronología importada. Se relacionará con las fotos de la galería.":
-      "Zeitachse importiert. Sie wird mit den Galeriefotos abgeglichen.",
+  "Cronología importada.":
+      "Zeitachse importiert.",
   "No se pudo importar la Cronología. Comprueba que el archivo sea válido.":
       "Zeitachse konnte nicht importiert werden. Prüfe die Datei.",
   "¿Quitar la Cronología?": "Zeitachse entfernen?",
@@ -360,8 +359,6 @@ const deMessages = <String, String>{
       "Ausgewählter Song konnte nicht kopiert werden.",
   "La exportación de vídeo está disponible en Android e iOS.":
       "Videoexport ist auf Android und iOS verfügbar.",
-  "Vídeo MP4 guardado. Añade la canción en Instagram o TikTok al publicarlo.":
-      "MP4 gespeichert. Füge beim Posten auf Instagram oder TikTok den Song hinzu.",
   "Vídeo guardado sin música: no se pudo leer el archivo de audio.":
       "Video ohne Musik gespeichert: Audiodatei konnte nicht gelesen werden.",
   "Vídeo exportado. Puedes compartirlo o guardarlo en la galería.":
@@ -380,6 +377,7 @@ const deMessages = <String, String>{
       "Animation konnte nicht vorbereitet werden.",
   "Cargando preview…": "Vorschau wird geladen…",
   "No se pudo reproducir el preview": "Vorschau konnte nicht abgespielt werden",
+  "No se pudo reproducir la canción.": "Der Titel konnte nicht abgespielt werden.",
   "MÚSICA DE FONDO": "HINTERGRUNDMUSIK",
   "Volver al tutorial": "Zurück zur Anleitung",
   "Vista previa idéntica al MP4 · {0} · {1} · {2} {3}":
@@ -387,8 +385,6 @@ const deMessages = <String, String>{
   "Preparando la canción…": "Song wird vorbereitet…",
   "Exportando MP4 · {0} %": "MP4-Export · {0} %",
   "Con música · {0}": "Mit Musik · {0}",
-  "Sin música · se añade en Instagram/TikTok":
-      "Ohne Musik · auf Instagram/TikTok hinzufügen",
   "Cancelando…": "Wird abgebrochen…",
   "Compartir vídeo": "Video teilen",
   "Guardando en la galería…": "Wird in der Galerie gespeichert…",
@@ -408,23 +404,12 @@ const deMessages = <String, String>{
   "Reproducir": "Abspielen",
   "Al compartir en redes, la plataforma puede silenciar el vídeo por derechos de autor.":
       "Soziale Netzwerke können das Video aus Urheberrechtsgründen stummschalten.",
-  "El vídeo se exporta sin música. Añádela en Instagram o TikTok al publicarlo.":
-      "Das Video wird ohne Musik exportiert. Füge sie beim Posten auf Instagram oder TikTok hinzu.",
-  "No se pudo buscar la canción. Inténtalo de nuevo.":
-      "Song konnte nicht gesucht werden. Versuche es erneut.",
   "Música de fondo": "Hintergrundmusik",
-  "Elige qué suena en tu Wrapped o añade una canción al publicarlo.":
-      "Wähle Musik für dein Wrapped oder füge beim Posten einen Song hinzu.",
-  "Busca una canción o artista": "Song oder Künstler suchen",
-  "Borrar búsqueda": "Suche löschen",
-  "Escribe al menos 2 letras para buscar canciones.":
-      "Gib mindestens 2 Buchstaben ein, um Songs zu suchen.",
-  "Buscando canciones…": "Songs werden gesucht…",
-  "No se encontraron canciones para «{0}». Prueba con otro título o artista.":
-      "Keine Songs für „{0}“ gefunden. Probiere einen anderen Titel oder Künstler.",
-  "Resultados": "Ergebnisse",
-  "Previews de 30 s en streaming. No se descargan ni se incluyen en el vídeo. Resultados de iTunes Search API.":
-      "30-Sekunden-Vorschau über iTunes Search API. Die Auszüge werden weder heruntergeladen noch ins Video übernommen.",
+  "Acústica": "Akustisch",
+  "Orquestal": "Orchestral",
+  "Escucha una pista y toca su título para elegirla.":
+      "Höre dir einen Titel an und tippe auf seinen Namen, um ihn auszuwählen.",
+  "Pistas de dominio público · CC0": "Gemeinfreie Musik · CC0",
   "Sin música": "Ohne Musik",
   "El vídeo se exporta sin pista de audio.":
       "Das Video wird ohne Tonspur exportiert.",
@@ -435,20 +420,6 @@ const deMessages = <String, String>{
       "Datei in die App kopiert · wird ins Video übernommen.",
   "Elegir": "Auswählen",
   "Cambiar": "Ändern",
-  "Busca arriba para escuchar un preview de 30 s mientras ves la animación.":
-      "Suche oben, um zur Animation eine 30-Sekunden-Vorschau zu hören.",
-  "Añade la canción en Instagram o TikTok":
-      "Song auf Instagram oder TikTok hinzufügen",
-  "El vídeo se ha exportado sin música. Para usar esta canción al publicarlo:":
-      "Das Video wurde ohne Musik exportiert. So fügst du den Song beim Posten hinzu:",
-  "Abre Instagram o TikTok y elige el vídeo exportado.":
-      "Öffne Instagram oder TikTok und wähle das exportierte Video.",
-  "En el paso de edición, pulsa «Música» o «Añadir sonido».":
-      "Tippe beim Bearbeiten auf „Musik“ oder „Sound hinzufügen“.",
-  "Busca «{0}» de {1} y selecciónala.":
-      "Suche „{0}“ von {1} und wähle den Song aus.",
-  "Publica el vídeo con la canción de fondo.":
-      "Poste das Video mit dem Song als Hintergrundmusik.",
   "Elige dónde publicarlo o usa el menú del teléfono.":
       "Wähle eine Plattform oder nutze das Teilen-Menü deines Smartphones.",
   "Abrir Instagram para compartir el vídeo": "Instagram zum Teilen öffnen",
@@ -493,13 +464,6 @@ const deMessages = <String, String>{
   "Frecuencia no válida": "Ungültige Abtastrate",
   "Canales no válidos": "Ungültige Kanäle",
   "El audio no contiene muestras.": "Audio enthält keine Samples.",
-  "La búsqueda tardó demasiado. Comprueba tu conexión.":
-      "Zeitüberschreitung bei der Suche. Prüfe deine Verbindung.",
-  "No se pudo conectar con la búsqueda de canciones.":
-      "Verbindung zur Musiksuche fehlgeschlagen.",
-  "La búsqueda no está disponible ahora mismo ({0}).":
-      "Suche derzeit nicht verfügbar ({0}).",
-  "La respuesta de la búsqueda no es válida.": "Ungültige Suchantwort.",
   "No se pudo leer el archivo de audio.":
       "Audiodatei konnte nicht gelesen werden.",
   "La lectura de audio no está disponible en este dispositivo.":
@@ -510,7 +474,6 @@ const deMessages = <String, String>{
       "Audiodekodierung lieferte unvollständige Daten.",
   "El formato de audio no es compatible.": "Nicht unterstütztes Audioformat.",
   "Queda en el vídeo": "Im Video enthalten",
-  "Se añade en Instagram/TikTok": "Auf Instagram/TikTok hinzufügen",
   "Vídeo en silencio": "Stummes Video",
   "Archivo de tu dispositivo": "Datei von deinem Gerät",
   "El Wrapped necesita al menos un viaje confirmado.":
@@ -687,10 +650,9 @@ const deMessages = <String, String>{
   "Comprar y crear Wrapped": "Kaufen und Wrapped erstellen",
   "Mira un anuncio para crear este Wrapped con marca de agua.":
       "Sieh dir eine Anzeige an, um dieses Wrapped mit Wasserzeichen zu erstellen.",
-  "No hay anuncios disponibles. Puedes crear este Wrapped con marca de agua.":
-      "Keine Anzeigen verfügbar. Du kannst dieses Wrapped mit Wasserzeichen erstellen.",
+  "No hay anuncios disponibles en este momento.":
+      "Derzeit sind keine Anzeigen verfügbar.",
   "Ver anuncio": "Anzeige ansehen",
-  "Crear con marca de agua": "Mit Wasserzeichen erstellen",
   "El anuncio se cerró antes de obtener la recompensa. Puedes volver a intentarlo.":
       "Die Anzeige wurde geschlossen, bevor du die Belohnung erhalten hast. Du kannst es erneut versuchen.",
   "Perfil": "Profil",

@@ -5,11 +5,13 @@ import 'package:just_audio/just_audio.dart';
 /// Small abstraction over the preview player so the animation page can keep
 /// working silently when audio playback is unavailable.
 abstract interface class MusicPreviewPlayer {
-  Future<void> loadUrl(String url);
+  Future<void> loadAsset(String assetPath);
 
   Future<void> loadFile(String path);
 
   Future<void> playFrom(Duration position);
+
+  Future<void> resume();
 
   Future<void> pause();
 
@@ -18,8 +20,7 @@ abstract interface class MusicPreviewPlayer {
   Future<void> dispose();
 }
 
-/// Streams commercial previews from a remote URL (without caching) and plays
-/// local files through just_audio.
+/// Plays packaged tracks and local files through just_audio.
 class JustAudioPreviewPlayer implements MusicPreviewPlayer {
   AudioPlayer? _player;
 
@@ -32,10 +33,10 @@ class JustAudioPreviewPlayer implements MusicPreviewPlayer {
   }
 
   @override
-  Future<void> loadUrl(String url) async {
+  Future<void> loadAsset(String assetPath) async {
     final player = _ensurePlayer();
     await player.setLoopMode(LoopMode.one);
-    await player.setUrl(url);
+    await player.setAsset(assetPath);
   }
 
   @override
@@ -56,6 +57,13 @@ class JustAudioPreviewPlayer implements MusicPreviewPlayer {
       );
     }
     await player.seek(target);
+    await resume();
+  }
+
+  @override
+  Future<void> resume() async {
+    final player = _player;
+    if (player == null) return;
     unawaited(player.play().catchError((_) {}));
   }
 

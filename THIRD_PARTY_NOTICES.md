@@ -14,8 +14,7 @@ abierto** (`showLicensePage`), and in the app's licence registry.
 | [photo_manager](https://pub.dev/packages/photo_manager) | Access to the device photo library | Apache-2.0 (and MIT where applicable) |
 | [google_mobile_ads](https://pub.dev/packages/google_mobile_ads) | AdMob banner and rewarded ads | Apache-2.0 (plugin); Google Mobile Ads SDK terms and Google APIs terms |
 | [in_app_purchase](https://pub.dev/packages/in_app_purchase) and store packages | Google Play Billing and StoreKit 2 | BSD-3-Clause (Flutter packages); store terms |
-| [just_audio](https://pub.dev/packages/just_audio) | Music preview playback | Apache-2.0 |
-| [http](https://pub.dev/packages/http) | iTunes Search API requests | BSD-3-Clause |
+| [just_audio](https://pub.dev/packages/just_audio) | Local music playback | Apache-2.0 |
 | [geocoding](https://pub.dev/packages/geocoding) | OS place name resolution | MIT |
 | [shared_preferences](https://pub.dev/packages/shared_preferences), [path_provider](https://pub.dev/packages/path_provider), [file_picker](https://pub.dev/packages/file_picker), [share_plus](https://pub.dev/packages/share_plus), [url_launcher](https://pub.dev/packages/url_launcher) | Local storage, file picking, sharing and opening links | BSD-3-Clause |
 | [flutter_quick_video_encoder](third_party/flutter_quick_video_encoder) (local copy) | MP4 H.264 encoding from RGBA frames | The Unlicense (public domain; see `third_party/flutter_quick_video_encoder/LICENSE`) |
@@ -37,13 +36,28 @@ website under the [SIL Open Font License 1.1](https://openfontlicense.org):
 - The offline place catalogue in `assets/maps/places.json` is derived from
   Natural Earth populated places (public domain).
 
+## Music
+
+The following recordings are distributed as Freesound's high-quality MP3
+versions under the [CC0 1.0 Public Domain Dedication](https://creativecommons.org/publicdomain/zero/1.0/).
+
+| Asset | Title and source | Creator |
+| --- | --- | --- |
+| `assets/music/cool-happy-instrumental.mp3` | [Cool Happy Instrumental](https://freesound.org/people/Seth_Makes_Sounds/sounds/685123/) | Seth_Makes_Sounds |
+| `assets/music/a-ukulele-tune.mp3` | [A Ukulele Tune](https://freesound.org/people/shaunhillyard/sounds/830500/) | shaunhillyard |
+| `assets/music/finis.mp3` | [Finis](https://freesound.org/people/Vrymaa/sounds/722396/) | Vrymaa |
+| `assets/music/rock-song.mp3` | [Rock Song Short 32](https://freesound.org/people/bainmack/sounds/693602/) | bainmack |
+| `assets/music/lil-dance.mp3` | [Lil Dance Instrumental](https://freesound.org/people/Seth_Makes_Sounds/sounds/689128/) | Seth_Makes_Sounds |
+| `assets/music/acid-jazz.mp3` | [Acid Jazz Loop](https://freesound.org/people/gulyas25/sounds/233699/) | gulyas25 |
+| `assets/music/lofi-piano.mp3` | [Lofi Piano Loop With Vibes](https://freesound.org/people/holizna/sounds/629172/) | holizna |
+| `assets/music/calming-piano.mp3` | [Calming Piano Loop](https://freesound.org/people/Seth_Makes_Sounds/sounds/679738/) | Seth_Makes_Sounds |
+| `assets/music/orchestral-waltz.mp3` | [Orchestral Waltz](https://freesound.org/people/dominictreis/sounds/543446/) | dominictreis |
+
 ## Third-party services
 
 - **Google AdMob / Google Mobile Ads SDK** — advertising. Google's terms:
   https://developers.google.com/admob/terms and
   https://policies.google.com/technologies/partner-sites.
-- **Apple iTunes Search API** — music search and 30-second streaming previews.
-  https://www.apple.com/legal/internet-services/itunes/
 - **Apple App Store / StoreKit** and **Google Play / Google Play Billing** —
   in-app purchase processing and purchase restoration.
 - **Apple Maps / Google geocoding** (through the operating-system geocoder) —
@@ -57,4 +71,4 @@ website under the [SIL Open Font License 1.1](https://openfontlicense.org):
 - App icon, Tripply artwork and Pibardos Labs logo: © 2026 Pibardos Labs.
 - UI icons: Material Icons (Apache-2.0) via Flutter.
 
-Last updated: 27 December 2026.
+Last updated: 28 December 2026.

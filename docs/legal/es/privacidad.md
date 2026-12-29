@@ -18,20 +18,22 @@ Tripply está pensada para usuarios a partir de **14 años**. No está dirigida 
 - **Tus fotos, viajes y vídeos se procesan en tu dispositivo.** No los subimos a servidores propios ni los vendemos.
 - **No tenemos servidores propios** que almacenen tus fotografías, tus viajes o tus Wrappeds.
 - **La app muestra anuncios de Google AdMob** y ofrece una **compra única** para quitar la marca de agua. Estos servicios implican el tratamiento de ciertos datos por parte de Google o de Apple, que se explican más abajo.
-- Algunas funciones consultan servicios del sistema operativo o de terceros (geocodificación, búsqueda de música en Android y tiendas de aplicaciones). Esas consultas se describen en el apartado 3.
+- Algunas funciones consultan servicios del sistema operativo o de terceros (geocodificación y tiendas de aplicaciones). Esas consultas se describen en el apartado 3.
 
 ## 3. Datos que se tratan
 
 ### 3.1. Fotos, vídeos y metadatos de la galería
 
-Si concedes permiso de acceso a tu galería, Tripply lee en tu dispositivo las fotografías y los vídeos a los que autorizas el acceso, junto con sus metadatos (fecha, ubicación GPS si existe, álbumes y otra información asociada). Los usamos solo para:
+Cuando autorizas el acceso a la galería, Tripply lee en tu dispositivo las fotos que hayas permitido, sus fechas, la ubicación GPS si existe y los álbumes a los que pertenecen. Los vídeos que añades a la animación se seleccionan individualmente. Usamos estos datos para:
 
 - detectar posibles viajes y proponerte destinos;
 - mostrar miniaturas y elegir fotos de portada;
 - generar tu Wrapped y el vídeo animado;
 - guardar el vídeo en tu galería cuando tú lo pidas.
 
-Todo este tratamiento se realiza **en tu dispositivo**. No enviamos tus fotos ni tus viajes a Pibardos Labs ni a servidores propios. Si no concedes acceso a la galería, puedes usar la app introduciendo viajes manualmente.
+Antes de solicitar acceso para detectar viajes, te explicamos qué datos puede recibir el servicio de geocodificación del sistema. Si importas una Cronología de Google Maps o la compartes con Tripply, te pedimos que confirmes el análisis de las fotos. Puedes conservar la Cronología sin iniciar ese análisis o añadir viajes manualmente.
+
+Tripply procesa las fotos y genera los vídeos **en tu dispositivo**. No enviamos tus imágenes ni tu historial de viajes a servidores de Pibardos Labs. Las consultas de lugares se explican en el apartado 3.3.
 
 ### 3.2. Viajes, Wrappeds, ajustes y datos guardados en el dispositivo
 
@@ -43,15 +45,17 @@ Estos datos permanecen en tu dispositivo hasta que los eliminas dentro de la app
 
 ### 3.3. Ubicación y nombres de lugares
 
-Tripply **no solicita permiso para acceder a la ubicación del dispositivo**. La ubicación de las fotos procede de los metadatos de las propias imágenes y del archivo de Cronología que importes.
+Tripply **no solicita la ubicación actual de tu teléfono**. En Android puede pedir permiso para leer la ubicación original que se guardó en tus fotos. También puede usar ubicaciones de la Cronología que importes.
 
-Para mostrar nombres de ciudades o países, la app puede usar el **geocodificador del sistema operativo** (servicios de Apple en iOS o de Google en Android, según el dispositivo y la versión del sistema). En ese caso, las coordenadas o los textos de búsqueda pueden enviarse al proveedor del servicio para resolver el nombre del lugar. Si el geocodificador no está disponible o no hay conexión, la app usa un catálogo local de lugares incluido en la aplicación.
+Para identificar destinos, Tripply puede consultar el **geocodificador del sistema operativo**. Según el dispositivo, el proveedor puede ser Google en Android o Apple en iOS. El servicio puede recibir por Internet las coordenadas de las fotos, que pueden ser precisas, y los nombres de lugares extraídos de los títulos de tus álbumes. Si escribes una localidad para un viaje o para tu ubicación habitual, el servicio también puede recibir ese texto para buscar sus coordenadas.
 
-### 3.4. Búsqueda de música y audio
+Estas consultas sirven para identificar lugares. Tripply no envía al geocodificador las fotos, los vídeos ni el archivo de Cronología. El proveedor trata las consultas según sus propias condiciones. Para los viajes asociados a la Cronología, Tripply utiliza un catálogo local para identificar destinos cuando está disponible.
+
+### 3.4. Música y audio
 
 En la función de música de fondo:
 
-- En Android, si buscas una canción, el texto de búsqueda se envía a la **iTunes Search API de Apple** para obtener resultados. Apple puede recibir tu dirección IP y los datos técnicos de la petición conforme a su política de privacidad. Los fragmentos de 30 segundos se reproducen en streaming desde los servidores de Apple y no se descargan ni se incrustan en tu vídeo.
+- Las pistas de dominio público incluidas en Tripply se reproducen y se incorporan al vídeo en tu dispositivo.
 - En iOS y Android, si eliges un archivo de audio de tu dispositivo, se copia únicamente al espacio de la app y se usa para generar la pista de audio del vídeo localmente. No lo enviamos a ningún servidor.
 
 ### 3.5. Anuncios (Google AdMob)
@@ -100,7 +104,7 @@ Tratamos los datos conforme al Reglamento General de Protección de Datos (RGPD)
 Compartimos datos únicamente con los proveedores necesarios para el funcionamiento de la app y de la web:
 
 - **Google** (AdMob, Google Play y, en su caso, geocodificación del sistema Android): publicidad, medición, prevención del fraude, pagos y nombres de lugares.
-- **Apple** (App Store, StoreKit, iTunes Search API y geocodificación del sistema iOS): pagos, búsqueda y reproducción de música en Android y nombres de lugares.
+- **Apple** (App Store, StoreKit y geocodificación del sistema iOS): pagos y nombres de lugares.
 - **GitHub, Inc.**: alojamiento del sitio web y del repositorio.
 - **Aplicaciones de terceros que tú elijas** (Instagram, TikTok, WhatsApp u otras): solo cuando compartes un vídeo mediante el selector del sistema o la app correspondiente. El tratamiento posterior se rige por la política de esa aplicación.
 - **Autoridades públicas**: cuando exista una obligación legal.

@@ -46,7 +46,6 @@ dependencies:
   path_provider: ^2.1.6
   file_picker: ^13.6.3
   just_audio: ^0.10.6
-  http: ^1.7.0
   google_mobile_ads: ^9.3.0
   in_app_purchase: ^3.3.2
   in_app_purchase_android: ^0.5.5
@@ -83,6 +82,7 @@ flutter:
     - ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-60x60@3x.png
     - assets/maps/land.geojson
     - assets/maps/places.json
+    - assets/music/
 
   fonts:
     - family: PlusJakartaSans

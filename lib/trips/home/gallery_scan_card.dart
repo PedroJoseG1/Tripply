@@ -5,6 +5,10 @@ import '../../theme/tripply_motion.dart';
 import '../gallery_service.dart';
 import '../../l10n/tripply_strings.dart';
 
+String get galleryPrivacyNotice => tr(
+  'Tripply lee las fechas, el GPS y los álbumes de las fotos que autorices para detectar viajes. El servicio de ubicación del sistema puede recibir por Internet coordenadas y nombres de álbumes para identificar destinos. Tripply no sube tus fotos a servidores propios.',
+);
+
 class GalleryScanCard extends StatelessWidget {
   const GalleryScanCard({
     super.key,
@@ -81,9 +85,7 @@ class GalleryScanCard extends StatelessWidget {
               ),
               const SizedBox(height: 12),
               Text(
-                tr(
-                  'Tus fotos y viajes se analizan y guardan solo en tu dispositivo. Para identificar destinos, el teléfono puede consultar nombres de lugares por Internet.',
-                ),
+                galleryPrivacyNotice,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: colors.onSurfaceVariant,
                   height: 1.45,

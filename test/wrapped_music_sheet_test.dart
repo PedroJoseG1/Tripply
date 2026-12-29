@@ -1,176 +1,112 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:tripply/theme/tripply_theme.dart';
 import 'package:tripply/wrapped/animation/wrapped_music_sheet.dart';
-import 'package:tripply/wrapped/music/itunes_music_search.dart';
+import 'package:tripply/wrapped/music/music_preview_player.dart';
 import 'package:tripply/wrapped/music/music_selection.dart';
 
-class _FakeSearch implements MusicSearchService {
-  _FakeSearch(this.tracks);
-
-  final List<ItunesTrack> tracks;
-  final terms = <String>[];
+class _PreviewPlayer extends JustAudioPreviewPlayer {
+  final calls = <String>[];
 
   @override
-  Future<List<ItunesTrack>> search(String term) async {
-    terms.add(term);
-    return tracks;
+  Future<void> loadAsset(String assetPath) async {
+    calls.add(assetPath);
+  }
+
+  @override
+  Future<void> playFrom(Duration position) async {
+    calls.add('play');
+  }
+
+  @override
+  Future<void> pause() async {
+    calls.add('pause');
+  }
+
+  @override
+  Future<void> resume() async {
+    calls.add('resume');
+  }
+
+  @override
+  Future<void> stop() async {
+    calls.add('stop');
   }
 }
 
 void main() {
-  testWidgets('iOS offers local audio and silence for an old iTunes choice', (
+  testWidgets('Listening, switching and closing do not select a track', (
     tester,
   ) async {
-    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
-    addTearDown(() => debugDefaultTargetPlatformOverride = null);
-    const oldChoice = ItunesMusicSelection(
-      trackId: 1,
-      title: 'Old choice',
-      artist: 'Artist',
-      previewUrl: 'https://example.com/preview',
-    );
-    expect(
-      MusicSelection.decode(oldChoice.encode()).forCurrentPlatform,
-      isA<NoMusicSelection>(),
-    );
+    final player = _PreviewPlayer();
+    final first = BundledMusicSelection.library.first;
+    final second = BundledMusicSelection.library[1];
+    MusicSelection? choice = first;
     await tester.pumpWidget(
       MaterialApp(
-        home: Scaffold(
-          body: WrappedMusicSheet(
-            selected: oldChoice,
-            search: _FakeSearch(const []),
-            onPickLocalFile: () async => null,
-          ),
-        ),
-      ),
-    );
-    expect(find.byType(TextField), findsNothing);
-    expect(find.text(oldChoice.title), findsNothing);
-    expect(find.textContaining('Busca arriba'), findsNothing);
-    expect(find.text('Sin música'), findsOneWidget);
-    expect(find.text('Elegir canción de mi dispositivo'), findsOneWidget);
-    expect(find.text(MusicBadges.exported), findsOneWidget);
-  });
-
-  testWidgets('Sheet shows silent, local and rights badges', (tester) async {
-    final search = _FakeSearch(const []);
-    MusicSelection? picked;
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: TripplyTheme.light,
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
               onPressed: () async {
-                picked = await showModalBottomSheet<MusicSelection>(
+                choice = await showModalBottomSheet<MusicSelection>(
                   context: context,
                   isScrollControlled: true,
-                  useSafeArea: true,
                   builder: (_) => WrappedMusicSheet(
-                    selected: MusicSelection.none,
-                    search: search,
+                    selected: first,
+                    previewPlayer: player,
                     onPickLocalFile: () async => null,
                   ),
                 );
               },
-              child: const Text('abrir'),
+              child: const Text('Abrir'),
             ),
           ),
         ),
       ),
     );
-    await tester.tap(find.text('abrir'));
+    await tester.tap(find.text('Abrir'));
     await tester.pumpAndSettle();
-
-    expect(find.text('Sin música'), findsOneWidget);
-    expect(find.text('Elegir canción de mi dispositivo'), findsOneWidget);
-    expect(find.text(MusicBadges.exported), findsOneWidget);
-    expect(find.textContaining('derechos de autor'), findsOneWidget);
-    expect(find.textContaining('Busca arriba'), findsOneWidget);
-
-    await tester.tap(find.text('Sin música'));
+    for (final track in [first, first, first, second]) {
+      await tester.tap(find.byKey(ValueKey('preview-${track.id}')));
+      await tester.pumpAndSettle();
+      expect(find.byType(WrappedMusicSheet), findsOneWidget);
+    }
+    await tester.tap(find.byTooltip('Cerrar'));
     await tester.pumpAndSettle();
-    expect(picked, isA<NoMusicSelection>());
-    expect(find.byType(WrappedMusicSheet), findsNothing);
+    expect(choice, isNull);
+    expect(player.calls, [
+      'pause',
+      first.assetPath,
+      'play',
+      'pause',
+      'resume',
+      'pause',
+      second.assetPath,
+      'play',
+      'stop',
+    ]);
   });
 
-  testWidgets(
-    'Search debounces, shows results and selects an iTunes reference',
-    (tester) async {
-      final search = _FakeSearch(const [
-        ItunesTrack(
-          trackId: 99,
-          title: 'La Nena',
-          artist: 'Rosalía',
-          previewUrl: 'https://audio.example/preview.m4a',
-          artworkUrl: '',
-          collectionName: 'Álbum',
-        ),
-      ]);
-      MusicSelection? picked;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: TripplyTheme.light,
-          home: Scaffold(
-            body: Builder(
-              builder: (context) => TextButton(
-                onPressed: () async {
-                  picked = await showModalBottomSheet<MusicSelection>(
-                    context: context,
-                    isScrollControlled: true,
-                    useSafeArea: true,
-                    builder: (_) => WrappedMusicSheet(
-                      selected: MusicSelection.none,
-                      search: search,
-                      onPickLocalFile: () async => null,
-                    ),
-                  );
-                },
-                child: const Text('abrir'),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.text('abrir'));
-      await tester.pumpAndSettle();
-
-      await tester.enterText(find.byType(TextField), 'ros');
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.enterText(find.byType(TextField), 'rosalía');
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(search.terms, isEmpty);
-      await tester.pump(const Duration(milliseconds: 200));
-      await tester.pumpAndSettle();
-
-      expect(search.terms, ['rosalía']);
-      expect(find.text('La Nena'), findsOneWidget);
-      expect(find.text('Rosalía'), findsOneWidget);
-      expect(find.text(MusicBadges.external), findsOneWidget);
-      expect(find.textContaining('iTunes Search API'), findsOneWidget);
-
-      await tester.tap(find.text('La Nena'));
-      await tester.pumpAndSettle();
-      expect(picked, isA<ItunesMusicSelection>());
-      final selection = picked! as ItunesMusicSelection;
-      expect(selection.trackId, 99);
-      expect(selection.title, 'La Nena');
-      expect(selection.artist, 'Rosalía');
-      expect(selection.previewUrl, 'https://audio.example/preview.m4a');
-      expect(selection.exportable, isFalse);
-    },
-  );
-
-  testWidgets('Local file option returns an exportable selection', (
+  testWidgets('Every bundled track is present in the asset bundle', (
     tester,
   ) async {
-    final search = _FakeSearch(const []);
+    expect(BundledMusicSelection.library, isNotEmpty);
+    for (final track in BundledMusicSelection.library) {
+      final audio = await rootBundle.load(track.assetPath);
+      expect(audio.lengthInBytes, greaterThan(0));
+    }
+  });
+
+  testWidgets('The picker offers packaged tracks, silence and a device file', (
+    tester,
+  ) async {
     MusicSelection? picked;
+    const local = LocalMusicSelection(
+      path: '/audio.mp3',
+      fileName: 'audio.mp3',
+    );
     await tester.pumpWidget(
       MaterialApp(
-        theme: TripplyTheme.light,
         home: Scaffold(
           body: Builder(
             builder: (context) => TextButton(
@@ -178,31 +114,34 @@ void main() {
                 picked = await showModalBottomSheet<MusicSelection>(
                   context: context,
                   isScrollControlled: true,
-                  useSafeArea: true,
                   builder: (_) => WrappedMusicSheet(
-                    selected: MusicSelection.none,
-                    search: search,
-                    onPickLocalFile: () async => const LocalMusicSelection(
-                      path: '/sandbox/wrapped_music/local_1.mp3',
-                      fileName: 'mi canción.mp3',
-                    ),
+                    selected: picked ?? MusicSelection.none,
+                    onPickLocalFile: () async => local,
                   ),
                 );
               },
-              child: const Text('abrir'),
+              child: const Text('Abrir'),
             ),
           ),
         ),
       ),
     );
-    await tester.tap(find.text('abrir'));
-    await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Elegir canción de mi dispositivo'));
-    await tester.pumpAndSettle();
-    expect(picked, isA<LocalMusicSelection>());
-    final selection = picked! as LocalMusicSelection;
-    expect(selection.exportable, isTrue);
-    expect(selection.fileName, 'mi canción.mp3');
+    Future<void> choose(String title) async {
+      await tester.tap(find.text('Abrir'));
+      await tester.pumpAndSettle();
+      expect(find.byType(TextField), findsNothing);
+      await tester.scrollUntilVisible(find.text(title), 160);
+      await tester.tap(find.text(title));
+      await tester.pumpAndSettle();
+    }
+
+    final track = BundledMusicSelection.library.first;
+    await choose(track.displayTitle);
+    expect(picked, same(track));
+    await choose('Elegir canción de mi dispositivo');
+    expect(picked, same(local));
+    await choose('Sin música');
+    expect(picked, isA<NoMusicSelection>());
   });
 }

@@ -18,7 +18,7 @@ Tripply lets you:
 - import Google Maps Timeline files and associate them with your memories;
 - create and save annual Wrappeds with animated routes, photos and statistics;
 - export videos in different formats to save or share;
-- add background music from files on your device on iOS and Android, and listen to iTunes previews on Android;
+- add background music from the tracks included in Tripply or from files on your device;
 - optionally make a one-time purchase to remove the watermark.
 
 The app processes your photos, trips and videos on your device. We do not provide cloud storage or user accounts.
@@ -41,7 +41,7 @@ The maps and place catalogue included in the app come from Natural Earth (public
 
 ## 6. Music and third-party services
 
-On Android, music search uses Apple's iTunes Search API. 30-second previews are streamed from Apple and are neither downloaded nor incorporated into your videos. If you choose a commercial song, the video is exported without it and the app guides you to add it in the relevant social network. If you choose a local file, it will be included in your video under your responsibility regarding copyright. Use of Apple, Google, Instagram, TikTok, WhatsApp and other services is governed by their own terms and privacy policies.
+You can use the public domain tracks included in Tripply under CC0 1.0 in your videos and share them. If you choose a local file, it will be included in your video under your responsibility regarding copyright. Use of Apple, Google, Instagram, TikTok, WhatsApp and other services is governed by their own terms and privacy policies.
 
 ## 7. Ads and in-app purchases
 
@@ -73,7 +73,7 @@ We may suspend or restrict access to the app or certain features if we detect us
 
 ## 9. Availability, changes and updates
 
-Tripply is provided "as is" and subject to availability. We may update, modify, suspend or withdraw features or the entire app for technical, commercial or legal reasons, without creating any right to compensation unless required by law. Some features depend on third-party services (geocoding, iTunes on Android, ads, stores, system gallery, Instagram, TikTok) and may be unavailable or change without notice. Updates may be necessary to maintain security or compatibility.
+Tripply is provided "as is" and subject to availability. We may update, modify, suspend or withdraw features or the entire app for technical, commercial or legal reasons, without creating any right to compensation unless required by law. Some features depend on third-party services (geocoding, ads, stores, system gallery, Instagram, TikTok) and may be unavailable or change without notice. Updates may be necessary to maintain security or compatibility.
 
 ## 10. Warranties and limitation of liability
 

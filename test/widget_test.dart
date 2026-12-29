@@ -10,6 +10,7 @@ import 'package:tripply/trips/gallery_service.dart';
 import 'package:tripply/trips/trip.dart';
 import 'package:tripply/trips/trip_store.dart';
 import 'package:tripply/trips/whatsapp_correlation.dart';
+import 'package:tripply/wrapped/animation/wrapped_export_dialog.dart';
 import 'package:tripply/wrapped/travel_wrapped.dart';
 import 'package:tripply/wrapped/wrapped_library_page.dart';
 import 'package:tripply/wrapped/wrapped_store.dart';
@@ -168,6 +169,44 @@ void main() {
     () => messenger.setMockMethodCallHandler(shareChannel, (_) async => null),
   );
 
+  testWidgets('No free export when the rewarded ad is unavailable', (
+    tester,
+  ) async {
+    bool? create;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () async {
+                create = await showDialog<bool>(
+                  context: context,
+                  builder: (_) => const WrappedExportDialog(),
+                );
+              },
+              child: const Text('Abrir'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Abrir'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('No hay anuncios disponibles en este momento.'),
+      findsOneWidget,
+    );
+    expect(find.text('Crear con marca de agua'), findsNothing);
+    expect(find.textContaining('Crear sin anuncio'), findsNothing);
+    expect(
+      tester.widget<OutlinedButton>(find.byType(OutlinedButton)).onPressed,
+      isNull,
+    );
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(create, isFalse);
+  });
+
   testWidgets('Tripply uses the preferred supported system language', (
     tester,
   ) async {
@@ -229,56 +268,63 @@ void main() {
     expect(opened, isTrue);
   });
 
-  testWidgets(
-    'A shared Timeline starts gallery analysis at launch and when open',
-    (tester) async {
-      const channel = MethodChannel('tripply/timeline_share');
-      final messenger = tester.binding.defaultBinaryMessenger;
-      String? pending = '/cache/timeline-share.json';
-      messenger.setMockMethodCallHandler(channel, (call) async {
-        expect(call.method, 'takeSharedTimeline');
-        final path = pending;
-        pending = null;
-        return path;
-      });
-      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-      final date = DateTime(DateTime.now().year, 1, 2);
-      final history = TimelineHistory([
-        TimelineRecord(
-          start: date,
-          end: date,
-          location: const GeoPoint(40, -3),
-        ),
-      ]);
-      final store = MemoryTimelineStore(selectedFile: history);
-      final gallery = FakeGallery(
-        const GalleryScan(access: GalleryAccess.denied),
-      );
-      await tester.pumpWidget(
-        TripplyApp(
-          timelineStore: store,
-          gallery: gallery,
-          store: MemoryTripStore(),
-          onboardingStore: MemoryOnboardingStore(),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(store.history, same(history));
-      expect(gallery.receivedTimeline, same(history));
-      expect(gallery.scanCount, 1);
+  testWidgets('A shared Timeline asks before analyzing gallery metadata', (
+    tester,
+  ) async {
+    const channel = MethodChannel('tripply/timeline_share');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    String? pending = '/cache/timeline-share.json';
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'takeSharedTimeline');
+      final path = pending;
+      pending = null;
+      return path;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    final date = DateTime(DateTime.now().year, 1, 2);
+    final history = TimelineHistory([
+      TimelineRecord(start: date, end: date, location: const GeoPoint(40, -3)),
+    ]);
+    final store = MemoryTimelineStore(selectedFile: history);
+    final gallery = FakeGallery(
+      const GalleryScan(access: GalleryAccess.denied),
+    );
+    await tester.pumpWidget(
+      TripplyApp(
+        timelineStore: store,
+        gallery: gallery,
+        store: MemoryTripStore(),
+        onboardingStore: MemoryOnboardingStore(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(store.history, same(history));
+    expect(gallery.scanCount, 0);
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.textContaining('coordenadas y nombres de álbumes'),
+      ),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Analizar fotos'));
+    await tester.pumpAndSettle();
+    expect(gallery.receivedTimeline, same(history));
+    expect(gallery.scanCount, 1);
 
-      pending = '/cache/timeline-share-next.json';
-      await messenger.handlePlatformMessage(
-        channel.name,
-        const StandardMethodCodec().encodeMethodCall(
-          const MethodCall('timelineShared'),
-        ),
-        (_) {},
-      );
-      await tester.pumpAndSettle();
-      expect(gallery.scanCount, 2);
-    },
-  );
+    pending = '/cache/timeline-share-next.json';
+    await messenger.handlePlatformMessage(
+      channel.name,
+      const StandardMethodCodec().encodeMethodCall(
+        const MethodCall('timelineShared'),
+      ),
+      (_) {},
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(gallery.scanCount, 1);
+  });
 
   testWidgets(
     'Timeline import triggers a gallery scan and requires confirmation before saving',
@@ -334,6 +380,9 @@ void main() {
       await tester.ensureVisible(import);
       await tester.pumpAndSettle();
       await tester.tap(import);
+      await tester.pumpAndSettle();
+      expect(gallery.scanCount, 0);
+      await tester.tap(find.text('Analizar fotos'));
       await tester.pumpAndSettle();
       expect(gallery.receivedTimeline, same(history));
       await tester.tap(find.text('Año actual ($year)'));

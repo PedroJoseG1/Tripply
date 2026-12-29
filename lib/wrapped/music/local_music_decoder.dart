@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 
 import 'audio_track_pcm.dart';
 import '../../l10n/tripply_strings.dart';
@@ -18,6 +21,27 @@ class LocalMusicDecoder {
     : _channel = channel ?? const MethodChannel('tripply/audio_decode');
 
   final MethodChannel _channel;
+
+  /// Native decoders require a filesystem path. Keep the asset copy private
+  /// to this export and release it even when decoding fails.
+  Future<DecodedAudio> decodeAssetToPcm(
+    String assetPath, {
+    required Duration maxDuration,
+  }) async {
+    final data = await rootBundle.load(assetPath);
+    final cache = await getTemporaryDirectory();
+    final directory = await cache.createTemp('wrapped_audio_');
+    final file = File('${directory.path}/track.mp3');
+    try {
+      await file.writeAsBytes(
+        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+      );
+      return await decodeToPcm(file.path, maxDuration: maxDuration);
+    } finally {
+      if (await file.exists()) await file.delete();
+      await directory.delete();
+    }
+  }
 
   Future<DecodedAudio> decodeToPcm(
     String path, {

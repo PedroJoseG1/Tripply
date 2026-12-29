@@ -116,29 +116,31 @@
 <li><strong>Tus fotos, viajes y vídeos se procesan en tu dispositivo.</strong> No los subimos a servidores propios ni los vendemos.</li>
 <li><strong>No tenemos servidores propios</strong> que almacenen tus fotografías, tus viajes o tus Wrappeds.</li>
 <li><strong>La app muestra anuncios de Google AdMob</strong> y ofrece una <strong>compra única</strong> para quitar la marca de agua. Estos servicios implican el tratamiento de ciertos datos por parte de Google o de Apple, que se explican más abajo.</li>
-<li>Algunas funciones consultan servicios del sistema operativo o de terceros (geocodificación, búsqueda de música en Android y tiendas de aplicaciones). Esas consultas se describen en el apartado 3.</li>
+<li>Algunas funciones consultan servicios del sistema operativo o de terceros (geocodificación y tiendas de aplicaciones). Esas consultas se describen en el apartado 3.</li>
 </ul>
 <h2>3. Datos que se tratan</h2>
 <h3>3.1. Fotos, vídeos y metadatos de la galería</h3>
-<p>Si concedes permiso de acceso a tu galería, Tripply lee en tu dispositivo las fotografías y los vídeos a los que autorizas el acceso, junto con sus metadatos (fecha, ubicación GPS si existe, álbumes y otra información asociada). Los usamos solo para:</p>
+<p>Cuando autorizas el acceso a la galería, Tripply lee en tu dispositivo las fotos que hayas permitido, sus fechas, la ubicación GPS si existe y los álbumes a los que pertenecen. Los vídeos que añades a la animación se seleccionan individualmente. Usamos estos datos para:</p>
 <ul>
 <li>detectar posibles viajes y proponerte destinos;</li>
 <li>mostrar miniaturas y elegir fotos de portada;</li>
 <li>generar tu Wrapped y el vídeo animado;</li>
 <li>guardar el vídeo en tu galería cuando tú lo pidas.</li>
 </ul>
-<p>Todo este tratamiento se realiza <strong>en tu dispositivo</strong>. No enviamos tus fotos ni tus viajes a Pibardos Labs ni a servidores propios. Si no concedes acceso a la galería, puedes usar la app introduciendo viajes manualmente.</p>
+<p>Antes de solicitar acceso para detectar viajes, te explicamos qué datos puede recibir el servicio de geocodificación del sistema. Si importas una Cronología de Google Maps o la compartes con Tripply, te pedimos que confirmes el análisis de las fotos. Puedes conservar la Cronología sin iniciar ese análisis o añadir viajes manualmente.</p>
+<p>Tripply procesa las fotos y genera los vídeos <strong>en tu dispositivo</strong>. No enviamos tus imágenes ni tu historial de viajes a servidores de Pibardos Labs. Las consultas de lugares se explican en el apartado 3.3.</p>
 <h3>3.2. Viajes, Wrappeds, ajustes y datos guardados en el dispositivo</h3>
 <p>Tripply guarda en el almacenamiento local de la app los viajes, los Wrappeds, las preferencias de estilo y vídeo, los ajustes de detección, el estado del tutorial y las selecciones de música y formato. También puedes importar un archivo de <strong>Cronología de Google Maps</strong>; ese archivo y su análisis se guardan localmente y no se envían a nuestros servidores.</p>
 <p>Para cada Wrapped, Tripply guarda sus ajustes de vídeo y las versiones que generas dentro de la app. Si añades un perfil, el nombre de usuario y una miniatura de la foto se guardan con esos ajustes. Si eliges vídeos de tu galería para incluirlos en la animación, Tripply guarda los fragmentos seleccionados en el dispositivo.</p>
 <p>Estos datos permanecen en tu dispositivo hasta que los eliminas dentro de la app, borras los datos de la aplicación o la desinstalas.</p>
 <h3>3.3. Ubicación y nombres de lugares</h3>
-<p>Tripply <strong>no solicita permiso para acceder a la ubicación del dispositivo</strong>. La ubicación de las fotos procede de los metadatos de las propias imágenes y del archivo de Cronología que importes.</p>
-<p>Para mostrar nombres de ciudades o países, la app puede usar el <strong>geocodificador del sistema operativo</strong> (servicios de Apple en iOS o de Google en Android, según el dispositivo y la versión del sistema). En ese caso, las coordenadas o los textos de búsqueda pueden enviarse al proveedor del servicio para resolver el nombre del lugar. Si el geocodificador no está disponible o no hay conexión, la app usa un catálogo local de lugares incluido en la aplicación.</p>
-<h3>3.4. Búsqueda de música y audio</h3>
+<p>Tripply <strong>no solicita la ubicación actual de tu teléfono</strong>. En Android puede pedir permiso para leer la ubicación original que se guardó en tus fotos. También puede usar ubicaciones de la Cronología que importes.</p>
+<p>Para identificar destinos, Tripply puede consultar el <strong>geocodificador del sistema operativo</strong>. Según el dispositivo, el proveedor puede ser Google en Android o Apple en iOS. El servicio puede recibir por Internet las coordenadas de las fotos, que pueden ser precisas, y los nombres de lugares extraídos de los títulos de tus álbumes. Si escribes una localidad para un viaje o para tu ubicación habitual, el servicio también puede recibir ese texto para buscar sus coordenadas.</p>
+<p>Estas consultas sirven para identificar lugares. Tripply no envía al geocodificador las fotos, los vídeos ni el archivo de Cronología. El proveedor trata las consultas según sus propias condiciones. Para los viajes asociados a la Cronología, Tripply utiliza un catálogo local para identificar destinos cuando está disponible.</p>
+<h3>3.4. Música y audio</h3>
 <p>En la función de música de fondo:</p>
 <ul>
-<li>En Android, si buscas una canción, el texto de búsqueda se envía a la <strong>iTunes Search API de Apple</strong> para obtener resultados. Apple puede recibir tu dirección IP y los datos técnicos de la petición conforme a su política de privacidad. Los fragmentos de 30 segundos se reproducen en streaming desde los servidores de Apple y no se descargan ni se incrustan en tu vídeo.</li>
+<li>Las pistas de dominio público incluidas en Tripply se reproducen y se incorporan al vídeo en tu dispositivo.</li>
 <li>En iOS y Android, si eliges un archivo de audio de tu dispositivo, se copia únicamente al espacio de la app y se usa para generar la pista de audio del vídeo localmente. No lo enviamos a ningún servidor.</li>
 </ul>
 <h3>3.5. Anuncios (Google AdMob)</h3>
@@ -173,7 +175,7 @@
 <p>Compartimos datos únicamente con los proveedores necesarios para el funcionamiento de la app y de la web:</p>
 <ul>
 <li><strong>Google</strong> (AdMob, Google Play y, en su caso, geocodificación del sistema Android): publicidad, medición, prevención del fraude, pagos y nombres de lugares.</li>
-<li><strong>Apple</strong> (App Store, StoreKit, iTunes Search API y geocodificación del sistema iOS): pagos, búsqueda y reproducción de música en Android y nombres de lugares.</li>
+<li><strong>Apple</strong> (App Store, StoreKit y geocodificación del sistema iOS): pagos y nombres de lugares.</li>
 <li><strong>GitHub, Inc.</strong>: alojamiento del sitio web y del repositorio.</li>
 <li><strong>Aplicaciones de terceros que tú elijas</strong> (Instagram, TikTok, WhatsApp u otras): solo cuando compartes un vídeo mediante el selector del sistema o la app correspondiente. El tratamiento posterior se rige por la política de esa aplicación.</li>
 <li><strong>Autoridades públicas</strong>: cuando exista una obligación legal.</li>

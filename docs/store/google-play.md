@@ -1,6 +1,6 @@
 # Google Play — lista de comprobación
 
-Actualizado: 27 de diciembre de 2026. Verifica siempre los requisitos vigentes
+Actualizado: 28 de diciembre de 2026. Verifica siempre los requisitos vigentes
 en Play Console Help antes de enviar.
 
 ## 1. Ficha de Play Store
@@ -66,38 +66,90 @@ recopilados y compartidos automáticamente son:
 
 Notas para rellenar el formulario:
 
-- **Datos cifrados en tránsito:** sí (el SDK de AdMob usa TLS).
-- **Opcional / obligatorio:** los datos anteriores se recopilan mientras los
-  anuncios estén activos; márcalos como necesarios para la funcionalidad
-  publicitaria (si en el futuro se usa Limited Ads o se desactivan los anuncios,
-  revisa la declaración).
+- **Datos cifrados en tránsito:** AdMob usa TLS. Antes de marcar «Sí» para
+  toda la aplicación, comprueba los demás flujos que transmitan datos, incluido
+  el servicio de geocodificación.
+- **Opcional / obligatorio:** evalúa cada tipo de dato según el control real
+  del usuario en todas las regiones. La app admite viajes manuales sin
+  conceder acceso a la galería. Revisa por separado los datos de AdMob.
 - **Eliminación de datos:** no hay cuentas. El usuario puede eliminar sus datos
   locales desde la app o desinstalándola. Para datos de soporte o consultas,
   puede escribir a pibardoslabs@gmail.com. No prometas borrado de datos de
   AdMob que gestiona Google; remite a los controles de Google y del dispositivo.
-- **Datos que NO debes declarar como recopilados por Pibardos Labs:** fotos y
-  vídeos (procesado local), archivos de Cronología (local), música local
-  (local), nombre, correo, dirección, contactos, salud, mensajes, cámara,
-  micrófono, ubicación precisa del dispositivo (la app no pide permiso de
-  ubicación; solo lee GPS EXIF de las fotos en el dispositivo).
+- **Datos locales:** el análisis de imágenes, los archivos de Cronología y
+  la música local no se declaran como recogidos si permanecen en el dispositivo.
+  Al compartir un vídeo, comprueba la excepción para acciones iniciadas por
+  el usuario. Evalúa por separado los metadatos que salen del dispositivo.
+- **Ubicación precisa:** la app puede entregar al geocodificador coordenadas GPS
+  de las fotos para identificar destinos o la ubicación habitual. Si el proveedor
+  las transmite fuera del dispositivo, declara la recogida de ubicación precisa
+  cuando el área sea inferior a 3 km². Indica «Funcionalidad de la aplicación».
+  El permiso de ubicación actual del teléfono no determina esta respuesta.
+- **Ubicación aproximada y texto:** revisa los nombres de lugares extraídos de
+  los títulos de álbumes y las localidades que escribe el usuario. Si se envían
+  al proveedor, clasifica la información por su contenido. Una ciudad puede
+  revelar ubicación aproximada. Los textos buscados expresamente por el usuario
+  pueden corresponder a «Historial de búsqueda en la aplicación».
+- **Tratamiento temporal y uso compartido:** si los datos salen del dispositivo,
+  inclúyelos en el formulario aunque el tratamiento sea temporal. Marca esa
+  opción solo si el proveedor los mantiene en memoria durante la consulta.
+  Comprueba si hay una excepción de uso compartido aplicable al proveedor o
+  a la acción del usuario. La app no permite confirmar por sí sola el tiempo
+  de conservación del proveedor.
 - **Compras:** el pago y los datos de pago los gestiona Google Play; la app no
   recibe datos de tarjeta. Si Play Console pregunta por historial de compras,
   la app solo consulta el derecho de compra en el dispositivo; no lo envía a
   servidores propios.
 - La política de privacidad debe mencionar AdMob, compras, geocodificación y
-  iTunes tal como está en `docs/legal/es/privacidad.md`.
+  música local tal como está en `docs/legal/es/privacidad.md`.
+
+[Seguridad de los datos de Google Play](https://support.google.com/googleplay/android-developer/answer/10787469?hl=es) · [Datos del SDK de AdMob](https://developers.google.com/admob/android/privacy/play-data-disclosure) · [Geocodificador de Android](https://developer.android.com/reference/android/location/Geocoder)
 
 ## 4. Permisos declarados en Android
 
 Revisa que el manifiesto final solo pida lo necesario:
 
-- `INTERNET`: anuncios, búsqueda de música y geocodificación.
+- `INTERNET`: anuncios y geocodificación.
 - `READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED`,
   `READ_EXTERNAL_STORAGE` (máx. API 32), `ACCESS_MEDIA_LOCATION`: acceso a fotos
   y sus metadatos para detectar viajes; acceso limitado permitido.
 - `WRITE_EXTERNAL_STORAGE` (máx. API 28): guardar vídeos en versiones antiguas.
 - `com.google.android.gms.permission.AD_ID`: publicidad de AdMob.
 - No se solicita ubicación del dispositivo, cámara, micrófono ni contactos.
+
+Antes de pedir acceso, la tarjeta «Detectar viajes» explica qué datos se leen
+y qué consultas puede hacer el geocodificador. Si el análisis se inicia al
+importar una Cronología o al cambiar los ajustes de detección, se muestra el
+mismo aviso y el usuario debe pulsar «Analizar fotos».
+
+### Declaración de acceso a fotos en Play Console
+
+**Texto para `READ_MEDIA_IMAGES`**
+
+> Tripply compara fechas y ubicaciones de la galería para detectar los viajes del año. El selector solo da acceso a las fotos elegidas y puede dejar viajes fuera. El análisis es local y no guardamos datos en servidores propios.
+
+**Justificación ampliada**
+
+> La función principal de Tripply es descubrir qué viajes hizo el usuario en
+> el año que elija y crear un resumen en vídeo. Cuando el usuario inicia el
+> análisis, Tripply compara las fechas y las ubicaciones disponibles en las
+> fotos autorizadas, revisa los álbumes y agrupa las imágenes por viaje. La
+> fecha de la foto más antigua determina desde qué año puede elegir.
+>
+> El selector de Android solo permite analizar las fotos que el usuario elige.
+> Para incluir todos los viajes tendría que recordar cada uno y localizar sus
+> fotos antes de que Tripply los detecte. Si omite un álbum, el resumen puede
+> perder un viaje completo. El acceso amplio permite detectar esos viajes
+> automáticamente. Con acceso limitado, Tripply analiza las fotos autorizadas.
+> Si el usuario deniega el permiso, puede añadir los viajes a mano.
+>
+> Tripply analiza las fotos y guarda los viajes en el dispositivo. No subimos
+> las imágenes a servidores propios ni almacenamos allí datos de la galería.
+> Para identificar destinos, el geocodificador del sistema puede consultar
+> coordenadas y nombres de lugares por Internet.
+
+[Política de permisos de Google Play](https://support.google.com/googleplay/android-developer/answer/9888170?hl=es)
+· [Selector de fotos de Android](https://developer.android.com/training/data-storage/shared/photopicker)
 
 ## 5. Compilación y firma
 

@@ -76,9 +76,8 @@ class _WrappedExportDialogState extends State<WrappedExportDialog> {
           if (_watching) {
             return const LinearProgressIndicator();
           }
-          final available =
-              RewardedExportAd.available &&
-              _result != ExportAdResult.unavailable;
+          final available = RewardedExportAd.available;
+          final failed = _result == ExportAdResult.unavailable;
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -86,32 +85,24 @@ class _WrappedExportDialogState extends State<WrappedExportDialog> {
               const WatermarkSettings(forExport: true),
               const Divider(height: 32),
               Text(
-                available
-                    ? tr(
-                        'Mira un anuncio para crear este Wrapped con marca de agua.',
-                      )
-                    : tr(
-                        'No hay anuncios disponibles. Puedes crear este Wrapped con marca de agua.',
-                      ),
+                tr(
+                  'Mira un anuncio para crear este Wrapped con marca de agua.',
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
-                onPressed: available && _purchase.busy
-                    ? null
-                    : (available ? _watchAd : _create),
-                icon: Icon(
-                  available ? Icons.ondemand_video : Icons.movie_outlined,
-                ),
-                label: Text(
-                  available ? tr('Ver anuncio') : tr('Crear con marca de agua'),
-                ),
+                onPressed: available && !_purchase.busy ? _watchAd : null,
+                icon: const Icon(Icons.ondemand_video),
+                label: Text(tr(failed ? 'Reintentar' : 'Ver anuncio')),
               ),
-              if (available && _result == ExportAdResult.dismissed)
+              if (!available || failed || _result == ExportAdResult.dismissed)
                 Text(
-                  tr(
-                    'El anuncio se cerró antes de obtener la recompensa. Puedes volver a intentarlo.',
-                  ),
+                  !available || failed
+                      ? tr('No hay anuncios disponibles en este momento.')
+                      : tr(
+                          'El anuncio se cerró antes de obtener la recompensa. Puedes volver a intentarlo.',
+                        ),
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall,
                 ),

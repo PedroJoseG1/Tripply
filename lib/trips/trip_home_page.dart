@@ -327,9 +327,7 @@ class _TripHomePageState extends State<TripHomePage> {
         _timelineLoadFailed = false;
       });
       changed = true;
-      _message(
-        tr('Cronología importada. Se relacionará con las fotos de la galería.'),
-      );
+      _message(tr('Cronología importada.'));
     } on MissingPluginException {
       // The share channel is Android-only and is absent in widget tests.
     } on FormatException catch (error) {
@@ -345,7 +343,7 @@ class _TripHomePageState extends State<TripHomePage> {
     } finally {
       if (mounted) setState(() => _importingTimeline = false);
     }
-    if (changed && mounted) await _scan();
+    if (changed && mounted) await _confirmGalleryScan();
   }
 
   Future<void> _removeTimeline() async {
@@ -492,7 +490,7 @@ class _TripHomePageState extends State<TripHomePage> {
     await _persistDetectionSettings(result);
     if (!mounted) return;
     if (_scanResult != null && _scanResult!.access != GalleryAccess.denied) {
-      await _scan();
+      await _confirmGalleryScan();
     } else {
       _message(tr('Ubicación habitual guardada.'));
     }
@@ -519,6 +517,31 @@ class _TripHomePageState extends State<TripHomePage> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  // Imports and settings changes can start a scan without a tap on the
+  // gallery card. Show the same disclosure before requesting access.
+  Future<void> _confirmGalleryScan() async {
+    if (_busy) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(tr('Detectar viajes')),
+        content: Text(galleryPrivacyNotice),
+        scrollable: true,
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(tr('Cancelar')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(tr('Analizar fotos')),
+          ),
+        ],
+      ),
+    );
+    if (mounted && confirmed == true) await _scan();
   }
 
   Future<void> _scan() async {

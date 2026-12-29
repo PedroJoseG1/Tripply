@@ -13,16 +13,14 @@ const enMessages = <String, String>{
       "With your permission, Tripply finds trips in your gallery. You can also add them manually.",
   "No guardamos tus fotos, viajes ni vídeos en servidores de Tripply.":
       "We don’t store your photos, trips or videos on Tripply’s servers.",
-  "El análisis es local. Tu teléfono puede usar Internet para identificar lugares.":
-      "Analysis runs on your device. Your phone may use the internet to identify places.",
+  "El análisis es local. Para identificar destinos, el sistema puede enviar coordenadas y nombres de álbumes por Internet.":
+      "Analysis runs on your device. To identify destinations, the system may send coordinates and album names over the internet.",
   "Elige tu Wrapped": "Choose your Wrapped",
   "Selecciona el año, revisa tus viajes y guarda tus destinos. Después podrás ver tu recorrido animado y exportarlo como vídeo para compartirlo. Si quieres verlo antes, prueba un Wrapped de ejemplo sin dar permisos.":
       "Choose a year, review your trips and save your destinations. Watch your animated route and export it as a video to share. Try a sample Wrapped first without granting permissions.",
   "Tus recuerdos se quedan contigo": "Your memories stay with you",
   "Tus fotos, viajes y vídeos se guardan en tu dispositivo. Los anuncios utilizan servicios externos.":
       "Your photos, trips and videos stay on your device. Ads use external services.",
-  "Tus fotos, viajes y vídeos se guardan en tu dispositivo. La búsqueda de música y los anuncios utilizan servicios externos.":
-      "Your photos, trips and videos stay on your device. Music searches and ads use external services.",
   "Omitir": "Skip",
   "Ver un Wrapped de ejemplo": "View a sample Wrapped",
   "Anterior": "Previous",
@@ -92,8 +90,9 @@ const enMessages = <String, String>{
   "Revisando álbumes: {0} de {1}": "Checking albums: {0} of {1}",
   "Detectar viajes": "Detect trips",
   "A partir de tu galería": "From your gallery",
-  "Tus fotos y viajes se analizan y guardan solo en tu dispositivo. Para identificar destinos, el teléfono puede consultar nombres de lugares por Internet.":
-      "Your photos and trips are processed and stored on your device. Your phone may look up place names online to identify destinations.",
+  "Tripply lee las fechas, el GPS y los álbumes de las fotos que autorices para detectar viajes. El servicio de ubicación del sistema puede recibir por Internet coordenadas y nombres de álbumes para identificar destinos. Tripply no sube tus fotos a servidores propios.":
+      "Tripply reads the dates, GPS coordinates and albums of the photos you allow it to access to detect trips. The system’s location service may receive coordinates and album names over the internet to identify destinations. Tripply does not upload your photos to its own servers.",
+  "Analizar fotos": "Scan photos",
   "Acceder a la galería": "Access gallery",
   "Volver a analizar": "Scan again",
   "Progreso del análisis": "Scan progress",
@@ -184,8 +183,8 @@ const enMessages = <String, String>{
       "{0} uncertain locations will be excluded from the route and statistics. Your photos will not be deleted.",
   "Guardando…": "Saving…",
   "Guardar viaje": "Save trip",
-  "Cronología importada. Se relacionará con las fotos de la galería.":
-      "Timeline imported. It will be matched to your gallery photos.",
+  "Cronología importada.":
+      "Timeline imported.",
   "No se pudo importar la Cronología. Comprueba que el archivo sea válido.":
       "Could not import Timeline. Check the file.",
   "¿Quitar la Cronología?": "Remove Timeline?",
@@ -360,8 +359,6 @@ const enMessages = <String, String>{
       "Could not copy the selected song.",
   "La exportación de vídeo está disponible en Android e iOS.":
       "Video export is available on Android and iOS.",
-  "Vídeo MP4 guardado. Añade la canción en Instagram o TikTok al publicarlo.":
-      "MP4 saved. Add the song in Instagram or TikTok when posting.",
   "Vídeo guardado sin música: no se pudo leer el archivo de audio.":
       "Video saved without music: could not read the audio file.",
   "Vídeo exportado. Puedes compartirlo o guardarlo en la galería.":
@@ -379,6 +376,7 @@ const enMessages = <String, String>{
   "No se pudo preparar la animación.": "Could not prepare the animation.",
   "Cargando preview…": "Loading preview…",
   "No se pudo reproducir el preview": "Could not play preview",
+  "No se pudo reproducir la canción.": "Could not play the song.",
   "MÚSICA DE FONDO": "BACKGROUND MUSIC",
   "Volver al tutorial": "Back to tutorial",
   "Vista previa idéntica al MP4 · {0} · {1} · {2} {3}":
@@ -386,8 +384,6 @@ const enMessages = <String, String>{
   "Preparando la canción…": "Preparing song…",
   "Exportando MP4 · {0} %": "Exporting MP4 · {0}%",
   "Con música · {0}": "With music · {0}",
-  "Sin música · se añade en Instagram/TikTok":
-      "Silent · add music on Instagram/TikTok",
   "Cancelando…": "Cancelling…",
   "Compartir vídeo": "Share video",
   "Guardando en la galería…": "Saving to gallery…",
@@ -407,23 +403,12 @@ const enMessages = <String, String>{
   "Reproducir": "Play",
   "Al compartir en redes, la plataforma puede silenciar el vídeo por derechos de autor.":
       "Social platforms may mute your video for copyright reasons.",
-  "El vídeo se exporta sin música. Añádela en Instagram o TikTok al publicarlo.":
-      "The video exports without music. Add it on Instagram or TikTok when posting.",
-  "No se pudo buscar la canción. Inténtalo de nuevo.":
-      "Could not search for the song. Try again.",
   "Música de fondo": "Background music",
-  "Elige qué suena en tu Wrapped o añade una canción al publicarlo.":
-      "Choose music for your Wrapped or add a song when posting.",
-  "Busca una canción o artista": "Search for a song or artist",
-  "Borrar búsqueda": "Clear search",
-  "Escribe al menos 2 letras para buscar canciones.":
-      "Enter at least 2 letters to search for songs.",
-  "Buscando canciones…": "Searching for songs…",
-  "No se encontraron canciones para «{0}». Prueba con otro título o artista.":
-      "No songs found for “{0}”. Try another title or artist.",
-  "Resultados": "Results",
-  "Previews de 30 s en streaming. No se descargan ni se incluyen en el vídeo. Resultados de iTunes Search API.":
-      "30-second previews streamed via iTunes Search API. They are neither downloaded nor included in the video.",
+  "Acústica": "Acoustic",
+  "Orquestal": "Orchestral",
+  "Escucha una pista y toca su título para elegirla.":
+      "Play a track to listen. Tap its title to choose it.",
+  "Pistas de dominio público · CC0": "Public domain tracks · CC0",
   "Sin música": "No music",
   "El vídeo se exporta sin pista de audio.":
       "The video exports without an audio track.",
@@ -434,19 +419,6 @@ const enMessages = <String, String>{
       "File copied to the app · included in the video.",
   "Elegir": "Choose",
   "Cambiar": "Change",
-  "Busca arriba para escuchar un preview de 30 s mientras ves la animación.":
-      "Search above to hear a 30-second preview while watching the animation.",
-  "Añade la canción en Instagram o TikTok":
-      "Add the song on Instagram or TikTok",
-  "El vídeo se ha exportado sin música. Para usar esta canción al publicarlo:":
-      "The video was exported without music. To add this song when posting:",
-  "Abre Instagram o TikTok y elige el vídeo exportado.":
-      "Open Instagram or TikTok and choose the exported video.",
-  "En el paso de edición, pulsa «Música» o «Añadir sonido».":
-      "While editing, tap “Music” or “Add sound”.",
-  "Busca «{0}» de {1} y selecciónala.": "Find “{0}” by {1} and select it.",
-  "Publica el vídeo con la canción de fondo.":
-      "Post the video with the song as background music.",
   "Elige dónde publicarlo o usa el menú del teléfono.":
       "Choose where to post or use your phone’s sharing menu.",
   "Abrir Instagram para compartir el vídeo":
@@ -490,13 +462,6 @@ const enMessages = <String, String>{
   "Frecuencia no válida": "Invalid sample rate",
   "Canales no válidos": "Invalid channels",
   "El audio no contiene muestras.": "Audio contains no samples.",
-  "La búsqueda tardó demasiado. Comprueba tu conexión.":
-      "Search timed out. Check your connection.",
-  "No se pudo conectar con la búsqueda de canciones.":
-      "Could not connect to song search.",
-  "La búsqueda no está disponible ahora mismo ({0}).":
-      "Search is currently unavailable ({0}).",
-  "La respuesta de la búsqueda no es válida.": "Invalid search response.",
   "No se pudo leer el archivo de audio.": "Could not read the audio file.",
   "La lectura de audio no está disponible en este dispositivo.":
       "Audio decoding is unavailable on this device.",
@@ -506,7 +471,6 @@ const enMessages = <String, String>{
       "Audio decoding returned incomplete data.",
   "El formato de audio no es compatible.": "Unsupported audio format.",
   "Queda en el vídeo": "Included in the video",
-  "Se añade en Instagram/TikTok": "Add on Instagram/TikTok",
   "Vídeo en silencio": "Silent video",
   "Archivo de tu dispositivo": "File from your device",
   "El Wrapped necesita al menos un viaje confirmado.":
@@ -680,10 +644,9 @@ const enMessages = <String, String>{
   "Comprar y crear Wrapped": "Buy and create Wrapped",
   "Mira un anuncio para crear este Wrapped con marca de agua.":
       "Watch an ad to create this Wrapped with a watermark.",
-  "No hay anuncios disponibles. Puedes crear este Wrapped con marca de agua.":
-      "No ads are available. You can create this Wrapped with a watermark.",
+  "No hay anuncios disponibles en este momento.":
+      "No ads are available right now.",
   "Ver anuncio": "Watch ad",
-  "Crear con marca de agua": "Create with watermark",
   "El anuncio se cerró antes de obtener la recompensa. Puedes volver a intentarlo.":
       "The ad closed before you earned the reward. You can try again.",
   "Perfil": "Profile",

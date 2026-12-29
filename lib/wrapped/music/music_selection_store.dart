@@ -16,7 +16,7 @@ class MusicSelectionStore {
   Future<MusicSelection> load() async {
     try {
       final raw = await _preferences.getString(preferenceKey);
-      final selection = MusicSelection.decode(raw).forCurrentPlatform;
+      final selection = MusicSelection.decode(raw);
       if (selection is LocalMusicSelection &&
           !File(selection.path).existsSync()) {
         return MusicSelection.none;
@@ -29,10 +29,7 @@ class MusicSelectionStore {
 
   Future<void> save(MusicSelection selection) async {
     try {
-      await _preferences.setString(
-        preferenceKey,
-        selection.forCurrentPlatform.encode(),
-      );
+      await _preferences.setString(preferenceKey, selection.encode());
     } catch (_) {
       // Remembering the choice is best-effort.
     }

@@ -14,33 +14,20 @@ void main() {
     expect(decodeEncode(selection), isA<NoMusicSelection>());
   });
 
-  test('iTunes previews are references and never exportable audio', () {
-    const selection = ItunesMusicSelection(
-      trackId: 42,
-      title: 'Qué Bonito',
-      artist: 'Rosario',
-      previewUrl: 'https://audio.example/preview.m4a',
-      artworkUrl: 'https://art.example/300x300bb.jpg',
-      collectionName: 'Álbum',
-    );
-    expect(selection.exportable, isFalse);
-    expect(selection.displayTitle, 'Qué Bonito');
-    expect(selection.displaySubtitle, 'Rosario');
-    expect(selection.artworkUrl, 'https://art.example/300x300bb.jpg');
+  test('Bundled tracks keep their IDs and can be embedded in videos', () {
+    for (final track in BundledMusicSelection.library) {
+      expect(track.exportable, isTrue);
+      expect(decodeEncode(track), same(track));
+    }
     expect(
-      selection.identityKey,
-      'itunes:42:https://audio.example/preview.m4a',
+      MusicSelection.decode('{"kind":"bundled","id":"unknown"}'),
+      isA<NoMusicSelection>(),
     );
+  });
 
-    final decoded = decodeEncode(selection);
-    expect(decoded, isA<ItunesMusicSelection>());
-    final itunes = decoded as ItunesMusicSelection;
-    expect(itunes.trackId, 42);
-    expect(itunes.title, 'Qué Bonito');
-    expect(itunes.artist, 'Rosario');
-    expect(itunes.previewUrl, 'https://audio.example/preview.m4a');
-    expect(itunes.artworkUrl, 'https://art.example/300x300bb.jpg');
-    expect(itunes.collectionName, 'Álbum');
+  test('Legacy remote references fall back to silence', () {
+    const saved = '{"kind":"remote","trackId":42,"title":"Track"}';
+    expect(MusicSelection.decode(saved), isA<NoMusicSelection>());
   });
 
   test('Local files are exportable and keep their sandbox path', () {
@@ -65,14 +52,9 @@ void main() {
     expect(MusicSelection.decode(''), isA<NoMusicSelection>());
     expect(MusicSelection.decode('not json'), isA<NoMusicSelection>());
     expect(MusicSelection.decode('{"kind":"local"}'), isA<NoMusicSelection>());
-    expect(
-      MusicSelection.decode('{"kind":"itunes","trackId":1,"title":"A"}'),
-      isA<NoMusicSelection>(),
-    );
   });
 
   test('Badges are stable for the UI', () {
     expect(MusicBadges.exported, 'Queda en el vídeo');
-    expect(MusicBadges.external, 'Se añade en Instagram/TikTok');
   });
 }

@@ -13,7 +13,6 @@ import '../../ads/ad_information.dart';
 import '../../ads/ad_support.dart';
 import '../../theme/tripply_theme.dart';
 import '../music/audio_track_pcm.dart';
-import '../music/itunes_music_search.dart';
 import '../music/local_music_decoder.dart';
 import '../music/music_preview_player.dart';
 import '../music/music_selection.dart';
@@ -72,7 +71,6 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
   final _musicStore = MusicSelectionStore();
   late final WrappedVideoOptionsStore _videoOptionsStore =
       widget.videoOptionsStore ?? WrappedVideoOptionsStore();
-  final _search = MusicSelection.supportsItunes ? ItunesMusicSearch() : null;
   final MusicPreviewPlayer _preview = JustAudioPreviewPlayer();
   final _localDecoder = LocalMusicDecoder();
   final _socialShare = const MethodChannelSocialShareService();
@@ -472,8 +470,8 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     try {
       await _guardPreview(_preview.pause);
       switch (selection) {
-        case ItunesMusicSelection():
-          await _preview.loadUrl(selection.previewUrl);
+        case BundledMusicSelection():
+          await _preview.loadAsset(selection.assetPath);
         case LocalMusicSelection():
           await _preview.loadFile(selection.path);
         case NoMusicSelection():
@@ -531,21 +529,25 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
 
   Future<void> _chooseMusic() async {
     if (widget.example || _exporting) return;
+    final wasPlaying = _playback.isAnimating;
+    _playback.stop();
+    await _guardPreview(_preview.pause);
+    if (!mounted) return;
     final chosen = await showModalBottomSheet<MusicSelection>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (context) => WrappedMusicSheet(
         selected: _music,
-        search: _search,
         onPickLocalFile: _pickLocalFileFromDevice,
       ),
     );
-    if (!mounted || chosen == null) return;
-    if (chosen.identityKey == _music.identityKey) return;
+    if (!mounted) return;
+    if (chosen == null || chosen.identityKey == _music.identityKey) {
+      if (wasPlaying) _togglePlayback();
+      return;
+    }
     final previous = _music;
-    _playback.stop();
-    unawaited(_guardPreview(_preview.pause));
     setState(() {
       _music = chosen;
       _previewLoadedKey = null;
@@ -653,17 +655,24 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
       Uint8List? audioPcm;
       var audioSkipped = false;
       final selection = _music;
-      if (selection is LocalMusicSelection) {
+      if (selection.exportable) {
         setState(() => _preparingExportAudio = true);
         try {
           final duration = _renderer!.timeline.duration;
           final totalSamples = WrappedVideoExporter.audioSampleCountFor(
             duration,
           );
-          final decoded = await _localDecoder.decodeToPcm(
-            selection.path,
-            maxDuration: duration,
-          );
+          final decoded = await switch (selection) {
+            BundledMusicSelection() => _localDecoder.decodeAssetToPcm(
+              selection.assetPath,
+              maxDuration: duration,
+            ),
+            LocalMusicSelection() => _localDecoder.decodeToPcm(
+              selection.path,
+              maxDuration: duration,
+            ),
+            NoMusicSelection() => throw StateError('Missing audio track'),
+          };
           if (_cancelled || !mounted) throw const VideoExportCancelled();
           final pcm = await Isolate.run(
             () => AudioTrackPcm.build(decoded, totalSamples: totalSamples),
@@ -688,14 +697,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
       );
       if (!mounted) return;
       setState(() => _video = video);
-      if (selection is ItunesMusicSelection) {
-        _message(
-          tr(
-            'Vídeo MP4 guardado. Añade la canción en Instagram o TikTok al publicarlo.',
-          ),
-        );
-        await showItunesMusicGuide(context, selection);
-      } else if (audioSkipped) {
+      if (audioSkipped) {
         _message(
           tr('Vídeo guardado sin música: no se pudo leer el archivo de audio.'),
         );
@@ -835,7 +837,6 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
     _playback.dispose();
     _progress.dispose();
     _renderer?.dispose();
-    _search?.dispose();
     unawaited(_guardPreview(_preview.dispose));
     super.dispose();
   }
@@ -938,23 +939,6 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
   }
 
   Widget _musicArtwork(MusicSelection selection, ColorScheme colors) {
-    final artworkUrl = selection.artworkUrl;
-    if (artworkUrl != null && artworkUrl.isNotEmpty) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(15),
-        child: Image.network(
-          artworkUrl,
-          width: 46,
-          height: 46,
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => _musicPlaceholder(selection, colors),
-        ),
-      );
-    }
-    return _musicPlaceholder(selection, colors);
-  }
-
-  Widget _musicPlaceholder(MusicSelection selection, ColorScheme colors) {
     final local = selection is LocalMusicSelection;
     final color = local ? colors.tertiary : colors.primary;
     return Container(
@@ -986,7 +970,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
         switch (selection) {
           NoMusicSelection() => Icons.music_off_rounded,
           LocalMusicSelection() => Icons.audio_file_rounded,
-          ItunesMusicSelection() => Icons.music_note_rounded,
+          BundledMusicSelection() => Icons.music_note_rounded,
         },
         color: selection is NoMusicSelection
             ? colors.onSurfaceVariant
@@ -1098,12 +1082,9 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                             color: colors.onSurfaceVariant,
                           ),
                         ),
-                        if (selection is LocalMusicSelection) ...[
+                        if (selection.exportable) ...[
                           const SizedBox(height: 7),
                           const MusicBadge.exported(),
-                        ] else if (selection is ItunesMusicSelection) ...[
-                          const SizedBox(height: 7),
-                          const MusicBadge.external(),
                         ],
                       ],
                     ),
@@ -1127,14 +1108,7 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
             ),
           ),
         ),
-        if (selection is ItunesMusicSelection) ...[
-          const SizedBox(height: 6),
-          _MusicNotice(
-            icon: Icons.info_outline_rounded,
-            text: musicItunesExportNotice,
-            color: colors.onSurfaceVariant,
-          ),
-        ] else if (selection is LocalMusicSelection) ...[
+        if (selection is LocalMusicSelection) ...[
           const SizedBox(height: 6),
           _MusicNotice(
             icon: Icons.warning_amber_rounded,
@@ -1280,22 +1254,13 @@ class _WrappedAnimationPageState extends State<WrappedAnimationPage>
                         ],
                       ),
                     ),
-                    if (selection is LocalMusicSelection) ...[
+                    if (selection.exportable) ...[
                       const SizedBox(height: 3),
                       Text(
-                        tr('Con música · {0}', [selection.fileName]),
+                        tr('Con música · {0}', [selection.displayTitle]),
                         textAlign: TextAlign.center,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ] else if (selection is ItunesMusicSelection) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        tr('Sin música · se añade en Instagram/TikTok'),
-                        textAlign: TextAlign.center,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),

@@ -18,7 +18,7 @@ Tripply permite:
 - importar archivos de Cronología de Google Maps para asociarlos a tus recuerdos;
 - crear y guardar Wrappeds anuales con recorridos animados, fotos y estadísticas;
 - exportar vídeos en distintos formatos para guardarlos o compartirlos;
-- añadir música de fondo desde archivos de tu dispositivo en iOS y Android y escuchar fragmentos de iTunes en Android;
+- añadir música de fondo con las pistas incluidas en Tripply o con archivos de tu dispositivo;
 - comprar de forma opcional una vez la eliminación de la marca de agua.
 
 La app procesa tus fotos, viajes y vídeos en tu dispositivo. No ofrecemos almacenamiento en la nube ni cuentas de usuario.
@@ -41,7 +41,7 @@ Los mapas y el catálogo de lugares incluidos en la app proceden de Natural Eart
 
 ## 6. Música y servicios de terceros
 
-En Android, la búsqueda de música utiliza la iTunes Search API de Apple. Los previews de 30 segundos se reproducen en streaming desde Apple y no se descargan ni se incorporan a tus vídeos. Si eliges una canción comercial, el vídeo se exporta sin ella y la app te orienta para añadirla en la red social correspondiente. Si eliges un archivo local, se incluirá en tu vídeo bajo tu responsabilidad respecto a los derechos de autor. El uso de servicios de Apple, Google, Instagram, TikTok, WhatsApp u otros se rige por sus propias condiciones y políticas de privacidad.
+Puedes usar las pistas de dominio público incluidas en Tripply bajo CC0 1.0 en tus vídeos y compartirlos. Si eliges un archivo local, se incluirá en tu vídeo bajo tu responsabilidad respecto a los derechos de autor. El uso de servicios de Apple, Google, Instagram, TikTok, WhatsApp u otros se rige por sus propias condiciones y políticas de privacidad.
 
 ## 7. Anuncios y compras integradas
 
@@ -73,7 +73,7 @@ Podemos suspender o limitar el acceso a la app o a determinadas funciones si det
 
 ## 9. Disponibilidad, cambios y actualizaciones
 
-Tripply se ofrece «tal cual» y según disponibilidad. Podemos actualizar, modificar, suspender o retirar funciones o la app completa por motivos técnicos, comerciales o legales, sin que ello genere derecho a compensación salvo que la ley disponga lo contrario. Algunas funciones dependen de servicios de terceros (geocodificación, iTunes en Android, anuncios, tiendas, galería del sistema, Instagram, TikTok) y pueden no estar disponibles o cambiar sin previo aviso. Las actualizaciones pueden ser necesarias para mantener la seguridad o la compatibilidad.
+Tripply se ofrece «tal cual» y según disponibilidad. Podemos actualizar, modificar, suspender o retirar funciones o la app completa por motivos técnicos, comerciales o legales, sin que ello genere derecho a compensación salvo que la ley disponga lo contrario. Algunas funciones dependen de servicios de terceros (geocodificación, anuncios, tiendas, galería del sistema, Instagram, TikTok) y pueden no estar disponibles o cambiar sin previo aviso. Las actualizaciones pueden ser necesarias para mantener la seguridad o la compatibilidad.
 
 ## 10. Garantías y limitación de responsabilidad
 

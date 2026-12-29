@@ -55,7 +55,7 @@ URLs absolutas que aparecen en los propios documentos.
 ## Contenido de los documentos
 
 - **Privacidad:** responsable, tratamiento local de fotos y viajes, metadatos,
-  geocodificación del sistema, iTunes Search API, AdMob y consentimiento
+  geocodificación del sistema, música local, AdMob y consentimiento
   (UMP/ATT), compras integradas, correo de soporte, web, bases jurídicas,
   destinatarios, transferencias internacionales, conservación, derechos y
   menores.

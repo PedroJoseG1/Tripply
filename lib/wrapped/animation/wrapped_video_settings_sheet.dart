@@ -464,16 +464,18 @@ class WatermarkSettings extends StatelessWidget {
                 onChanged: purchase.setVisible,
               )
             else ...[
-              Text(
-                price ?? '1,99 €',
-                key: const ValueKey('watermark-price'),
-                textAlign: TextAlign.center,
-                style: theme.textTheme.headlineLarge?.copyWith(
-                  color: theme.colorScheme.primary,
-                  fontWeight: FontWeight.w800,
+              if (price != null) ...[
+                Text(
+                  price,
+                  key: const ValueKey('watermark-price'),
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.headlineLarge?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
+                const SizedBox(height: 6),
+              ],
               Text(
                 forExport
                     ? tr(

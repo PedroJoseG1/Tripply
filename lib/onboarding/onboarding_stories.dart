@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../app_version.dart';
 import '../l10n/tripply_strings.dart';
-import '../wrapped/music/music_selection.dart';
 import 'wrapped_story_preview.dart';
 
 class OnboardingStories extends StatefulWidget {
@@ -35,8 +34,8 @@ class _OnboardingStoriesState extends State<OnboardingStories>
       !MediaQuery.of(context).disableAnimations &&
       !MediaQuery.of(context).accessibleNavigation;
 
-  static final _stories = [
-    const _Story(
+  static const _stories = [
+    _Story(
       title: 'Tu año, en un viaje',
       description:
           'Redescubre los destinos que visitaste y reúne tus recuerdos en un Wrapped anual.',
@@ -46,21 +45,21 @@ class _OnboardingStoriesState extends State<OnboardingStories>
       buttonBackground: Colors.white,
       buttonForeground: Color(0xFFB03500),
     ),
-    const _Story(
+    _Story(
       title: 'Tus fotos cuentan la historia',
       description:
           'Con tu permiso, Tripply detecta viajes en tu galería. También puedes añadirlos a mano.',
       privacy:
           'No guardamos tus fotos, viajes ni vídeos en servidores de Tripply.',
       connection:
-          'El análisis es local. Tu teléfono puede usar Internet para identificar lugares.',
+          'El análisis es local. Para identificar destinos, el sistema puede enviar coordenadas y nombres de álbumes por Internet.',
       icon: Icons.lock_rounded,
       colors: [Color(0xFF402112), Color(0xFF1C0E08)],
       accent: Color(0xFFFF9E5E),
       buttonBackground: Color(0xFFFF9E5E),
       buttonForeground: Color(0xFF2A1206),
     ),
-    const _Story(
+    _Story(
       title: 'Elige tu Wrapped',
       description:
           'Selecciona el año, revisa tus viajes y guarda tus destinos. Después podrás ver tu recorrido animado y exportarlo como vídeo para compartirlo. Si quieres verlo antes, prueba un Wrapped de ejemplo sin dar permisos.',
@@ -72,9 +71,8 @@ class _OnboardingStoriesState extends State<OnboardingStories>
     ),
     _Story(
       title: 'Tus recuerdos se quedan contigo',
-      description: MusicSelection.supportsItunes
-          ? 'Tus fotos, viajes y vídeos se guardan en tu dispositivo. La búsqueda de música y los anuncios utilizan servicios externos.'
-          : 'Tus fotos, viajes y vídeos se guardan en tu dispositivo. Los anuncios utilizan servicios externos.',
+      description:
+          'Tus fotos, viajes y vídeos se guardan en tu dispositivo. Los anuncios utilizan servicios externos.',
       icon: Icons.lock_rounded,
       colors: [Color(0xFF20140F), Color(0xFF3B1E0E)],
       accent: Color(0xFFFF8A4C),

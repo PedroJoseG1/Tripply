@@ -13,16 +13,14 @@ const frMessages = <String, String>{
       "Avec votre accord, Tripply détecte vos voyages dans votre galerie. Vous pouvez aussi les ajouter à la main.",
   "No guardamos tus fotos, viajes ni vídeos en servidores de Tripply.":
       "Nous ne stockons ni vos photos, ni vos voyages, ni vos vidéos sur les serveurs de Tripply.",
-  "El análisis es local. Tu teléfono puede usar Internet para identificar lugares.":
-      "L’analyse se fait sur votre appareil. Votre téléphone peut utiliser Internet pour identifier les lieux.",
+  "El análisis es local. Para identificar destinos, el sistema puede enviar coordenadas y nombres de álbumes por Internet.":
+      "L’analyse est locale. Pour identifier les destinations, le système peut envoyer les coordonnées et les noms des albums via Internet.",
   "Elige tu Wrapped": "Choisissez votre Wrapped",
   "Selecciona el año, revisa tus viajes y guarda tus destinos. Después podrás ver tu recorrido animado y exportarlo como vídeo para compartirlo. Si quieres verlo antes, prueba un Wrapped de ejemplo sin dar permisos.":
       "Choisissez l’année, vérifiez vos voyages et enregistrez vos destinations. Regardez le trajet animé et exportez-le en vidéo pour le partager. Un exemple est disponible sans autorisation.",
   "Tus recuerdos se quedan contigo": "Vos souvenirs restent avec vous",
   "Tus fotos, viajes y vídeos se guardan en tu dispositivo. Los anuncios utilizan servicios externos.":
       "Vos photos, voyages et vidéos restent sur votre appareil. Les publicités utilisent des services externes.",
-  "Tus fotos, viajes y vídeos se guardan en tu dispositivo. La búsqueda de música y los anuncios utilizan servicios externos.":
-      "Vos photos, voyages et vidéos restent sur votre appareil. La recherche de musique et les publicités utilisent des services externes.",
   "Omitir": "Passer",
   "Ver un Wrapped de ejemplo": "Voir un exemple de Wrapped",
   "Anterior": "Précédent",
@@ -95,8 +93,9 @@ const frMessages = <String, String>{
   "Revisando álbumes: {0} de {1}": "Vérification des albums : {0} sur {1}",
   "Detectar viajes": "Détecter les voyages",
   "A partir de tu galería": "Depuis votre galerie",
-  "Tus fotos y viajes se analizan y guardan solo en tu dispositivo. Para identificar destinos, el teléfono puede consultar nombres de lugares por Internet.":
-      "Vos photos et voyages sont analysés et enregistrés sur votre appareil. Votre téléphone peut rechercher des noms de lieux en ligne pour identifier les destinations.",
+  "Tripply lee las fechas, el GPS y los álbumes de las fotos que autorices para detectar viajes. El servicio de ubicación del sistema puede recibir por Internet coordenadas y nombres de álbumes para identificar destinos. Tripply no sube tus fotos a servidores propios.":
+      "Tripply lit les dates, les coordonnées GPS et les albums des photos autorisées pour détecter les voyages. Le service de localisation du système peut recevoir les coordonnées et les noms des albums via Internet pour identifier les destinations. Tripply ne téléverse pas vos photos sur ses propres serveurs.",
+  "Analizar fotos": "Analyser les photos",
   "Acceder a la galería": "Accéder à la galerie",
   "Volver a analizar": "Relancer l’analyse",
   "Progreso del análisis": "Progression de l’analyse",
@@ -188,8 +187,8 @@ const frMessages = <String, String>{
       "{0} lieux incertains seront exclus du trajet et des statistiques. Vos photos seront conservées.",
   "Guardando…": "Enregistrement…",
   "Guardar viaje": "Enregistrer le voyage",
-  "Cronología importada. Se relacionará con las fotos de la galería.":
-      "Vos trajets ont été importés et seront associés aux photos de la galerie.",
+  "Cronología importada.":
+      "Chronologie importée.",
   "No se pudo importar la Cronología. Comprueba que el archivo sea válido.":
       "Impossible d’importer Vos trajets. Vérifiez le fichier.",
   "¿Quitar la Cronología?": "Supprimer Vos trajets ?",
@@ -366,8 +365,6 @@ const frMessages = <String, String>{
       "Impossible de copier le morceau sélectionné.",
   "La exportación de vídeo está disponible en Android e iOS.":
       "L’exportation vidéo est disponible sur Android et iOS.",
-  "Vídeo MP4 guardado. Añade la canción en Instagram o TikTok al publicarlo.":
-      "MP4 enregistré. Ajoutez le morceau sur Instagram ou TikTok lors de la publication.",
   "Vídeo guardado sin música: no se pudo leer el archivo de audio.":
       "Vidéo enregistrée sans musique : fichier audio illisible.",
   "Vídeo exportado. Puedes compartirlo o guardarlo en la galería.":
@@ -385,6 +382,7 @@ const frMessages = <String, String>{
   "No se pudo preparar la animación.": "Impossible de préparer l’animation.",
   "Cargando preview…": "Chargement de l’aperçu…",
   "No se pudo reproducir el preview": "Impossible de lire l’aperçu",
+  "No se pudo reproducir la canción.": "Impossible de lire le morceau.",
   "MÚSICA DE FONDO": "MUSIQUE DE FOND",
   "Volver al tutorial": "Retour au tutoriel",
   "Vista previa idéntica al MP4 · {0} · {1} · {2} {3}":
@@ -392,8 +390,6 @@ const frMessages = <String, String>{
   "Preparando la canción…": "Préparation du morceau…",
   "Exportando MP4 · {0} %": "Exportation MP4 · {0} %",
   "Con música · {0}": "Avec musique · {0}",
-  "Sin música · se añade en Instagram/TikTok":
-      "Sans musique · à ajouter sur Instagram/TikTok",
   "Cancelando…": "Annulation…",
   "Compartir vídeo": "Partager la vidéo",
   "Guardando en la galería…": "Enregistrement dans la galerie…",
@@ -413,23 +409,12 @@ const frMessages = <String, String>{
   "Reproducir": "Lire",
   "Al compartir en redes, la plataforma puede silenciar el vídeo por derechos de autor.":
       "Les réseaux sociaux peuvent couper le son pour des raisons de droits d’auteur.",
-  "El vídeo se exporta sin música. Añádela en Instagram o TikTok al publicarlo.":
-      "La vidéo est exportée sans musique. Ajoutez-la sur Instagram ou TikTok lors de la publication.",
-  "No se pudo buscar la canción. Inténtalo de nuevo.":
-      "Impossible de rechercher le morceau. Réessayez.",
   "Música de fondo": "Musique de fond",
-  "Elige qué suena en tu Wrapped o añade una canción al publicarlo.":
-      "Choisissez la musique de votre Wrapped ou ajoutez un morceau lors de la publication.",
-  "Busca una canción o artista": "Rechercher un morceau ou un artiste",
-  "Borrar búsqueda": "Effacer la recherche",
-  "Escribe al menos 2 letras para buscar canciones.":
-      "Saisissez au moins 2 lettres pour rechercher des morceaux.",
-  "Buscando canciones…": "Recherche de morceaux…",
-  "No se encontraron canciones para «{0}». Prueba con otro título o artista.":
-      "Aucun morceau pour « {0} ». Essayez un autre titre ou artiste.",
-  "Resultados": "Résultats",
-  "Previews de 30 s en streaming. No se descargan ni se incluyen en el vídeo. Resultados de iTunes Search API.":
-      "Extraits de 30 s via iTunes Search API. Ils ne sont ni téléchargés ni intégrés à la vidéo.",
+  "Acústica": "Acoustique",
+  "Orquestal": "Orchestral",
+  "Escucha una pista y toca su título para elegirla.":
+      "Écoutez un morceau, puis touchez son titre pour le choisir.",
+  "Pistas de dominio público · CC0": "Morceaux du domaine public · CC0",
   "Sin música": "Sans musique",
   "El vídeo se exporta sin pista de audio.":
       "La vidéo est exportée sans piste audio.",
@@ -440,20 +425,6 @@ const frMessages = <String, String>{
       "Fichier copié dans l’app · intégré à la vidéo.",
   "Elegir": "Choisir",
   "Cambiar": "Changer",
-  "Busca arriba para escuchar un preview de 30 s mientras ves la animación.":
-      "Recherchez ci-dessus pour écouter un extrait de 30 s pendant l’animation.",
-  "Añade la canción en Instagram o TikTok":
-      "Ajouter le morceau sur Instagram ou TikTok",
-  "El vídeo se ha exportado sin música. Para usar esta canción al publicarlo:":
-      "La vidéo a été exportée sans musique. Pour ajouter le morceau lors de la publication :",
-  "Abre Instagram o TikTok y elige el vídeo exportado.":
-      "Ouvrez Instagram ou TikTok et choisissez la vidéo exportée.",
-  "En el paso de edición, pulsa «Música» o «Añadir sonido».":
-      "Lors du montage, touchez « Musique » ou « Ajouter un son ».",
-  "Busca «{0}» de {1} y selecciónala.":
-      "Recherchez « {0} » de {1} et sélectionnez le morceau.",
-  "Publica el vídeo con la canción de fondo.":
-      "Publiez la vidéo avec le morceau en fond sonore.",
   "Elige dónde publicarlo o usa el menú del teléfono.":
       "Choisissez où publier ou utilisez le menu de partage du téléphone.",
   "Abrir Instagram para compartir el vídeo":
@@ -501,13 +472,6 @@ const frMessages = <String, String>{
   "Canales no válidos": "Canaux invalides",
   "El audio no contiene muestras.":
       "Le fichier audio ne contient aucun échantillon.",
-  "La búsqueda tardó demasiado. Comprueba tu conexión.":
-      "Délai de recherche dépassé. Vérifiez votre connexion.",
-  "No se pudo conectar con la búsqueda de canciones.":
-      "Impossible de se connecter à la recherche de morceaux.",
-  "La búsqueda no está disponible ahora mismo ({0}).":
-      "Recherche indisponible pour le moment ({0}).",
-  "La respuesta de la búsqueda no es válida.": "Réponse de recherche invalide.",
   "No se pudo leer el archivo de audio.":
       "Impossible de lire le fichier audio.",
   "La lectura de audio no está disponible en este dispositivo.":
@@ -518,7 +482,6 @@ const frMessages = <String, String>{
       "Le décodage audio a renvoyé des données incomplètes.",
   "El formato de audio no es compatible.": "Format audio non pris en charge.",
   "Queda en el vídeo": "Intégrée à la vidéo",
-  "Se añade en Instagram/TikTok": "À ajouter sur Instagram/TikTok",
   "Vídeo en silencio": "Vidéo muette",
   "Archivo de tu dispositivo": "Fichier de votre appareil",
   "El Wrapped necesita al menos un viaje confirmado.":
@@ -694,10 +657,9 @@ const frMessages = <String, String>{
   "Comprar y crear Wrapped": "Acheter et créer un Wrapped",
   "Mira un anuncio para crear este Wrapped con marca de agua.":
       "Regardez une publicité pour créer ce Wrapped avec un filigrane.",
-  "No hay anuncios disponibles. Puedes crear este Wrapped con marca de agua.":
-      "Aucune publicité disponible. Vous pouvez créer ce Wrapped avec un filigrane.",
+  "No hay anuncios disponibles en este momento.":
+      "Aucune publicité n’est disponible pour le moment.",
   "Ver anuncio": "Voir la publicité",
-  "Crear con marca de agua": "Créer avec filigrane",
   "El anuncio se cerró antes de obtener la recompensa. Puedes volver a intentarlo.":
       "La publicité a été fermée avant que vous obteniez la récompense. Vous pouvez réessayer.",
   "Perfil": "Profil",
