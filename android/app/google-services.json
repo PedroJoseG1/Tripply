@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "66585880859",
+    "project_id": "tripply-a2d49",
+    "storage_bucket": "tripply-a2d49.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:66585880859:android:4b017370d4411010418bbe",
+        "android_client_info": {
+          "package_name": "com.pibardoslabs.tripply"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAamTfjI27nl4jnZUCC2mZElpAJxX6H0g0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

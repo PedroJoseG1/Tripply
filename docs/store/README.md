@@ -16,6 +16,7 @@ que la app, la web y el repositorio sean coherentes.
 | Repositorio | https://github.com/PedroJoseG1/Tripply |
 | Producto de compra única | `tripply_remove_watermark` (no consumible) |
 | Anuncios | Google AdMob: banners + anuncios recompensados |
+| Analítica | Firebase Analytics (Google Analytics for Firebase), proyecto `tripply-a2d49`, para medir uso y rendimiento de anuncios |
 | Cuentas | No existen cuentas ni inicio de sesión |
 | Idiomas de la app | Español, inglés, portugués, francés y alemán |
 | Moneda / precio de ejemplo | 1,99 € en España (precio localizado por la tienda) |
@@ -96,6 +97,12 @@ de enviar la app a revisión:
       defecto.
 - [ ] Configurar los mensajes de privacidad de AdMob (UMP) y publicar los
       formularios correspondientes.
+- [ ] Vincular las apps de AdMob (Android e iOS) al proyecto Firebase
+      `tripply-a2d49`, activar las métricas de usuario y activar el modo de
+      consentimiento (Consent Mode) en AdMob.
+- [ ] En Firebase Console, comprobar que el proyecto tiene Google Analytics
+      habilitado y que los eventos `ad_impression` / `ad_click` aparecen tras
+      probar la app.
 - [ ] Probar en dispositivos reales: permiso de fotos, ATT en iOS, compra y
       restauración, anuncio recompensado, exportación de vídeo y enlaces
       legales.

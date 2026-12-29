@@ -50,9 +50,10 @@ en Play Console Help antes de enviar.
 
 La app no transmite a Pibardos Labs las fotos, los viajes ni los archivos de
 Cronología: se procesan en el dispositivo. Sin embargo, **el SDK de Google
-Mobile Ads (AdMob) recopila y comparte datos automáticamente** con fines de
-publicidad, analítica y prevención del fraude. La declaración debe incluir esos
-datos de SDK, aunque no tengas servidor propio.
+Mobile Ads (AdMob) y Firebase Analytics (Google Analytics for Firebase)**
+recopilan y comparten datos automáticamente con Google con fines de publicidad,
+analítica y prevención del fraude. La declaración debe incluir esos datos de
+SDK, aunque no tengas servidor propio.
 
 Según la guía oficial de Google para el SDK de Mobile Ads (Legacy), los datos
 recopilados y compartidos automáticamente son:
@@ -100,10 +101,14 @@ Notas para rellenar el formulario:
   recibe datos de tarjeta. Si Play Console pregunta por historial de compras,
   la app solo consulta el derecho de compra en el dispositivo; no lo envía a
   servidores propios.
-- La política de privacidad debe mencionar AdMob, compras, geocodificación y
-  música local tal como está en `docs/legal/es/privacidad.md`.
-
-[Seguridad de los datos de Google Play](https://support.google.com/googleplay/android-developer/answer/10787469?hl=es) · [Datos del SDK de AdMob](https://developers.google.com/admob/android/privacy/play-data-disclosure) · [Geocodificador de Android](https://developer.android.com/reference/android/location/Geocoder)
+- **Firebase Analytics:** añade el ID de instalación de Firebase y datos de uso
+e interacciones de la app (eventos automáticos y `ad_impression` / `ad_click`
+del SDK de Mobile Ads) para analítica, medición publicitaria y mejora del
+producto. Las categorías principales coinciden con las anteriores (`Device or
+other IDs` y `App activity > App interactions`); declara también el uso de
+Firebase Analytics en la política de privacidad.
+- La política de privacidad debe mencionar AdMob, Firebase Analytics, compras,
+geocodificación, iTunes y música local tal como está en `docs/legal/es/privacidad.md`.
 
 ## 4. Permisos declarados en Android
 

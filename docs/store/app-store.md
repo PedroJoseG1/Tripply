@@ -53,12 +53,19 @@ Notas importantes para responder:
 - Confirma las respuestas con el **Privacy Report** que genera Xcode al archivar
   la app (Product → Archive → Generate Privacy Report): ahí verás exactamente
   qué declaran el SDK de Google Mobile Ads y el resto de plugins.
+- **Firebase Analytics (Google Analytics for Firebase):** la app incluye ahora
+  este SDK (proyecto Firebase `tripply-a2d49`) para medir uso y rendimiento de
+  anuncios (eventos automáticos y `ad_impression` / `ad_click` del SDK de
+  Mobile Ads). Debe reflejarse en App Privacy: identificadores/Device ID,
+  Product Interaction / Advertising Data, Coarse Location (IP) y datos de
+  diagnóstico/rendimiento que declare el Privacy Report; revisa también que el
+  SDK de Firebase Analytics aparezca en el informe de privacidad de Xcode.
 - No declares fotos, viajes, Cronología, música local como recopilados por el
   desarrollador: no salen del dispositivo.
 - Compras: el pago y los datos de compra los gestiona Apple; la app solo
   consulta sus derechos de compra en StoreKit. No recopilamos datos de pago.
-- Si en el futuro añades analítica, crash reporting o servidores propios, la
-  etiqueta y la política deben actualizarse.
+- Si en el futuro añades crash reporting, más analítica o servidores propios,
+  la etiqueta y la política deben actualizarse.
 
 ## 3. App Tracking Transparency (ATT)
 
@@ -164,7 +171,10 @@ Notas importantes para responder:
 - [ ] Firma y perfiles de distribución configurados en Xcode cuando toque.
 - [ ] Producto `tripply_remove_watermark` creado y en revisión con la app.
 - [ ] Acuerdos de pago, banca e impuestos activos en App Store Connect.
-- [ ] App Privacy y Privacy Report revisados; ATT probado en dispositivo real.
+- [ ] App Privacy y Privacy Report revisados (incluido Firebase Analytics y
+      AdMob); ATT probado en dispositivo real.
+- [ ] AdMob vinculado a Firebase (`tripply-a2d49`), modo de consentimiento
+      activado y eventos de anuncios comprobados en Firebase DebugView.
 - [ ] Clasificación de edad completada (incluidas preguntas de 2026).
 - [ ] Trader status verificado en App Store Connect.
 - [ ] Notas de revisión y URL de soporte listas.
